@@ -46,10 +46,11 @@ kbd{display:inline-block;min-width:1.4em;padding:2px 7px;border-radius:6px;backg
 .card .hint{margin:12px 0 0;font-size:12.5px;color:var(--sub);line-height:1.4}
 .card #play{margin-top:20px;font-size:19px;padding:14px 46px;background:linear-gradient(180deg,var(--acc2),var(--acc));color:var(--acct);box-shadow:0 6px 18px rgba(224,121,42,.5)}
 #btns{display:none!important}
+#runBtn.on{background:#38d4ff!important;color:#04202c!important}
 </style>
 </head>
 <body>
-<div id="hud"><span id="score">Знищено блоків: 0</span><button id="homeBtn">⌂ До пульта</button><button id="menuBtn">☰ Меню</button></div>
+<div id="hud"><span id="score">Знищено блоків: 0</span><button id="homeBtn">⌂ До пульта</button><button id="runBtn">🏃 Біг</button><button id="menuBtn">☰ Меню</button></div>
 <div id="panel"><div id="status"></div>
 <div id="fly"><div><b id="fSp">0</b><small>км/год</small></div><div><b id="fAl">0</b><small>висота, м</small></div><div><b id="fAn">0°</b><small>кут</small></div></div>
 <div class="row" id="btns"><button id="spawn" class="wp">Створити КАБ<small>R</small></button><button id="spawn2" class="wp">Шахед-136<small>T</small></button><button id="launch" class="go">Запуск<small>Пробіл</small></button></div></div>
@@ -59,7 +60,7 @@ kbd{display:inline-block;min-width:1.4em;padding:2px 7px;border-radius:6px;backg
 <div id="menu"><div class="card">
 <h1>Симулятор КАБів</h1>
 <p class="sub">Пісочниця руйнувань: блокове містечко, проста фізика, керовані засоби ураження.</p>
-<div class="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>ходити (Shift — біг); тягніть мишею — дивитись</span><span><kbd>Клік</kbd></span><span>кнопки на пульті біля установки</span><span><kbd>Q</kbd><kbd>E</kbd> <kbd>F</kbd><kbd>G</kbd></span><span>навести установку / кут РЗСО</span><span><kbd>R</kbd><kbd>T</kbd><kbd>U</kbd><kbd>Y</kbd></span><span>КАБ / Шахед-136 / FP-1 / РЗСО</span><span><kbd>Пробіл</kbd></span><span>запуск</span><span><kbd>H</kbd></span><span>повернутись до пульта</span><span>у польоті</span><span><kbd>W</kbd><kbd>S</kbd> <kbd>A</kbd><kbd>D</kbd> — висота / поворот</span></div>
+<div class="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>ходити (Shift — біг); тягніть мишею — дивитись</span><span><kbd>Клік</kbd></span><span>кнопки на пульті біля установки</span><span><kbd>Q</kbd><kbd>E</kbd> <kbd>F</kbd><kbd>G</kbd></span><span>навести установку / кут РСЗВ</span><span><kbd>R</kbd><kbd>T</kbd><kbd>U</kbd><kbd>Y</kbd></span><span>КАБ / Шахед-136 / FP-1 / РСЗВ</span><span><kbd>Пробіл</kbd></span><span>запуск</span><span><kbd>H</kbd></span><span>повернутись до пульта</span><span>у польоті</span><span><kbd>W</kbd><kbd>S</kbd> <kbd>A</kbd><kbd>D</kbd> — висота / поворот</span></div>
 <div class="gfx"><div class="gl">Графіка</div><div class="seg" id="seg"><button data-q="low">Низька</button><button data-q="medium">Середня</button><button data-q="high">Висока</button><button data-q="ultra">Ультра</button></div><p class="hint" id="gh"></p></div>
 <p class="hint">Мобільний: джойстик — ходити, перетягніть екран — дивитись, тапніть кнопку на пульті.</p>
 <button id="play">Грати</button></div></div>
@@ -194,7 +195,7 @@ function building(cx,cz,w,h,d,col,kind=0,rc=null){
       const corner=!(ins(x-1,z,y)&&ins(x+1,z,y))&&!(ins(x,z-1,y)&&ins(x,z+1,y));
       const win=kind===5?((y<=1&&(x+z)%3!==0)||(y===3&&(x+z)%2===0)):kind===3?(y%2===1&&(x+z)%2===0):(y%3===1&&(x+z)%2===1);
       m=(y<3&&z>=d-T&&dxs.some(v=>x===v||x===v+1))?door:(!corner&&win)?gl3[(Math.random()*3)|0]:(y===0?wallG:wall)[(Math.random()*3)|0];
-    } else if(y>0&&y%3===0)m=flr; else if(y>0&&((x%9===0&&z%9>=2)||(z%9===0&&x%9>=2)))m=prt;   // міжповерхові перекриття (всередині, відкриваються при руйнуванні)
+    } else if(y%3===0)m=flr; else if(y>0&&((x%9===0&&z%9>=2)||(z%9===0&&x%9>=2)))m=prt;   // міжповерхові перекриття (всередині, відкриваються при руйнуванні)
     if(m){irr=!outer&&(y!==h-1||kind===6);addBlock(ix0+x,y,iz0+z,m,0,'box',0);}
   }
   irr=false;
@@ -377,8 +378,9 @@ const clouds=[];
  for(let i=0;i<24;i++){const f=new THREE.Mesh(new THREE.PlaneGeometry(40+Math.random()*80,40+Math.random()*80),new THREE.MeshLambertMaterial({color:fc[i%6],depthTest:false,depthWrite:false}));
   f.rotation.x=-Math.PI/2;f.rotation.z=Math.random();f.position.set((i%2?-1:1)*(BIGX+Math.random()*350),0.03,-330+Math.random()*560);f.receiveShadow=true;f.renderOrder=-9+i*.01;scene.add(f);}
  const hm=new THREE.MeshLambertMaterial({color:0x56754f});
- for(let i=0;i<22;i++){const a=i/22*Math.PI*2+Math.random()*.2,r=650+Math.random()*120,h=new THREE.Mesh(new THREE.SphereGeometry(1,10,6),hm);
-  h.scale.set(140+Math.random()*100,35+Math.random()*40,120+Math.random()*80);h.position.set(Math.cos(a)*r,-8,-80+Math.sin(a)*r);scene.add(h);}}
+ var HILLS=[];
+ for(let i=0;i<22;i++){let a,r,sx,sy,sz,x,z,ok=false;for(let t=0;t<30&&!ok;t++){a=i/22*Math.PI*2+Math.random()*.2;r=650+Math.random()*120;sx=140+Math.random()*100;sy=35+Math.random()*40;sz=120+Math.random()*80;x=Math.cos(a)*r;z=-80+Math.sin(a)*r;ok=Math.hypot(x,z-420)>Math.max(sx,sz)*1.1+160;}
+  if(!ok)continue;const h=new THREE.Mesh(new THREE.SphereGeometry(1,10,6),hm);h.scale.set(sx,sy,sz);h.position.set(x,-8,z);scene.add(h);HILLS.push({x,z,sx,sy,sz});}}
 finalize();
 // ---------- перехожі й машини (InstancedMesh, без тіней від рухомих — замість них плямки) ----------
 const dmy=new THREE.Object3D(), _e=new THREE.Euler(), _cl=new THREE.Color(), WM=smat(null);
@@ -411,9 +413,17 @@ const cLi=imesh(bx1,NC*4,false,new THREE.MeshBasicMaterial({color:0xffffff})), c
 for(let i=0;i<NC;i++)for(let k=0;k<4;k++){cLi.setColorAt(i*4+k,_cl.set(k<2?'#fff3c4':'#c42222'));cRm.setColorAt(i*4+k,_cl.set('#b8bcc2'));}
 const NBD=18, wingG=new THREE.BoxGeometry(.9,.03,.3), birds=[], bL=imesh(wingG,NBD,false), bR=imesh(wingG,NBD,false), bB=imesh(bx1,NBD,false);
 for(let i=0;i<NBD;i++){birds.push({a:Math.random()*6.28,r:60+Math.random()*180,cx:(Math.random()-.5)*300,cz:CZ+(Math.random()-.5)*300,h:50+Math.random()*80,w:(Math.random()<.5?1:-1)*(.15+Math.random()*.2),ph:Math.random()*6});bL.setColorAt(i,_cl.set('#2b2b2b'));bR.setColorAt(i,_cl);bB.setColorAt(i,_cl);}
-function birdsUpd(dt){for(let i=0;i<NBD;i++){const b=birds[i];b.a+=b.w*dt;b.ph+=dt*9;const x=b.cx+Math.cos(b.a)*b.r,z=b.cz+Math.sin(b.a)*b.r,yaw=Math.atan2(-Math.sin(b.a)*b.w,Math.cos(b.a)*b.w),fl=Math.sin(b.ph)*.7,y=b.h+Math.sin(b.ph*.3)*2,cs=Math.cos(yaw),sn=Math.sin(yaw);
-  for(const [I,sd] of [[bL,-1],[bR,1]])pm(I,i,x+sd*.45*cs,y,z-sd*.45*sn,yaw,0,1,1,1,sd*fl);pm(bB,i,x,y,z,yaw,0,.14,.1,.4);}
+function birdsUpd(dt){for(let i=0;i<NBD;i++){const b=birds[i];if(b.dead){b.rt-=dt;if(b.rt>0){zero(bL,i);zero(bR,i);zero(bB,i);continue;}b.dead=false;}b.a+=b.w*dt;b.ph+=dt*9;const x=b.cx+Math.cos(b.a)*b.r,z=b.cz+Math.sin(b.a)*b.r,yaw=Math.atan2(-Math.sin(b.a)*b.w,Math.cos(b.a)*b.w),fl=Math.sin(b.ph)*.7,y=b.h+Math.sin(b.ph*.3)*2,cs=Math.cos(yaw),sn=Math.sin(yaw);
+  b.px=x;b.py=y;b.pz=z; for(const [I,sd] of [[bL,-1],[bR,1]])pm(I,i,x+sd*.45*cs,y,z-sd*.45*sn,yaw,0,1,1,1,sd*fl);pm(bB,i,x,y,z,yaw,0,.14,.1,.4);}
   bL.instanceMatrix.needsUpdate=bR.instanceMatrix.needsUpdate=bB.instanceMatrix.needsUpdate=true;bL.instanceColor.needsUpdate=bR.instanceColor.needsUpdate=bB.instanceColor.needsUpdate=true;}
+function killBird(i){const b=birds[i];b.dead=true;b.rt=45;for(let k=0;k<7;k++)psAdd(SP,b.px,b.py,b.pz,(Math.random()-.5)*7,(Math.random()-.5)*4,(Math.random()-.5)*7,1.5,.5,.6);}
+// влучання снаряда у щось тверде (крім повітря): люди, машини, птахи, пагорби
+function hitMisc(x,y,z){
+  if(y<3){for(const q of peds){if(q.st===2)continue;const dx=x-q.x,dz=z-q.z;if(dx*dx+dz*dz<1.6)return 1;}
+    for(const c of cars){const dx=x-c.x,dz=z-c.z;if(dx*dx+dz*dz<7)return 1;}}
+  for(let i=0;i<NBD;i++){const b=birds[i];if(b.dead||b.px===undefined)continue;const dx=x-b.px,dy=y-b.py,dz=z-b.pz;if(dx*dx+dy*dy+dz*dz<5){killBird(i);return 2;}}
+  for(const h of HILLS){const ex=(x-h.x)/h.sx,ey=(y+8)/h.sy,ez=(z-h.z)/h.sz;if(ex*ex+ey*ey+ez*ez<1)return 3;}
+  return 0;}
 let FR=0;
 function zero(I,i){I.setMatrixAt(i,ZERO);}
 function crowdUpd(dt){
@@ -485,11 +495,20 @@ function burnUpd(dt){
 }
 function dustAt(p){psAdd(SP,p.x,p.y,p.z,(Math.random()-.5)*2,1+Math.random(),(Math.random()-.5)*2,2+Math.random()*2,2.5+Math.random()*2,.6);}
 function dustBurst(p,R){for(let i=0;i<28;i++){const a=Math.random()*6.28,v=1.5+Math.random()*5;psAdd(SP,p.x,Math.max(.5,Math.min(p.y,3)),p.z,Math.cos(a)*v,.8+Math.random()*2.5,Math.sin(a)*v,2.5+Math.random()*2.5,R*(.25+Math.random()*.25),.55+Math.random()*.2);}}
-// вирва: чаша, що «занурена» в землю (малюється поверх землі без depthTest) + вал по краю
-const bowl=(()=>{const pts=[];for(let i=0;i<=10;i++){const r=i/10;pts.push(new THREE.Vector2(r,-(1-r*r)));}return new THREE.LatheGeometry(pts,24);})(),
-  rimG=new THREE.TorusGeometry(1,.16,6,26).rotateX(Math.PI/2), bowlM=new THREE.MeshLambertMaterial({color:0x2a2018,side:THREE.DoubleSide,depthTest:false,depthWrite:false}), rimM=new THREE.MeshLambertMaterial({color:0x4d3b2a});
-function makeCrater(p,R){const g=new THREE.Group(),rad=R*.55,b=new THREE.Mesh(bowl,bowlM);b.scale.set(rad,rad*.45,rad);b.renderOrder=-6;
-  const rm=new THREE.Mesh(rimG,rimM);rm.scale.set(rad*1.02,rad*.5,rad*1.02);rm.position.y=.12;rm.receiveShadow=true;g.add(b,rm);g.position.set(p.x,0,p.z);scene.add(g);decals.push(g);if(decals.length>600)scene.remove(decals.shift());}
+// кратери й кіптява малюються у спільні плитки-текстури: накладені вирви зливаються в одну, без мигання й видимості збоку
+const SC=new Map(), TS=64, TP=256;
+function scTile(i,j){const k=i+','+j;let t=SC.get(k);if(!t){const c=document.createElement('canvas');c.width=c.height=TP;const tx=new THREE.CanvasTexture(c);tx.anisotropy=2;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(TS,TS).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthTest:false,depthWrite:false}));
+  m.position.set((i+.5)*TS,.07,(j+.5)*TS);m.renderOrder=-5.5;scene.add(m);t={g:c.getContext('2d'),tx};SC.set(k,t);}return t;}
+function paintCrater(p,R,lt){
+  const rad=R*.55*(lt?.6:1), soot=rad*2.6, px=TP/TS;
+  const i0=Math.floor((p.x-soot)/TS),i1=Math.floor((p.x+soot)/TS),j0=Math.floor((p.z-soot)/TS),j1=Math.floor((p.z+soot)/TS);
+  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const t=scTile(i,j),g=t.g,cx=(p.x-i*TS)*px,cy=(p.z-j*TS)*px;
+    g.globalCompositeOperation='darken';
+    let gr=g.createRadialGradient(cx,cy,0,cx,cy,soot*px);gr.addColorStop(0,'rgba(8,6,5,.5)');gr.addColorStop(.5,'rgba(10,8,6,.28)');gr.addColorStop(1,'rgba(10,8,6,0)');g.fillStyle=gr;g.fillRect(cx-soot*px,cy-soot*px,soot*px*2,soot*px*2);
+    const ro=rad*1.45*px; gr=g.createRadialGradient(cx,cy,0,cx,cy,ro);gr.addColorStop(0,'rgba(10,8,6,.97)');gr.addColorStop(.55,'rgba(22,16,12,.94)');gr.addColorStop(.8,'rgba(44,33,23,.6)');gr.addColorStop(1,'rgba(52,40,28,0)');g.fillStyle=gr;g.fillRect(cx-ro,cy-ro,ro*2,ro*2);
+    t.tx.needsUpdate=true;}
+}
 for(const I of [pT,pH,pL,pR,pA,pB,pHr,cB,cC,cW,cLi,cRm])I.instanceColor.needsUpdate=true;
 crowdUpd(0);
 
@@ -654,11 +673,7 @@ function explode(p,sc=1,lt=false){
     sm.position.copy(p).add(new THREE.Vector3((Math.random()-.5)*R*1.6,Math.random()*3,(Math.random()-.5)*R*1.6)); sm.scale.setScalar((i<16?2.5:3.5)+Math.random()*4); scene.add(sm);
     fx.push({m:sm,t:0,d:i<16?.8+Math.random()*.7:3+Math.random()*3.5,k:'s',v:new THREE.Vector3((Math.random()-.5)*9,4+Math.random()*9,(Math.random()-.5)*9),s0:sm.scale.x});
   }
-  if(p.y<4){
-    const dc=new THREE.Mesh(gDec,decMat); dc.scale.setScalar(R*.95);
-    dc.position.set(p.x,0.1,p.z); scene.add(dc); decals.push(dc); if(decals.length>600)scene.remove(decals.shift());
-    makeCrater(p,R);
-  }
+  if(p.y<4)paintCrater(p,R,lt);
   if(!lt)burnAt(p,R); dustBurst(p,R); shake=lt?.5:1;
 }
 
@@ -702,7 +717,7 @@ function impact(){
   scene.remove(bomb); bomb=null; flying=false; mode='after'; afterT=3.4;
 }
 
-// ---------- ходіння, пульт у світі, РЗСО ----------
+// ---------- ходіння, пульт у світі, РСЗВ ----------
 const KX=L.x+10, KZ=L.z+4, RV0=165, RG=14, RNG=p=>RV0*RV0*Math.sin(2*p)/RG;
 let aimPitch=.2, hYaw=0, hPit=0, salvo=null, rkReload=0, idleT=0, _scr='';
 const pl={x:KX,z:KZ+4.2,yaw:.25,pit:-.1}, rk=[], lastImp=new THREE.Vector3(), _tv=new THREE.Vector3(), btnM=[], pressT=[];
@@ -713,12 +728,16 @@ function solid(x,z){
   if(x>KX-3.4&&x<KX+3.4&&z>KZ-1.5&&z<KZ+1.5)return true;
   const dx=x-L.x,dz=z-L.z;
   if(bomb&&vt==='rzso'){if(dx*dx+dz*dz<32)return true;}else if(Math.abs(dx)<3.4&&Math.abs(dz)<4.4)return true;
+  for(const q of peds){if(q.st===2)continue;const ex=x-q.x,ez=z-q.z;if(ex*ex+ez*ez<(q.st===1?.9:.6))return true;}
+  for(const c of cars){const ex=x-c.x,ez=z-c.z;if(ex*ex+ez*ez<(c.wreck?5:8))return true;}
+  for(const h of HILLS){const ex=(x-h.x)/h.sx,ez=(z-h.z)/h.sz,ey=9/h.sy;if(ex*ex+ez*ez+ey*ey<1)return true;}
   return false;
 }
+function solidR(x,z){const r=1.5,d=1.06;return solid(x,z)||solid(x+r,z)||solid(x-r,z)||solid(x,z+r)||solid(x,z-r)||solid(x+d,z+d)||solid(x-d,z+d)||solid(x+d,z-d)||solid(x-d,z-d);}
 function walk(dt,ix,iy){
-  const sp=(keys.ShiftLeft||keys.ShiftRight?8:4.6)*dt, sn=Math.sin(pl.yaw), cs=Math.cos(pl.yaw);
+  const sp=(keys.ShiftLeft||keys.ShiftRight||runOn?8:4.6)*dt, sn=Math.sin(pl.yaw), cs=Math.cos(pl.yaw);
   const mx=(-sn*iy+cs*ix)*sp, mz=(-cs*iy-sn*ix)*sp;
-  if(mx&&!solid(pl.x+mx,pl.z))pl.x+=mx; if(mz&&!solid(pl.x,pl.z+mz))pl.z+=mz;
+  const cur=solidR(pl.x,pl.z); if(mx&&(cur||!solidR(pl.x+mx,pl.z)))pl.x+=mx; if(mz&&(cur||!solidR(pl.x,pl.z+mz)))pl.z+=mz;
 }
 // пульт: цифровий сенсорний екран у світі
 const con=new THREE.Group(); con.position.set(KX,0,KZ); scene.add(con);
@@ -745,7 +764,7 @@ const BT=[
  {x:24,y:84,w:235,h:100,t:'КАБ',s:'керована бомба',c:'#4fd36b',d:'#12351e',act:()=>spawn(),en:idleOK,sel:()=>vt==='kab'&&!!bomb},
  {x:271,y:84,w:235,h:100,t:'ШАХЕД',s:'Шахед-136',c:'#4aa8ff',d:'#10304f',act:()=>spawn('shahed'),en:idleOK,sel:()=>vt==='shahed'&&!!bomb},
  {x:518,y:84,w:235,h:100,t:'FP-1',s:'український дрон',c:'#ffd23a',d:'#4a3b08',act:()=>spawn('fp1'),en:idleOK,sel:()=>vt==='fp1'&&!!bomb},
- {x:765,y:84,w:235,h:100,t:'РЗСО',s:'залп ×16',c:'#ff9a3c',d:'#4a2a0c',act:()=>spawn('rzso'),en:idleOK,sel:()=>vt==='rzso'&&!!bomb},
+ {x:765,y:84,w:235,h:100,t:'РСЗВ',s:'залп ×16',c:'#ff9a3c',d:'#4a2a0c',act:()=>spawn('rzso'),en:idleOK,sel:()=>vt==='rzso'&&!!bomb},
  {x:884,y:12,w:116,h:52,t:'ПРИБРАТИ',fs:20,c:'#9aa7b0',d:'#1c2730',act:()=>clearAsset(),en:()=>!!bomb&&!flying&&!salvo},
  {x:24,y:496,w:150,h:120,t:'◄',fs:64,c:'#38d4ff',d:'#0e3144',hold:true,act:on=>{hYaw=on?-1:0;},en:aimOK},
  {x:186,y:496,w:150,h:120,t:'►',fs:64,c:'#38d4ff',d:'#0e3144',hold:true,act:on=>{hYaw=on?1:0;},en:aimOK},
@@ -776,7 +795,7 @@ function scrRender(now){
   g.restore();g.strokeStyle=CY;g.lineWidth=2;rrect(g,rx0,ry0,rw,rh,14);g.stroke();
   // телеметрія
   const tx=296,tw=704;g.fillStyle='#08192a';rrect(g,tx,ry0,tw,rh,14);g.fill();g.strokeStyle=CY;g.lineWidth=2;g.stroke();
-  const l1=salvo?'ЗАЛП…':rkReload>0?'ПЕРЕЗАРЯДКА':flying?'У ПОЛЬОТІ':bomb?({kab:'КАБ ГОТОВИЙ',shahed:'ШАХЕД ГОТОВИЙ',fp1:'FP-1 ГОТОВИЙ',rzso:'РЗСО ГОТОВА'})[vt]:'ОБЕРІТЬ ЗАСІБ';
+  const l1=salvo?'ЗАЛП…':rkReload>0?'ПЕРЕЗАРЯДКА':flying?'У ПОЛЬОТІ':bomb?({kab:'КАБ ГОТОВИЙ',shahed:'ШАХЕД ГОТОВИЙ',fp1:'FP-1 ГОТОВИЙ',rzso:'РСЗВ ГОТОВА'})[vt]:'ОБЕРІТЬ ЗАСІБ';
   g.textAlign='left';g.fillStyle=bomb&&!rkReload&&!salvo?GR:'#ffb02e';g.font='bold 40px '+F;g.fillText(l1,tx+22,ry0+38);
   const gauge=(y,lab,v,lo,hi,txt,zero,on)=>{g.fillStyle=on?'#8fb6c9':'#3a4c5a';g.font='600 24px '+F;g.textAlign='left';g.fillText(lab,tx+22,y);
     const bx=tx+190,bw=330;g.fillStyle='#0d2a40';rrect(g,bx,y-11,bw,22,11);g.fill();
@@ -815,30 +834,48 @@ cv.addEventListener('pointerdown',e=>{if(mode!=='idle'||dr)return;try{cv.setPoin
 cv.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id||dr.b)return;pl.yaw-=(e.clientX-dr.x)*.0045;pl.pit=clamp(pl.pit-(e.clientY-dr.y)*.0045,-1.3,1.3);dr.x=e.clientX;dr.y=e.clientY;});
 const dend=e=>{if(!dr||e.pointerId!==dr.id)return;if(dr.b&&dr.b.hold)pressBtn(dr.b,false);dr=null;};
 cv.addEventListener('pointerup',dend); cv.addEventListener('pointercancel',dend);
-$('homeBtn').onclick=home;
-// маркер прицілювання РЗСО
+$('homeBtn').onclick=home; let runOn=false; $('runBtn').onclick=()=>{runOn=!runOn;$('runBtn').classList.toggle('on',runOn);};
+// маркер прицілювання РСЗВ
 const aimMark=new THREE.Mesh(new THREE.RingGeometry(6,8.5,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xff4d3a,transparent:true,opacity:.75,depthTest:false,side:THREE.DoubleSide})); aimMark.renderOrder=30; aimMark.visible=false; scene.add(aimMark);
-// РЗСО (БМ-21 «Град»): вантажівка з пакетом напрямних
+// РСЗВ (БМ-21 «Град»): вантажівка з пакетом напрямних
 function mkRzso(){
-  const g=new THREE.Group(), ol=new THREE.MeshLambertMaterial({color:0x4b5a3a}), dk=new THREE.MeshLambertMaterial({color:0x2d3135}), pk=new THREE.MeshLambertMaterial({color:0x6b7a52}), tb=new THREE.MeshLambertMaterial({color:0x1d2022}), wh=new THREE.MeshLambertMaterial({color:0x1b1d1f});
-  const add=(geo,m,x,y,z,par)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;(par||g).add(o);return o;};
-  add(new THREE.BoxGeometry(2.5,.6,9.2),dk,0,1.2,.4);
-  add(new THREE.BoxGeometry(2.5,2.0,2.3),ol,0,2.5,-3.5);
-  add(new THREE.BoxGeometry(2.3,.9,1.5),ol,0,1.8,-5.2);
-  add(new THREE.BoxGeometry(2.3,.8,.1),new THREE.MeshLambertMaterial({color:0x9ec3d6}),0,2.95,-4.66);
-  [-3.6,.2,3.2].forEach(z=>[-1.3,1.3].forEach(x=>add(new THREE.CylinderGeometry(.66,.66,.5,14).rotateZ(Math.PI/2),wh,x,.66,z)));
-  const p=new THREE.Group(); p.position.set(0,3.0,2.2); g.add(p);
-  add(new THREE.BoxGeometry(2.1,1.8,3.4),pk,0,0,-1.6,p);
-  const tg=new THREE.CylinderGeometry(.15,.15,3.5,8).rotateX(Math.PI/2);
-  for(let i=0;i<20;i++)add(tg,tb,((i%5)-2)*.36,((((i/5)|0))-1.5)*.36+.15,-1.7,p);
-  g.userData.pk=p; g.position.set(L.x,0,L.z); g.rotation.y=aimYaw; p.rotation.x=aimPitch; scene.add(g); return g;
+  const g=new THREE.Group(), M=c=>new THREE.MeshLambertMaterial({color:c});
+  const ol=M(0x4b5a3a), ol2=M(0x39452d), sand=M(0x8b8460), dk=M(0x2a2d30), rub=M(0x131415), hub=M(0x9aa0a6), gl=M(0x7fa9c4), tb=M(0x0f1113), pk=M(0x56663f), nz=M(0xb8382a), ye=new THREE.MeshBasicMaterial({color:0xffe9a0}), rd=new THREE.MeshBasicMaterial({color:0xc42222});
+  const add=(geo,m,x,y,z,par,rx,ry,rz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(rx||ry||rz)o.rotation.set(rx||0,ry||0,rz||0);o.castShadow=true;(par||g).add(o);return o;};
+  const Bx=(w,h,d)=>new THREE.BoxGeometry(w,h,d), Cy=(r,l,n)=>new THREE.CylinderGeometry(r,r,l,n||12);
+  // рама й лонжерони
+  add(Bx(2.3,.45,10),dk,0,1.2,.1); [-1.05,1.05].forEach(x=>add(Bx(.16,.42,9.8),dk,x,.95,.1));
+  // кабіна: нижня й верхня частини, дах, скло, дзеркала, капот, решітка, бампер, фари
+  add(Bx(2.45,1.05,2.5),ol,0,2.05,-3.7); add(Bx(2.3,1.0,2.15),ol,0,3.05,-3.55); add(Bx(2.34,.12,2.2),ol2,0,3.6,-3.55);
+  add(Bx(2.0,.75,.08),gl,0,3.05,-4.64,null,-.14);
+  [-1,1].forEach(s=>{add(Bx(.08,.65,1.5),gl,s*1.17,3.05,-3.45);add(Bx(.1,.5,.3),dk,s*1.5,3.1,-4.45);add(Bx(.36,.22,.1),ye,s*.8,2.0,-6.27);add(Bx(.14,.14,.1),rd,s*1.0,1.0,5.15);});
+  add(Bx(2.3,.9,1.6),ol,0,1.75,-5.4); add(Bx(2.1,.55,.1),dk,0,1.75,-6.22); add(Bx(2.5,.22,.32),dk,0,1.05,-6.3);
+  // колеса: 3 осі, шини, диски, крила
+  const tg=Cy(.68,.58,16).rotateZ(Math.PI/2), hg=Cy(.34,.62,10).rotateZ(Math.PI/2);
+  [-4.8,-.2,2.6].forEach(z=>[-1.32,1.32].forEach(x=>{add(tg,rub,x,.68,z);add(hg,hub,x,.68,z);add(Bx(.5,.1,1.8),ol2,x*1.07,1.52,z);}));
+  // паливні баки, інструментальні ящики
+  [-1,1].forEach(s=>{add(Cy(.34,1.7,12).rotateX(Math.PI/2),ol2,s*1.32,.95,-1.9);add(Bx(.5,.55,1.2),dk,s*1.32,.95,1.5);});
+  // опорні домкрати, задня площадка, поворотне коло
+  [-1.1,1.1].forEach(x=>{add(Cy(.1,1.3,8),dk,x,.75,5.3);add(Bx(.6,.08,.6),dk,x,.08,5.3);});
+  add(Bx(2.3,.25,1.6),dk,0,1.5,4.5); add(Cy(1.15,.35,20),ol2,0,1.65,2.6); [-1,1].forEach(x=>add(Bx(.3,1.5,.5),dk,x,2.35,2.5));
+  // камуфляж
+  [-1,1].forEach(s=>{add(Bx(.05,.55,1.1),sand,s*1.26,2.1,-3.8);add(Bx(.05,.45,.9),sand,s*1.2,3.1,-3.2);});
+  // пакет напрямних
+  const p=new THREE.Group(); p.position.set(0,3.05,2.4); g.add(p);
+  add(Bx(2.8,1.95,3.9),pk,0,.25,-1.85,p); add(Bx(2.8,1.95,.25),dk,0,.25,.2,p); [-.8,-2.6].forEach(z=>add(Bx(2.86,2.0,.09),dk,0,.25,z,p));
+  add(Bx(.5,.12,3.6),ol2,0,1.28,-1.9,p); add(Bx(.22,.32,.5),dk,1.55,.9,-.4,p); [-1,1].forEach(x=>add(Cy(.08,1.9,8),hub,x*1.0,-1.0,-.6,p,.5));
+  const mts=[], mns=[], tI=new THREE.InstancedMesh(Cy(.125,3.95,10).rotateX(Math.PI/2),tb,40), nI=new THREE.InstancedMesh(new THREE.ConeGeometry(.11,.4,8).rotateX(-Math.PI/2),nz,40);
+  for(let T=0;T<40;T++){const x=((T%8)-3.5)*.3,y=(((T/8)|0)-2)*.3+.25;mts.push(new THREE.Matrix4().makeTranslation(x,y,-1.85));mns.push(new THREE.Matrix4().makeTranslation(x,y,-3.72));tI.setMatrixAt(T,mts[T]);nI.setMatrixAt(T,mns[T]);}
+  tI.frustumCulled=nI.frustumCulled=false; tI.castShadow=true; p.add(tI,nI);
+  g.userData.pk=p; g.userData.noses=nI; g.userData.rest=()=>{for(let T=0;T<40;T++)nI.setMatrixAt(T,mns[T]);nI.instanceMatrix.needsUpdate=true;};
+  g.position.set(L.x,0,L.z); g.rotation.y=aimYaw; p.rotation.x=aimPitch; scene.add(g); return g;
 }
 const rgB=new THREE.CylinderGeometry(.1,.1,1.6,8).rotateX(Math.PI/2), rgN=new THREE.ConeGeometry(.1,.4,8).rotateX(-Math.PI/2), rgF=new THREE.SphereGeometry(1,6,5);
 const rmB=new THREE.MeshLambertMaterial({color:0xcfd2c8}), rmN=new THREE.MeshLambertMaterial({color:0xaa3322}), rmF=new THREE.MeshBasicMaterial({color:0xffb040});
 function mkRocket(){const g=new THREE.Group(),b=new THREE.Mesh(rgB,rmB),n=new THREE.Mesh(rgN,rmN),f=new THREE.Mesh(rgF,rmF);n.position.z=-1;f.scale.set(.18,.18,.7);f.position.z=1.1;g.add(b,n,f);g.scale.setScalar(1.8);g.rotation.order='YXZ';return g;}
 function fireRocket(i){
   const pk=bomb.userData.pk; bomb.updateMatrixWorld(true);
-  _tv.set(((i%5)-2)*.36,((((i/5)|0)%4)-1.5)*.36+.15,-3.4); pk.localToWorld(_tv);
+  const TT=(i*7)%40; _tv.set(((TT%8)-3.5)*.3,(((TT/8)|0)-2)*.3+.25,-3.95); pk.localToWorld(_tv); bomb.userData.noses.setMatrixAt(TT,ZERO); bomb.userData.noses.instanceMatrix.needsUpdate=true;
   const yw=aimYaw+(Math.random()-.5)*.035, pt=aimPitch+(Math.random()-.5)*.03, cp=Math.cos(pt);
   const v=new THREE.Vector3(-Math.sin(yw)*cp,Math.sin(pt),-Math.cos(yw)*cp).multiplyScalar(RV0);
   const m=mkRocket(); m.position.copy(_tv); scene.add(m); rk.push({m,p:_tv.clone(),v,tr:0}); sfxL();
@@ -849,14 +886,14 @@ function rocketsUpd(dt){
   if(salvo){salvo.t-=dt;while(salvo.fired<salvo.n&&salvo.t<=0){fireRocket(salvo.fired++);salvo.t+=.16;}}
   for(let i=rk.length-1;i>=0;i--){
     const r=rk[i]; r.v.y-=RG*dt; const n=Math.max(1,Math.ceil(r.v.length()*dt/.7)); _tv.copy(r.v).multiplyScalar(dt/n); let hit=false;
-    for(let j=0;j<n;j++){r.p.add(_tv);if(r.p.y<=0||grid.has(K(Math.floor(r.p.x/S),Math.floor(r.p.y/S),Math.floor(r.p.z/S)))){hit=true;break;}}
+    for(let j=0;j<n;j++){r.p.add(_tv);if(r.p.y<=0||grid.has(K(Math.floor(r.p.x/S),Math.floor(r.p.y/S),Math.floor(r.p.z/S)))||hitMisc(r.p.x,r.p.y,r.p.z)){hit=true;break;}}
     if(hit){explode(r.p,.5,true);sfx();lastImp.copy(r.p);scene.remove(r.m);rk.splice(i,1);continue;}
     r.m.position.copy(r.p); r.m.rotation.set(Math.atan2(r.v.y,Math.hypot(r.v.x,r.v.z)),Math.atan2(-r.v.x,-r.v.z),0);
     r.tr+=dt; while(r.tr>.04){r.tr-=.04;psAdd(SP,r.p.x-r.v.x*.012,r.p.y-r.v.y*.012,r.p.z-r.v.z*.012,0,.1,0,1.8,.5,.8);}
     if(r.p.y<-20){scene.remove(r.m);rk.splice(i,1);}
   }
   if(salvo&&salvo.fired>=salvo.n&&!rk.length){salvo=null;rkReload=3;if(mode==='rkc'){mode='after';afterPos.copy(lastImp);afterT=3.4;}}
-  if(rkReload>0)rkReload-=dt;
+  if(rkReload>0){rkReload-=dt;if(rkReload<=0&&bomb&&bomb.userData.rest)bomb.userData.rest();}
 }
 
 // ---------- оновлення ----------
@@ -883,7 +920,7 @@ function update(dt){
     for(let i=0;i<n;i++){
       B.pos.addScaledVector(fwd,dist/n);
       const nx=B.pos.x+fwd.x*1.6, ny=B.pos.y+fwd.y*1.6, nz=B.pos.z+fwd.z*1.6;
-      if(ny<=0||grid.has(K(Math.floor(nx/S),Math.floor(ny/S),Math.floor(nz/S)))){ B.pos.set(nx,Math.max(ny,0),nz); impact(); break; }
+      if(ny<=0||grid.has(K(Math.floor(nx/S),Math.floor(ny/S),Math.floor(nz/S)))||hitMisc(nx,ny,nz)){ B.pos.set(nx,Math.max(ny,0),nz); impact(); break; }
     }
     if(flying){ bomb.position.copy(B.pos); bomb.rotation.set(B.pitch,B.yaw,0); if(bomb.userData.prop)bomb.userData.prop.rotation.z+=dt*60; if(isDr()){trT+=dt;while(trT>.06){trT-=.06;psAdd(SP,B.pos.x-fwd.x*2.3,B.pos.y-fwd.y*2.3,B.pos.z-fwd.z*2.3,0,.15,0,1.6,.45,.78);}} }
   }
