@@ -179,7 +179,7 @@ body.dr #mv{display:flex}body.fpv #mv{bottom:calc(52px + env(safe-area-inset-bot
 {let lt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lt<400&&!(e.target.closest&&e.target.closest('button')))e.preventDefault();lt=n;},{passive:false});}
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault();},{passive:false});
 const QT={
- potato:{n:'Бараболя',d:'Для шкільних ПК і дуже слабких телефонів: без тіней, нижча роздільність, велике місто, мінімум ефектів.',S:1,nx:12,nz:8,pr:.65,mp:.4,aa:0,sm:0,se:60,shI:99,pcap:90,pk:.05,dcap:60,np:14,nm:8,npk:4,nf:50,ns:40,oct:2,sn:6,fn:140,ff:420,far:480,lp:1},
+ potato:{n:'Бараболя',d:'Для шкільних ПК і дуже слабких телефонів: без тіней, нижча роздільність, велике місто, мінімум ефектів.',S:1,nx:12,nz:8,pr:.8,mp:.22,aa:0,sm:0,se:60,shI:99,pcap:60,pk:.05,dcap:40,np:10,nm:6,npk:3,nf:36,ns:28,oct:1,sn:4,fn:110,ff:340,far:380,lp:1},
  low:{n:'Низька',d:'Велике місто, прості тіні й ефекти. Для слабких пристроїв.',S:.85,nx:12,nz:8,pr:1,aa:0,sm:1024,se:60,shI:5,pcap:300,pk:.12,dcap:150,np:44,nm:20,npk:10,nf:150,ns:100,oct:3,sn:16,fn:300,ff:900,far:1100},
  medium:{n:'Середня',d:'Найбільше місто, м’якші тіні, помірні ефекти.',S:.85,nx:16,nz:11,pr:1.5,aa:0,sm:1024,se:75,shI:4,pcap:600,pk:.2,dcap:250,np:90,nm:40,npk:24,nf:260,ns:160,oct:4,sn:30,fn:300,ff:1000,far:1200},
  high:{n:'Висока',d:'Найбільше місто, чіткі тіні, багато перехожих і машин.',S:.75,nx:16,nz:11,pr:2,aa:1,sm:2048,se:90,shI:3,pcap:1000,pk:.3,dcap:400,np:180,nm:84,npk:50,nf:420,ns:260,oct:5,sn:46,fn:380,ff:1500,far:1600},
@@ -1135,7 +1135,7 @@ const clouds=[];
  const hm=new THREE.MeshLambertMaterial({color:0x56754f});
  var HILLS=[];
  const RB=Math.max(BIGX+170,Math.hypot(XE,(HZ[0]-ZB)/2)+80,...[[-(XE+110),CZ+90],[XE+120,CZ-40],[-(XE+95),CZ-150],[XE+105,CZ+130],[-190,250],[200,300],[-260,350]].map(f=>Math.hypot(f[0],f[1]-CZ)+70));
- for(let i=0;i<22;i++){let a,r,sx,sy,sz,x,z,ok=false;for(let t=0;t<30&&!ok;t++){a=i/22*Math.PI*2+Math.random()*.2;sx=140+Math.random()*100;sy=35+Math.random()*40;sz=120+Math.random()*80;r=Math.max(650+Math.random()*120,RB+Math.max(sx,sz));x=Math.cos(a)*r;z=CZ+Math.sin(a)*r;ok=Math.hypot(x,z-LZ)>Math.max(sx,sz)*1.1+160;}
+ for(let i=0;i<22;i++){let a,r,sx,sy,sz,x,z,ok=false;for(let t=0;t<30&&!ok;t++){a=i/22*Math.PI*2+Math.random()*.2;sx=140+Math.random()*100;sy=35+Math.random()*40;sz=120+Math.random()*80;r=Math.max(650+Math.random()*120,RB+Math.max(sx,sz))+280;x=Math.cos(a)*r;z=CZ+Math.sin(a)*r;{const q=Math.max(sx,sz)*1.1+200,dx=Math.max(30-x,0,x-480),dz=Math.max(LZ-110-z,0,z-LZ+20);ok=Math.hypot(x,z-LZ)>q&&Math.hypot(dx,dz)>q;}}
   if(!ok)continue;const h=new THREE.Mesh(new THREE.SphereGeometry(1,10,6),hm);h.scale.set(sx,sy,sz);h.position.set(x,-8,z);scene.add(h);HILLS.push({x,z,sx,sy,sz});}}
 // ---------- випадкова додаткова інфраструктура: щоразу інший набір і розташування (з того ж зерна, що й місто) ----------
 (function(){
@@ -2272,7 +2272,7 @@ function update(dt){
 }
 let last=performance.now();
 let shf=0; renderer.shadowMap.autoUpdate=false;
-const minPR=Math.max(Q.mp||.7,maxPR*.5); let shI=Q.shI; let _at=0,_an=0,_aw=0;
+const minPR=Math.max(Q.mp||.7,maxPR*(QN==='potato'?.4:.5)); let shI=Q.shI; let _at=0,_an=0,_aw=0;
 function adapt(dt){ if(mode==='menu')return; if(_aw<90){_aw++;return;} _at+=dt;_an++;
   if(_an>=40){const a=_at/_an;_at=_an=0;let np=pr; if(!AR)np=maxPR; else if(a>.03&&pr>minPR+.01)np=Math.max(minPR,pr*.86); else if(a<.0185&&pr<maxPR-.01)np=Math.min(maxPR,pr*1.08);
     if(np!==pr){pr=np;renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight,false);}
