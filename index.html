@@ -793,13 +793,13 @@ for(const px of PXS)for(const pz of PZS){
  for(const sx of [-12,12])for(const sz of [-12,12]){
   if(apt&&sz===as)continue;
   const cx=px+sx,cz=pz+sz,r=rnd();
-  if(r<(Math.abs(cx)<20?.8:Math.abs(cx)>120?.62:.7)){
+  if(r<(Math.abs(cx)<20?.62:Math.abs(cx)>120?.4:.48)){
     const w=5+((rnd()*4)|0),d=5+((rnd()*4)|0),f=1-Math.min(1,Math.hypot(cx,cz+142)/190);
     const h=3+((rnd()*4)|0)+((f*rnd()*8)|0);
     if(rnd()<(Math.abs(cx)<20?.6:.2)){
       makeShop(cx+(rnd()-.5)*2,cz+(rnd()-.5)*2,pz);
     } else doorPath(building(cx+(rnd()-.5)*4,cz+(rnd()-.5)*4,w,h,d,pal[(rnd()*pal.length)|0],(()=>{const k=rnd();return h>=7&&k<.25?2:k<.45?1:k<.55?4:0;})()),pz);
-  } else if(r<.93)tree(cx,cz);
+  } else if(r<.9)tree(cx,cz);
  }
  furnish(px,pz);
 }
