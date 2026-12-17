@@ -793,13 +793,13 @@ for(const px of PXS)for(const pz of PZS){
  for(const sx of [-12,12])for(const sz of [-12,12]){
   if(apt&&sz===as)continue;
   const cx=px+sx,cz=pz+sz,r=rnd();
-  if(r<(Math.abs(cx)<20?.6:Math.abs(cx)>120?.24:.33)){
+  if(r<(Math.abs(cx)<20?.8:Math.abs(cx)>120?.62:.7)){
     const w=5+((rnd()*4)|0),d=5+((rnd()*4)|0),f=1-Math.min(1,Math.hypot(cx,cz+142)/190);
     const h=3+((rnd()*4)|0)+((f*rnd()*8)|0);
     if(rnd()<(Math.abs(cx)<20?.6:.2)){
       makeShop(cx+(rnd()-.5)*2,cz+(rnd()-.5)*2,pz);
     } else doorPath(building(cx+(rnd()-.5)*4,cz+(rnd()-.5)*4,w,h,d,pal[(rnd()*pal.length)|0],(()=>{const k=rnd();return h>=7&&k<.25?2:k<.45?1:k<.55?4:0;})()),pz);
-  } else if(r<.85)tree(cx,cz);
+  } else if(r<.93)tree(cx,cz);
  }
  furnish(px,pz);
 }
@@ -2537,7 +2537,6 @@ function rdDraw(){const g=rdG,W=rdC.width,H=rdC.height,fly=flying&&bomb,cx=fly?B
   for(let z=Math.ceil((cz-RR)/100)*100;z<=cz+RR;z+=100){g.beginPath();g.moveTo(0,Z(z));g.lineTo(W,Z(z));g.stroke();}
   g.fillStyle='rgba(120,170,200,.12)';g.fillRect(X(-XE),Z(ZB),2*XE*k,(HZ[0]-ZB)*k);
   g.strokeStyle='rgba(63,140,190,.34)';g.lineWidth=Math.max(2,RW*k);g.lineJoin='miter';g.strokeRect(X(-XR),Z(ZN),2*XR*k,(RZ-ZN)*k);
-  g.strokeStyle='rgba(255,176,46,.28)';g.setLineDash([4,5]);for(const f of[.5,1]){g.beginPath();g.arc(W/2,H/2,W/2*f-1,0,6.3);g.stroke();}g.setLineDash([]);
   g.font='bold 14px system-ui,sans-serif';g.textAlign='left';
   const ed=(x,z)=>{let px=X(x),pz=Z(z),o=0;const m=10;if(px<m){px=m;o=1;}else if(px>W-m){px=W-m;o=1;}if(pz<m){pz=m;o=1;}else if(pz>H-m){pz=H-m;o=1;}return[px,pz,o];},who=[],
     arw=(px,pz,yw,col,l,al)=>{const dx=-Math.sin(yw),dy=-Math.cos(yw),nx=-dy,ny=dx;g.fillStyle=col;g.strokeStyle=col;g.beginPath();g.moveTo(px+dx*l,pz+dy*l);g.lineTo(px-dx*l*.3+nx*l*.45,pz-dy*l*.3+ny*l*.45);g.lineTo(px-dx*l*.3-nx*l*.45,pz-dy*l*.3-ny*l*.45);g.closePath();g.fill();
