@@ -2665,7 +2665,7 @@ const rdEnd=e=>{if(!rdDrag||e.pointerId!==rdDrag.id)return;const moved=Math.hypo
   const s=rdPos.s,m=12;rdUser=[clamp((rdPos.x-m)/Math.max(1,innerWidth-s-2*m),0,1),clamp((rdPos.y-m)/Math.max(1,innerHeight-s-2*m),0,1)];lss('kabrdp',JSON.stringify(rdUser));rdL=.4;};
 rdC.addEventListener('pointerup',rdEnd);rdC.addEventListener('pointercancel',rdEnd);
 // ----- АК-47: збиває чужі дрони; перші 5 с після зльоту дрон невразливий -----
-const AKS={offT:-1e9,on:false,ammo:30,rl:0,cd:0,held:false,t0:0,wf:false,hits:0,hitT:0,fl:0,seen:false},AKH=3,AKR=450,AKI=5,AKO=15,akG=new THREE.Group(),akT=[],
+const AKS={offT:-1e9,on:false,ammo:30,rl:0,cd:0,held:false,t0:0,wf:false,hits:0,hitT:0,fl:0,seen:false},AKH=3,AKR=450,AKI=DUEL?0:5,AKO=15,akG=new THREE.Group(),akT=[],
   SG=new THREE.SphereGeometry(2.6,14,10),SM=new THREE.MeshBasicMaterial({color:0x66ccff,transparent:true,opacity:.28,depthWrite:false});
 (function(){
   const ph=(c,sh,sp,x)=>new THREE.MeshPhongMaterial(Object.assign({color:c,shininess:sh,specular:sp,emissive:new THREE.Color(c).multiplyScalar(.12)},x||{}));
@@ -2863,18 +2863,18 @@ function hlDraw(){if(!hlOn()){if(hlDirty){hlG.clearRect(0,0,hlC.width,hlC.height
       g.fillStyle=col;g.shadowColor='#000';g.shadowBlur=4;g.textAlign=ax>W/2?'right':'left';g.fillText(nm+' · '+dist+' м',ax+(ax>W/2?-22:22),ay+(ay<H/2?16:-16));g.shadowBlur=0;}}
   g.textAlign='center';g.fillStyle=n?'#ffa63a':'rgba(200,215,225,.8)';g.shadowColor='#000';g.shadowBlur=4;g.font='bold 15px system-ui,sans-serif';g.fillText((n?(AAS.seat?'ППО':'P1-SUN')+' · цілей у повітрі: '+n:(AAS.seat?'ППО':'P1-SUN')+' · цілей у повітрі немає'),W/2,70);g.shadowBlur=0;}
 function akUpd(dt){const now=performance.now()/1000,fly=flying&&bomb;
-  if(fly&&!AKS.wf){AKS.t0=now;AKS.hits=0;tgToast('🛡 Невразливість після зльоту: '+AKI+' с');}AKS.wf=!!fly;
+  if(fly&&!AKS.wf){AKS.t0=now;AKS.hits=0;if(AKI>0)tgToast('🛡 Невразливість після зльоту: '+AKI+' с');}AKS.wf=!!fly;
   if(AKS.hits&&now-AKS.hitT>4)AKS.hits=0;
   if(AKS.on&&!akCan())akEquip(false);
   if(AKS.on){AKS.cd-=dt;if(AKS.rl>0){AKS.rl-=dt;if(AKS.rl<=0){AKS.ammo=30;AKS.rl=0;akLbl();}}
     if(AKS.held&&AKS.cd<=0&&AKS.rl<=0){AKS.ammo--;AKS.cd=.1;akShoot();if(AKS.ammo<=0){AKS.rl=1.8;}akLbl();}
     akG.userData.fl.visible=now<AKS.fl;{const k=Math.max(0,AKS.fl-now)/.05;akG.position.set(.16+(Math.random()-.5)*k*.006,-.17+Math.sin(now*1.6)*.002-k*.006,-.38+k*.06);akG.rotation.x=k*.07;akG.rotation.z=(Math.random()-.5)*k*.03;}
     {const r=AKS.rl>0?clamp((1.8-AKS.rl)/1.8,0,1):0,mg=akG.userData.mag;let y=0,vis=true;if(r>0){if(r<.25)y=-.2*(r/.25);else if(r<.55)vis=false;else if(r<.8)y=-.2*(1-(r-.55)/.25);}mg.position.y=y;mg.visible=vis;akG.rotation.z=r>0?-.14*Math.sin(Math.PI*r):0;}}
-  if(fly&&room&&now-AKS.t0>=4){for(const[id,r]of R){if(!(r.dr&&r.fl&&r.bd.length))continue;if(r.dr.position.distanceTo(B.pos)<(vt==='p1'?(DUEL?DUEL_P1R:18):3.5)){room.emit('dcol',{to:id}).catch(()=>{});tgToast('Зіткнення дронів у повітрі');impact();break;}}}
+  if(fly&&room&&now-AKS.t0>=(DUEL?0:4)){for(const[id,r]of R){if(!(r.dr&&r.fl&&r.bd.length))continue;if(r.dr.position.distanceTo(B.pos)<(vt==='p1'?(DUEL?DUEL_P1R:18):3.5)){room.emit('dcol',{to:id}).catch(()=>{});tgToast('Зіткнення дронів у повітрі');impact();break;}}}
   for(const t of akT)if(t.l>0){t.l-=dt;if(t.l<=0)t.m.visible=false;}
   for(const r of R.values()){if(r.dr&&r.fl){if(!r.t0)r.t0=now;const sh=now-r.t0<AKI;if(sh&&!r.sh){r.sh=new THREE.Mesh(SG,SM);scene.add(r.sh);}if(r.sh){r.sh.visible=sh;if(sh)r.sh.position.copy(r.dr.position);}}else{r.t0=0;if(r.sh)r.sh.visible=false;}}}
 function akNet(){
-  room.on('dcol',m=>{const d=m.data,mp=me();if(m.isMe||!d||!mp||d.to!==mp.peer||!(flying&&bomb)||performance.now()/1000-AKS.t0<4)return;tgToast('Зіткнення дронів у повітрі');impact();});
+  room.on('dcol',m=>{const d=m.data,mp=me();if(m.isMe||!d||!mp||d.to!==mp.peer||!(flying&&bomb)||performance.now()/1000-AKS.t0<(DUEL?0:4))return;tgToast('Зіткнення дронів у повітрі');impact();});
   room.on('akfire',m=>{const a=m.data&&m.data.a;if(m.isMe||!Array.isArray(a)||a.length!==6||!a.every(x=>isFinite(+x)))return;tracer({x:+a[0],y:+a[1],z:+a[2]},{x:+a[3],y:+a[4],z:+a[5]});const dd=Math.hypot(+a[0]-pl.x,+a[2]-pl.z);if(dd<220)sfxAk({x:+a[0],y:+a[1],z:+a[2]},1-dd/220);});
   room.on('akhit',m=>{const d=m.data,mp=me();if(m.isMe||!d||!mp||d.to!==mp.peer)return;if(d.j){JET.shot(cleanNick(d.by)||'гравець',Math.min(3,Math.max(1,+d.w||1)));return;}if(!(flying&&bomb))return;const now=performance.now()/1000;if(now-AKS.t0<AKI)return;AKS.hits++;AKS.hitT=now;
     if(AKS.hits>=AKH){tgToast('💥 Ваш дрон збито: '+(cleanNick(d.by)||'гравець'));impact();}else tgToast('⚠ Влучання по дрону: '+AKS.hits+'/'+AKH);});}
