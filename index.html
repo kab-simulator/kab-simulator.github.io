@@ -1292,7 +1292,7 @@ function aaKill(t){if(!t.alive)return;t.alive=false;t.g.remove(t.head);if(AAS.se
      pole(cx-26,cz+20,9);pole(cx+26,cz-20,9);fence(cx,cz,56,50,null);
      tgEnt(T,.26,new THREE.Vector3(cx,10,cz),e=>tgStep(g),g);}};
   const names=Object.keys(B);for(let i=names.length-1;i>0;i--){const j=(rnd()*(i+1))|0;[names[i],names[j]]=[names[j],names[i]];}
-  const n=3+((rnd()*2)|0);for(let i=0;i<n;i++){const p=spot();if(p){B[names[i]](p[0],p[1]);aaMake(p[0]-27,p[1]+27);aaMake(p[0]+27,p[1]-27);}}
+  const n=3+((rnd()*2)|0);for(let i=0;i<n;i++){const p=spot();if(p){B[names[i]](p[0],p[1]);if(!DUEL){aaMake(p[0]-27,p[1]+27);aaMake(p[0]+27,p[1]-27);}}}
 })();
 finalize(); if(SEEDFIX)Math.random=_MRd;
 // ---------- перехожі й машини (InstancedMesh, без тіней від рухомих — замість них плямки) ----------
@@ -2878,7 +2878,7 @@ function upd(dt){rdUpd(dt);akUpd(dt);try{aaUpd(dt);}catch(e){}try{hlUpd();}catch
       const bp=r.bp,lb=bp[bp.length-1];if(lb&&t<=lb.t)t=lb.t+.001;
       bp.push({t,px:nm(d.px),pz:nm(d.pz),ph:nm(d.ph),yw:nm(d.yw),ay:nm(d.ay)});if(bp.length>10)bp.shift();
       if(+d.fl){const bd=r.bd,ld=bd[bd.length-1];bd.push({t:ld&&t<=ld.t?ld.t+.001:t,fx:nm(d.fx),fy:nm(d.fy),fz:nm(d.fz),fp:nm(d.fp),fw:nm(d.fw),fr:nm(d.fr)});if(bd.length>10)bd.shift();}else r.bd.length=0;}}
-    if(nn){const g=(now-r.rx)/nn;r.rx=now;r.jit+=(Math.abs(Math.min(g,.25)-r.gap)-r.jit)*.1;r.gap+=(Math.min(g,.25)-r.gap)*.15;r.dl=clamp(r.gap*.6+.002,.008,.03);r.dd=clamp(r.gap*1.3+r.jit*2.5+.012,.03,.1);}
+    if(nn){const g=(now-r.rx)/nn;r.rx=now;r.jit+=(Math.abs(Math.min(g,.25)-r.gap)-r.jit)*.1;r.gap+=(Math.min(g,.25)-r.gap)*.15;r.dl=clamp(r.gap*.6+.002,.008,.03);r.dd=clamp(r.gap*.25,0,.015);}
     const rt=now-r.dl;const o=r.o;smp(r.bp,rt,o,AKP);r.sp+=(Math.min(Math.hypot(o.px-r.x,o.pz-r.z)/Math.max(dt,.001),12)-r.sp)*.25;const sp=r.sp;
     r.x=o.px;r.z=o.pz;r.yw=o.yw;r.ay=o.ay;r.wk+=Math.min(sp,8)*dt*2.4;
     const am=Math.min(.8,sp*.18),u=r.av.userData,sw=Math.sin(r.wk)*am;u.legs[0].rotation.x=sw;u.legs[1].rotation.x=-sw;u.arms[0].rotation.x=-sw*.8;u.arms[1].rotation.x=sw*.8;
@@ -3039,7 +3039,7 @@ function akCasing(){if(LITE)return;let c=CAS.find(x=>!x.on);if(!c){if(CAS.length
     if(a)requestAnimationFrame(f);else casRun=false;};requestAnimationFrame(f);}}
 function akShoot(){SV.ak=(SV.ak||0)+1;const o=camera.position,d=new THREE.Vector3();camera.getWorldDirection(d);d.x+=(Math.random()-.5)*.012;d.y+=(Math.random()-.5)*.012;d.z+=(Math.random()-.5)*.012;d.normalize();
   const mz=new THREE.Vector3(.16,-.158,-1.34);camera.localToWorld(mz);let best=null,bt=AKR;const v=new THREE.Vector3();
-  for(const[id,r]of R){const jt=JETV(r),ob=(r.dr&&r.fl)?r.dr:jt;if(!ob)continue;v.copy(ob.position).sub(o);const t=v.dot(d);if(t<=0||t>=bt)continue;if(v.lengthSq()-t*t<=(ob===jt?26:(DUEL?16:6.5))){bt=t;best={id,r,t,j:ob===jt};}}
+  for(const[id,r]of R){const jt=JETV(r),ob=(r.dr&&r.fl)?r.dr:jt;if(!ob)continue;v.copy(ob.position).sub(o);const t=v.dot(d);if(t<=0||t>=bt)continue;if(v.lengthSq()-t*t<=(ob===jt?36:(DUEL?36:16))){bt=t;best={id,r,t,j:ob===jt};}}
   const npc=akNpc(o,d,best?best.t:120);if(npc){best=null;const x=$('akx');x.classList.add('hit');setTimeout(()=>x.classList.remove('hit'),130);}
   const e=o.clone().addScaledVector(d,npc?npc.t:best?best.t:120);tracer(mz,e);akCasing();akFx(mz);AKS.fl=performance.now()/1000+.05;pl.pit=Math.min(1.3,pl.pit+.005);
   sfxAk(null);
@@ -3179,7 +3179,7 @@ eV.onclick=()=>{if(!room||(V&&!V.done)||Date.now()<vcool)return;const id=Date.no
 // ----- підключення -----
 function duelWire(){
   if(!DUEL)return;
-  const hud=document.createElement('div');hud.style.cssText='position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:13;min-width:210px;max-width:92vw;padding:7px 12px;border-radius:12px;background:rgba(14,18,24,.84);color:#fff;font:700 13px/1.4 system-ui,sans-serif;text-align:center;pointer-events:none;display:none';document.body.appendChild(hud);
+  const hud=document.createElement('div');hud.id='duelHud';hud.style.cssText='position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:13;min-width:210px;max-width:92vw;padding:7px 12px;border-radius:12px;background:rgba(14,18,24,.84);color:#fff;font:700 13px/1.4 system-ui,sans-serif;text-align:center;pointer-events:none;display:none';document.body.appendChild(hud);
   const ids=()=>room.peers().filter(p=>p.kind==='viewer').map(p=>p.peer).sort(),myId=()=>{const mp=me();return mp?mp.peer:'';},isH=()=>{const i=myId();return !!i&&ids()[0]===i;};
   const nm=id=>{const pe=room.peers().find(x=>x.peer===id);return cleanNick(pe&&pe.presence&&pe.presence.n)||'гравець';},now=()=>performance.now()/1000;
   let seenN=0,seenT=now(),over=0,resT=0,tick=0;const t0=now();
@@ -3195,7 +3195,7 @@ function duelWire(){
   function paint(){if(mode==='menu'){hud.style.display='none';return;}hud.style.display='block';
     if(!DS.on){hud.innerHTML=over?DS.last+'<br><small>Нова дуель через '+Math.max(0,Math.ceil(resT-now()))+' с</small>':'⏳ Дуель: очікуємо гравців ('+Math.min(2,ids().length)+'/2)…';return;}
     const left=Math.max(0,Math.ceil(DS.end-now())),p=Math.round(duelPct()*100),w=Math.min(100,p/(DUEL_GOAL*100)*100);
-    hud.innerHTML=(DS.role==='att'?'🎯 Атакувальник':'🛡 Захисник')+' · ⏱ '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+'<br>🏙 Знищено '+p+'% / '+Math.round(DUEL_GOAL*100)+'%<div style="height:5px;border-radius:3px;background:rgba(255,255,255,.22);margin-top:4px"><i style="display:block;height:100%;width:'+w+'%;border-radius:3px;background:#ff5a3c"></i></div>';}
+    hud.innerHTML='<div class="dh"><span class="'+DS.role+'">'+(DS.role==='att'?'Атакувальник':'Захисник')+'</span><b>'+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+'</b></div><div class="dt">Знищено '+p+'% з '+Math.round(DUEL_GOAL*100)+'%</div><div class="dbar"><i style="width:'+w+'%"></i></div>';}
   setInterval(()=>{tick++;DS.cur=duelTown();const n=ids().length;if(n!==seenN){seenN=n;seenT=now();}
     if(DS.on&&!DS.placed&&mode==='idle'){DS.placed=1;if(DS.role==='def'){const P=window.DPAD;pl.x=P.x+7;pl.z=P.z;pl.yaw=0;pl.pit=-.1;pl.fy=0;pl.vy=0;if(!AKS.on)akEquip(true);}else if(AKS.on)akEquip(false);}
     paint();if(!isH()||over)return;
@@ -4166,6 +4166,22 @@ kbd{min-width:24px;padding:1px 6px;border-radius:4px;background:var(--sl3);borde
 #ctlClose,#stClose{width:100%;height:42px;margin-top:6px}
 .lowfx .card,.lowfx #hud>*{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 #skSw:empty{display:none}
+/* ---- v4.3: банер дуелі ---- */
+body.duel #msChip{display:none!important}
+#duelHud{left:auto!important;right:calc(12px + env(safe-area-inset-right,0px))!important;top:calc(50px + env(safe-area-inset-top,0px))!important;transform:none!important;
+ min-width:176px!important;max-width:min(250px,62vw)!important;padding:7px 11px 9px!important;border-radius:6px!important;background:rgba(32,43,49,.9)!important;
+ border:1px solid var(--ln);border-left:3px solid var(--sg);box-shadow:0 4px 14px rgba(0,0,0,.3);color:var(--tx)!important;font:600 12.5px/1.3 var(--f-ui)!important;text-align:left!important}
+#duelHud small{font:500 11.5px/1.3 var(--f-ui);color:var(--sb)}
+#duelHud .dh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#duelHud .dh span{font-weight:700}#duelHud .dh .att{color:var(--sg2)}#duelHud .dh .def{color:var(--ib)}
+#duelHud .dh b{font:700 16px/1 var(--f-d);letter-spacing:0}
+#duelHud .dt{margin-top:5px;color:var(--sb);font-weight:500}
+#duelHud .dbar{position:relative;height:6px;margin-top:5px;border-radius:2px;background:rgba(255,255,255,.12);box-shadow:inset 0 1px 2px rgba(0,0,0,.45);overflow:hidden}
+#duelHud .dbar i{display:block;height:100%;border-radius:2px;background:repeating-linear-gradient(-45deg,var(--sg) 0 6px,#5a3306 6px 12px)}
+body.duel #trkBtn{top:calc(124px + env(safe-area-inset-top,0px))!important}
+@media (pointer:coarse){#duelHud{top:calc(46px + env(safe-area-inset-top,0px))!important;min-width:150px!important;font-size:11.5px!important;padding:6px 10px 8px!important}body.duel #trkBtn{top:calc(116px + env(safe-area-inset-top,0px))!important}}
+@media (pointer:coarse) and (orientation:portrait){#duelHud{top:calc(86px + env(safe-area-inset-top,0px))!important}body.duel #trkBtn{top:calc(156px + env(safe-area-inset-top,0px))!important}}
+
 /* ---- v4.2: швидкість і перегрів пікапа ---- */
 #trkHud{padding:7px 16px!important;border-radius:8px!important;background:rgba(32,43,49,.9)!important;border:1px solid var(--ln);border-bottom:3px solid var(--sg);color:var(--tx)!important;
  font:700 18px/1 var(--f-d)!important;letter-spacing:0;box-shadow:0 6px 16px rgba(0,0,0,.35);white-space:pre!important;word-spacing:.35em}
@@ -4187,5 +4203,6 @@ body.trk #akBtn{display:none}
 #fps{z-index:9}
 #status{text-align:left}body.fl #status{text-align:center}
 </style>
+<script>if(typeof DUEL!=='undefined'&&DUEL)document.body.classList.add('duel');</script>
 </body>
 </html>
