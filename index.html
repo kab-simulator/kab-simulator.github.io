@@ -1743,30 +1743,47 @@ function mkShahed(){
   g.add(fus,tip,nose,...rings,wing,...els,root,...fins,cowl,...cf,exh,exT,hub,prop,gps,ant,...lugs,...dec); g.userData.prop=prop;
   g.children.forEach(c=>{c.castShadow=true;}); g.rotation.order='YXZ'; scene.add(g); return g;
 }
-function mkFp1(){
+function mkFp1(){   // FP-1: дельта-крило, штовхаючий гвинт, шайби на кінцях крила
   const g=new THREE.Group(), M=c=>new THREE.MeshLambertMaterial({color:c});
-  const body=M(0x5a6650), dk=M(0x1e2124), wm=M(0x4c5842), bel=M(0x3f4837), yl=M(0xffd500), bu=M(0x0057b8);
-  const prof=[[0,-2.3],[.05,-2.3],[.1,-2.15],[.15,-1.7],[.19,-.9],[.21,-.1],[.215,.6],[.205,1.2],[.185,1.7],[.15,2.1],[.1,2.4],[.045,2.65],[0,2.72]].map(a=>new THREE.Vector2(a[0],a[1]));
-  const fus=new THREE.Mesh(new THREE.LatheGeometry(prof,22).rotateX(-Math.PI/2),body);
-  const cap=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),dk); cap.position.z=-2.68;
+  const body=M(0x5a6650), dk=M(0x1e2124), wm=M(0x4c5842), el=M(0x343c2b), bel=M(0x3f4837), yl=M(0xffd500), bu=M(0x0057b8), rb=M(0x15171a);
+  const KR=1.14;
+  const prof=[[0,-2.3],[.05,-2.3],[.1,-2.15],[.15,-1.7],[.19,-.9],[.21,-.1],[.215,.6],[.205,1.2],[.185,1.7],[.15,2.1],[.1,2.4],[.045,2.65],[0,2.72]].map(a=>new THREE.Vector2(a[0]*KR,a[1]));
+  const rAt=z=>{const y=-z;for(let i=1;i<prof.length;i++){const a=prof[i-1],b=prof[i];if(y>=a.y&&y<=b.y)return a.x+(b.x-a.x)*(y-a.y)/((b.y-a.y)||1);}return .2;};
+  const fus=new THREE.Mesh(new THREE.LatheGeometry(prof,24).rotateX(-Math.PI/2),body);
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),dk); cap.position.z=-2.68;
   const pitot=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.55,6).rotateX(Math.PI/2),dk); pitot.position.z=-2.95;
-  const eo=new THREE.Mesh(new THREE.SphereGeometry(.1,10,8),dk); eo.position.set(0,-.19,-1.85);
-  const lens=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),new THREE.MeshBasicMaterial({color:0x6aa9d6})); lens.position.set(0,-.22,-1.93);
+  const eo=new THREE.Mesh(new THREE.SphereGeometry(.105,12,8),dk); eo.position.set(0,-.2,-1.85);
+  const lens=new THREE.Mesh(new THREE.SphereGeometry(.048,8,6),new THREE.MeshBasicMaterial({color:0x6aa9d6})); lens.position.set(0,-.23,-1.94);
+  // крило: дельта з потовщенням біля кореня й елевонами по задній кромці
   const sh=new THREE.Shape(); sh.moveTo(-2.35,.95); sh.lineTo(-.2,-.55); sh.lineTo(.2,-.55); sh.lineTo(2.35,.95); sh.lineTo(2.35,1.2); sh.lineTo(.2,1.55); sh.lineTo(-.2,1.55); sh.lineTo(-2.35,1.2); sh.closePath();
-  const wing=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.04,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:1}).rotateX(Math.PI/2),wm); wing.position.y=.03;
-  const fins=[1,-1].map(s=>{const f=new THREE.Mesh(new THREE.BoxGeometry(.035,.62,.5),wm); f.position.set(2.3*s,.2,1.0); f.rotation.z=-.28*s;
-    const a=new THREE.Mesh(new THREE.BoxGeometry(.042,.12,.51),yl); a.position.y=.2; const b=new THREE.Mesh(new THREE.BoxGeometry(.042,.12,.51),bu); b.position.y=.08; f.add(a,b); return f;});
-  const vf=new THREE.Mesh(new THREE.BoxGeometry(.03,.28,.5),dk); vf.position.set(0,-.14,2.0);
-  const intake=new THREE.Mesh(new THREE.BoxGeometry(.18,.1,.38),bel); intake.position.set(0,.21,1.45);
-  const gps=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.03,10),dk); gps.position.set(0,.215,.1);
-  const eng=new THREE.Mesh(new THREE.CylinderGeometry(.13,.09,.45,12).rotateX(Math.PI/2),dk); eng.position.z=2.35;
-  const prop=new THREE.Group(); prop.position.z=2.62;
-  for(let k=0;k<3;k++){const p=new THREE.Group(); p.rotation.z=k*2.0944; const bl=new THREE.Mesh(new THREE.BoxGeometry(.09,.55,.012),M(0x15171a)); bl.position.y=.3; bl.rotation.y=.35; p.add(bl); prop.add(p);}
-  const hub=new THREE.Mesh(new THREE.ConeGeometry(.07,.2,8).rotateX(-Math.PI/2),dk); hub.position.z=.08; prop.add(hub);
+  const wing=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.045,bevelEnabled:true,bevelSize:.014,bevelThickness:.014,bevelSegments:2}).rotateX(Math.PI/2),wm); wing.position.y=.035;
+  const blend=new THREE.Mesh(new THREE.SphereGeometry(1,18,10).scale(.31,.09,1.25),wm); blend.position.set(0,.01,.4);
+  const te=x=>1.55-.1628*(Math.abs(x)-.2);
+  const elv=[1,-1].map(s=>{const q=new THREE.Shape(),pts=[[.45,te(.45)-.36],[2.28,te(2.28)-.25],[2.28,te(2.28)],[.45,te(.45)]];pts.forEach((p,i)=>i?q.lineTo(p[0]*s,p[1]):q.moveTo(p[0]*s,p[1]));q.closePath();
+    const m=new THREE.Mesh(new THREE.ExtrudeGeometry(q,{depth:.006,bevelEnabled:false}).rotateX(Math.PI/2),el);m.position.y=.054;return m;});
+  const le=[1,-1].map(s=>{const q=new THREE.Shape();[[.2,-.55],[2.35,.95],[2.35,.88],[.2,-.62]].forEach((p,i)=>i?q.lineTo(p[0]*s,p[1]):q.moveTo(p[0]*s,p[1]));q.closePath();
+    const m=new THREE.Mesh(new THREE.ExtrudeGeometry(q,{depth:.006,bevelEnabled:false}).rotateX(Math.PI/2),bel);m.position.y=.054;return m;});
+  // шайби на кінцях крила
+  const finG=(pts,t)=>{const s=new THREE.Shape();pts.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));s.closePath();return new THREE.ExtrudeGeometry(s,{depth:t,bevelEnabled:false}).rotateY(-Math.PI/2).translate(t/2,0,0);};
+  const FG=finG([[-.3,-.12],[.32,-.12],[.22,.64],[-.04,.64]],.032);
+  const fm=c=>new THREE.MeshLambertMaterial({color:c,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  const fins=[1,-1].map(s=>{const f=new THREE.Mesh(FG,wm); f.position.set(2.3*s,.02,1.02); f.rotation.z=-.28*s;
+    for(const sd of[1,-1]){const a=new THREE.Mesh(new THREE.PlaneGeometry(.26,.075),fm(0x0057b8)),b=new THREE.Mesh(new THREE.PlaneGeometry(.26,.075),fm(0xffd500));
+      for(const q of[a,b]){q.rotation.y=sd*Math.PI/2;f.add(q);} a.position.set(sd*.018,.43,.065); b.position.set(sd*.018,.355,.065);}
+    return f;});
+  const vf=new THREE.Mesh(finG([[-.22,0],[.28,0],[.28,-.3],[.0,-.3]],.03),dk); vf.position.set(0,-.16,2.0);
+  const intake=new THREE.Mesh(new THREE.BoxGeometry(.17,.1,.38),bel); intake.position.set(0,.235,1.45);
+  const gps=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.03,10),dk); gps.position.set(0,.245,.1);
+  const rings=[-1.3,-.45,.9,1.7].map(z=>{const r=rAt(z)+.004;const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.014,24).rotateX(Math.PI/2),dk);m.position.z=z;return m;});
+  const eng=new THREE.Mesh(new THREE.CylinderGeometry(.14,.095,.5,14).rotateX(Math.PI/2),dk); eng.position.z=2.4;
+  const prop=new THREE.Group(); prop.position.z=2.68;
+  const bsh=new THREE.Shape(); bsh.moveTo(-.05,.06); bsh.lineTo(.055,.06); bsh.lineTo(.03,.68); bsh.lineTo(-.02,.68); bsh.closePath();
+  for(let k=0;k<2;k++){const p=new THREE.Group(); p.rotation.z=k*Math.PI; const bl=new THREE.Mesh(new THREE.ExtrudeGeometry(bsh,{depth:.014,bevelEnabled:false}),rb); bl.rotation.y=.5; p.add(bl); prop.add(p);}
+  const hub=new THREE.Mesh(new THREE.ConeGeometry(.085,.26,12).rotateX(Math.PI/2),dk); hub.position.z=.1; prop.add(hub);
   const tc=document.createElement('canvas'); tc.width=128; tc.height=32; {const c=tc.getContext('2d'); c.fillStyle='#f2f2f2'; c.font='bold 26px Arial,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('FP-1',64,17);}
   const tm=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(tc),transparent:true,depthWrite:false});
-  const dec=[1,-1].map(s=>{const d=new THREE.Mesh(new THREE.PlaneGeometry(.5,.125),tm); d.position.set(.218*s,.03,.45); d.rotation.y=s*Math.PI/2; return d;});
-  g.add(fus,cap,pitot,eo,lens,wing,...fins,vf,intake,gps,eng,prop,...dec); g.userData.prop=prop;
+  const dec=[1,-1].map(s=>{const d=new THREE.Mesh(new THREE.PlaneGeometry(.5,.125),tm); d.position.set((rAt(-.2)+.004)*s,.03,-.2); d.rotation.y=s*Math.PI/2; return d;});
+  g.add(fus,cap,pitot,eo,lens,wing,blend,...elv,...le,...fins,vf,intake,gps,...rings,eng,prop,...dec); g.userData.prop=prop;
   g.children.forEach(c=>{c.castShadow=true;}); g.rotation.order='YXZ'; scene.add(g); return g;
 }
 function mkGeran5(){
@@ -1989,7 +2006,7 @@ function bbUpd(dt){
 // ---------- стан ----------
 const eScore=$('score'),eRet=$('ret'),eSp=$('spawn'),eSp2=$('spawn2'),eL=$('launch'),eSt=$('status'),eVig=$('vig'),eBtns=$('btns'),eFly=$('fly'),eFSp=$('fSp'),eFAl=$('fAl'),eFAn=$('fAn'),eFWd=$('fWd');
 let _fw,_bd,_ld,_sb,_fl,_vo,_fa,_fh,_fn,_fhd,_fds,_ftm,_ft=0,trT=0, shT=1; const shLook=new THREE.Vector3(1e9,0,0);
-const SAT_NEED=6250000, FAB_NEED=750000, BABA_NEED=200000, GER_NEED=0, KAB_NEED=100000, RZ_NEED=250000; let vt='kab', _ds=-1,_st='', mode='menu', sf=0, bomb=null, flying=false, destroyed=SV.b||0, afterT=0, shake=0, menuA=0;
+const SAT_NEED=6250000, FAB_NEED=750000, BABA_NEED=200000, GER_NEED=0, KAB_NEED=0, RZ_NEED=250000; let vt='kab', _ds=-1,_st='', mode='menu', sf=0, bomb=null, flying=false, destroyed=SV.b||0, afterT=0, shake=0, menuA=0;
 const B={yaw:0,pitch:.35,speed:0,pos:new THREE.Vector3()}, fwd=new THREE.Vector3(0,0,-1), afterPos=new THREE.Vector3();
 const parts=[], fx=[], decals=[];
 const FXP=new Map();
@@ -3488,7 +3505,7 @@ function geos(){if(GEO)return GEO;const ds='#6f777f',rd='#1d57a5',yl='#f2c200';
   return GEO={b:M(body),g:M(gear),m:M(bo)};}
 const flG=new THREE.ConeGeometry(.55,3.2,8).translate(0,1.6,0).rotateX(H),flM=new THREE.MeshBasicMaterial({color:0xffa040,transparent:true,opacity:.85,depthWrite:false,blending:THREE.AdditiveBlending});
 function mkPlane(){const G=geos(),g=new THREE.Group();g.rotation.order='YXZ';const b=new THREE.Mesh(G.b,mat),gr=new THREE.Mesh(G.g,mat),bo=new THREE.Mesh(G.m,mat),fl=new THREE.Mesh(flG,flM);b.castShadow=true;fl.position.set(0,0,6.9);fl.visible=false;g.add(b,gr,bo,fl);g.userData={gr,bo,fl};return g;}
-const plane=mkPlane();scene.add(plane);
+const plane=mkPlane();plane.visible=!DUEL;scene.add(plane);
 const afCone=new THREE.CylinderGeometry(0,1,1,10);
 const afVp=(pts,th)=>{const s=new THREE.Shape();pts.forEach((q,i)=>i?s.lineTo(-q[0],q[1]):s.moveTo(-q[0],q[1]));const g=new THREE.ExtrudeGeometry(s,{depth:th,bevelEnabled:false});g.rotateY(H);g.translate(-th/2,0,0);return g;};   // вертикальна пластина в площині YZ (точки z,y)
 // ----- аеродром -----
@@ -3595,7 +3612,7 @@ const slot=(parts,m)=>{const o=new THREE.Mesh(M(parts),m);scene.add(o);return o;
   const sg=new THREE.Mesh(new THREE.PlaneGeometry(7,1.75),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.DoubleSide}));sg.position.set(26,4.2,LZ-18);sg.rotation.y=-.35;scene.add(sg);
   for(const o of[-3,3]){const p=new THREE.Mesh(new THREE.BoxGeometry(.25,4.2,.25),new THREE.MeshLambertMaterial({color:0x5a4a3a}));p.position.set(26+o*Math.cos(.35),2.1,LZ-18+o*Math.sin(.35));scene.add(p);}}
 // ===== припарковані літаки з упорами під колесами =====
-PARKED.forEach(a=>{const q=mkPlane(),u=q.userData;q.position.set(a[0],GH,a[1]);q.rotation.y=a[2];u.fl.visible=false;scene.add(q);
+PARKED.forEach(a=>{const q=mkPlane(),u=q.userData;q.visible=!DUEL;q.position.set(a[0],GH,a[1]);q.rotation.y=a[2];u.fl.visible=false;scene.add(q);
   const cv=new THREE.Mesh(new THREE.BoxGeometry(.5,.5,.5),new THREE.MeshLambertMaterial({color:0xd04a2a}));cv.position.set(a[0]+Math.sin(a[2])*-7.5,.3,a[1]+Math.cos(a[2])*-7.5);scene.add(cv);});
 // ===== сітчастий паркан із стовпами =====
 {const ft=tex(64,64,(g,w,h)=>{g.strokeStyle='#cfd4d8';g.lineWidth=3;for(let i=-64;i<128;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+64,64);g.stroke();g.beginPath();g.moveTo(i+64,0);g.lineTo(i,64);g.stroke();}});ft.wrapS=ft.wrapT=THREE.RepeatWrapping;
@@ -3611,7 +3628,7 @@ const bt=mkD('div','jetBtns','<button id="jetBomb">💣 Скинути</button><
 const bd=mkD('button','jetBoard','✈ Сісти в F-16 <small>J</small>');
 const E=id=>document.getElementById(id),hold=(id,k)=>{const e=E(id),on=v=>ev=>{J[k]=v;ev.preventDefault();};e.addEventListener('pointerdown',on(true));e.addEventListener('pointerup',on(false));e.addEventListener('pointercancel',on(false));e.addEventListener('pointerleave',on(false));};
 hold('jetUp','thU');hold('jetDn','thD');E('jetBomb').addEventListener('pointerdown',e=>{drop();e.preventDefault();});E('jetX').addEventListener('pointerdown',e=>{fire();e.preventDefault();});E('jetOut').onclick=()=>out();bd.onclick=()=>board();
-function near(){return mode==='idle'&&!J.on&&!J.ap&&!flying&&Math.hypot(pl.x-J.x,pl.z-J.z)<14;}
+function near(){return !DUEL&&mode==='idle'&&!J.on&&!J.ap&&!flying&&Math.hypot(pl.x-J.x,pl.z-J.z)<14;}
 function board(){if(!near())return;if(DUEL){tgToast('✈ F-16 недоступний у дуелі');return;}if(typeof AKS!=='undefined'&&AKS.on)akEquip(false);J.on=true;mode='jet';J.thr=0;rpm=0;document.body.classList.add('jet');tgToast('F-16: газ — Shift/E (Ctrl/Q — менше), W/S — кут, A/D — віраж, Пробіл — бомба, K — ракета Х-101, J — вийти після посадки');}
 function out(){if(!J.on||!J.gr||J.spd>3)return;J.on=false;mode='idle';J.thr=0;document.body.classList.remove('jet');const s=SN(J.yaw),c=CY(J.yaw);placeBeside();pl.pit=-.1;pl.fy=0;pl.vy=0;idleT=0;}
 function key(e){if(e.code==='Space'||e.code==='Enter'){drop();e.preventDefault();}else if(e.code==='KeyJ')out();else if(e.code==='KeyK')fire();}
@@ -3626,7 +3643,7 @@ function jsol(x,z,f){
   for(const b of OBS)if(f<b[4]&&x>b[0]-PR&&x<b[1]+PR&&z>b[2]-PR&&z<b[3]+PR)return true;
   for(const t of TANKS)if(f<t[3]){const dx=x-t[0],dz=z-t[1];if(dx*dx+dz*dz<(t[2]+PR)*(t[2]+PR))return true;}
   if(f<4){const c=CY(.12),s=SN(.12),dx=x-62,dz=z-(Z0+24),lx=c*dx-s*dz,lz=s*dx+c*dz;if(Math.abs(lx)<1.4+PR&&Math.abs(lz)<4.1+PR)return true;}   // паливозаправник
-  for(const p of PARKED)if(planeHit(p[0],p[1],p[2],x,z,f))return true;
+  for(const p of PARKED)if(!DUEL&&planeHit(p[0],p[1],p[2],x,z,f))return true;
   return !J.on&&!J.ap&&planeHit(J.x,J.z,J.yaw,x,z,f);}
 JETSOL=jsol;
 // ===== ПОКРАЩЕННЯ АЕРОДРОМУ: рулежка з вогнями, пожежна частина, укриття, радар, техніка на пероні, огорожа з деревами, зона перебігу =====
