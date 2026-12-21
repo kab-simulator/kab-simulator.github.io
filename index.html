@@ -574,7 +574,13 @@ function saveProg(){SV.b=destroyed;SV.dirty=0;try{localStorage.setItem('kabprog'
 addEventListener('pagehide',saveProg);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveProg();});
 // ---------- цілі: склад пального, залізниця, підстанції, водонапірна вежа, міст ----------
 const TG=[], ENT=[], evq=[], floods=[], RZ=215, RW=20, XR=XE+60, ZN=ZB-60, BR={alive:true,deck:null}, later=(t,fn)=>evq.push({t,fn}); let tgDone=0,tgT=0,tgD=-1;
-const SEC=(()=>{let got=false;try{got=localStorage.getItem('kabadm')==='1';}catch(e){}const on=QN==='ultra'&&!MPM&&!got;return{on,pk:on?Math.floor(_MRd()*3):-1,pos:null};})();   // секрет: у якій цілі сховано кнопку — щоразу випадково
+const SEC=(()=>{const on=QN==='ultra'&&!MPM,N=5,pk=on?Math.floor(_MRd()*N):-1;   // 5 схованок: кнопка й пароль завжди в різних, щосесії заново
+  const o={on,pk,pw:on?(pk+1+Math.floor(_MRd()*(N-1)))%N:-1,code:String(1000+Math.floor(_MRd()*9000)),pos:null,note:null,
+    has:k=>o.pk===k||o.pw===k,at:(k,x,z)=>{if(o.pk===k)o.pos=[x,z];if(o.pw===k)o.note=[x,z];},
+    booth:(k,wx,wz)=>{if(!o.has(k))return;const hx=tc(wx),hz=tc(wz),hs=sty('#8d8a83'),hr=sty('#4f565e'),hd=sty('#5d6770');tgFlat(wx,wz,6,6,'#7d7a73',.05,-2);
+      for(let x=0;x<7;x++)for(let z=0;z<7;z++)for(let y=0;y<=4;y++){if(y<4&&x>0&&x<6&&z>0&&z<6)continue;if(x===0&&z>=2&&z<=4&&y<3)continue;tgCell(null,hx+x-3,y,hz+z-3,y===4?hr:y<1?hd:hs);}
+      o.at(k,hx+1,hz);}};
+  return o;})();
 // ---------- річка кільцем навколо міста (з мостом на півдні) + струмок посередині міста вздовж головної вулиці ----------
 const RAILZ=170;
 const RIVR=(()=>{const h=RW/2+6;return [[-XR-h,RZ-h,XR+h,RZ+h],[-XR-h,ZN-h,XR+h,ZN+h],[-XR-h,ZN-h,-XR+h,RZ+h],[XR-h,ZN-h,XR+h,RZ+h]];})();
@@ -639,9 +645,7 @@ if(!DUEL)(function(){const g=tgObj('Склад пального','Склад п�
   const pp=sty('#b0652f');tgLine(null,[tc(cx0-15),1,tc(cz0)],[tc(cx0+15),1,tc(cz0)],pp,'cyl',[S*.4,S*.4,S*.4]);
   for(const [dx,dz] of [[-11,-6],[0,-6],[11,-6],[-11,6],[0,6],[11,6]]){const T=[];tgTank(T,cx0+dx,cz0+dz,4.4,7.5,0,OILBODY,OILBAND,OILCAP);
     tgEnt(T,.14,new THREE.Vector3(cx0+dx,3.5,cz0+dz),e=>fuelBoom(e,1.7,4),g);}
-  if(SEC.pk===2){const hx=tc(cx0+31),hz=tc(cz0),W=7,D=7,H=4,hs=sty('#8d8a83'),hr=sty('#4f565e'),hd=sty('#5d6770');tgFlat(cx0+31,cz0,6,6,'#7d7a73',.05,-2);   // операторська будка біля складу
-    for(let x=0;x<W;x++)for(let z=0;z<D;z++)for(let y=0;y<=H;y++){if(y<H&&x>0&&x<W-1&&z>0&&z<D-1)continue;if(x===0&&z>=2&&z<=4&&y<3)continue;tgCell(null,hx+x-3,y,hz+z-3,y===H?hr:y<1?hd:hs);}
-    SEC.pos=[hx+1,hz];}
+  SEC.booth(2,cx0+31,cz0);
 })();
 function fuelBoom(e,sc,nf){later(.12+Math.random()*.4,()=>{explode(e.c,sc);for(let i=0;i<nf;i++){const a=Math.random()*6.28,r=Math.random()*3;burnList.push({x:e.c.x+Math.cos(a)*r,z:e.c.z+Math.sin(a)*r,y:1.5,t:0,life:900,r:3.6,s:1.5,rf:60,rs:12,ac:0,as:0});}tgStep(e.grp);});}
 // 2. залізниця з цистернами
@@ -712,6 +716,7 @@ function substation(cx,cz,zone,name){const g=tgObj(name,name+' знищено �
 if(!DUEL){const a=tgSpot(25,14,-1),b=tgSpot(25,14,1);substation(a[0],a[1],0,'Підстанція «Захід»');substation(b[0],b[1],1,'Підстанція «Схід»');}
 // 4. водонапірна вежа
 if(!DUEL)(function(){const g=tgObj('Водонапірна вежа','Водонапірну вежу знищено — вода заливає околиці!',1),_sp=tgSpot(8,8),cx0=_sp[0],cz0=_sp[1],ix=tc(cx0),iz=tc(cz0),L=tc(3.4),HL=tc(16),T=[];
+  SEC.booth(3,cx0+9,cz0);
   const lg=sty('#6d7882'),br=sty('#59626b');
   for(const sx of [-1,1])for(const sz of [-1,1])for(let y=0;y<=HL;y++)tgCell(null,ix+sx*L,y,iz+sz*L,lg,'cyl',[S*.6,S,S*.6]);
   const lv=[0,tc(5.5),tc(11),HL];const cs=[[-1,-1],[1,-1],[1,1],[-1,1]];
@@ -746,6 +751,7 @@ function tgFall(T,g,cx,cz,sl){tgStep(g);for(const r of T){if(grid.get(K(r.ix,r.i
 const tgFire=(cx,cz,n,sp)=>{for(let i=0;i<n;i++)burnList.push({x:cx+(Math.random()-.5)*sp,z:cz+(Math.random()-.5)*sp*.7,y:1.5,t:0,life:900,r:2.4,s:1,rf:30,rs:6,ac:0,as:0});};
 // 6. телевежа
 if(!DUEL)(function(){const g=tgObj('Телевежа','Телевежу зруйновано — зв’язок порушено!',1),T=[],_sp=tgSpot(10,10),cx=_sp[0],cz=_sp[1],ix=tc(cx),iz=tc(cz),H=tc(70),L0=tc(3.2),a1=sty('#c7392f'),a2=sty('#e8e8e8'),C=[[-1,-1],[1,-1],[1,1],[-1,1]];
+  SEC.booth(4,cx+9,cz);
   const half=y=>Math.max(1,Math.round(L0*(1-y/H*.8))),lv=[];for(let y=0;y<=H;y+=tc(7))lv.push(y);
   for(const [sx,sz] of C)for(let k=0;k<lv.length-1;k++)tgLine(T,[ix+sx*half(lv[k]),lv[k],iz+sz*half(lv[k])],[ix+sx*half(lv[k+1]),lv[k+1],iz+sz*half(lv[k+1])],k%2?a2:a1,'box',[S*.6,S,S*.6]);
   for(let k=0;k<lv.length;k++){const y=lv[k],h=half(y);for(let c=0;c<4;c++){const a=C[c],b=C[(c+1)%4];tgLine(T,[ix+a[0]*h,y,iz+a[1]*h],[ix+b[0]*h,y,iz+b[1]*h],a2,'box',[S*.5,S*.5,S*.5]);
@@ -761,9 +767,9 @@ if(!DUEL)(function(){const g=tgObj('Завод','Завод знищено!',1),
   for(let x=-w;x<=w;x++)for(let z=-d;z<=d;z++)for(let y=0;y<h;y++){if(Math.abs(x)!==w&&Math.abs(z)!==d)continue;
     let st=y<2?wb:wl; if(y>=h-3&&y<=h-2&&((x+z)&3)!==3)st=gl(x+z+y);
     if(z===d&&y<4&&[-8,0,8].some(c=>x>=c-1&&x<=c+2))st=y===3?yl:dr; else if(y===h-1)st=wb;
-    if(SEC.pk===0&&z===d&&y<3&&x>=-1&&x<=2)continue;
+    if(SEC.has(0)&&z===d&&y<3&&x>=-1&&x<=2)continue;
     tgCell(T,ix+x,y,iz+z,st);}
-  if(SEC.pk===0)SEC.pos=[ix+3,iz-d+2];
+  SEC.at(0,ix+3,iz-d+2);
   // пилоподібний дах із засклененими торцями
   for(let x=-w;x<=w;x++)for(let z=-d;z<=d;z++){const m=(z+d)%P;tgCell(T,ix+x,h+Math.floor(m*.8),iz+z,rf);if(m===0&&z>-d)for(let y=h;y<h+4;y++)tgCell(T,ix+x,y,iz+z,gl(x+y));}
   // котельня, труби, резервуари
@@ -812,9 +818,9 @@ if(!DUEL)(function(){const g=tgObj('АЗС','АЗС знищено!',1),T=[];
   {const W=tc(9),D=tc(6),Hh=5,xs=ix+tc(18)-(W>>1),zs=iz-(D>>1);
    for(let x=0;x<W;x++)for(let z=0;z<D;z++)for(let y=0;y<Hh;y++){if(x>0&&x<W-1&&z>0&&z<D-1)continue;let st=y===0?gy:cr;
      if(x===0){if(y>=1&&y<=3&&z>0&&z<D-1)st=(z>=(D>>1)-1&&z<=(D>>1))?dk:GLL[(z&3)%3];else if(y===4)st=rd;}
-     if(SEC.pk===1&&x===0&&y<4&&z>=(D>>1)-1&&z<=(D>>1)+1)continue;
+     if(SEC.has(1)&&x===0&&y<4&&z>=(D>>1)-1&&z<=(D>>1)+1)continue;
      tgCell(T,xs+x,y,zs+z,st);}
-   if(SEC.pk===1)SEC.pos=[xs+W-3,zs+(D>>1)];
+   SEC.at(1,xs+W-3,zs+(D>>1));
    tgBox(T,xs+(W>>1),Hh,zs+(D>>1),W+2,1,D+2,rd);tgBox(T,xs+(W>>1)+2,Hh+1,zs+(D>>1),2,1,2,gy);}
   // вентиляційні труби підземних резервуарів
   for(const dx of [10,12])tgLine(T,[tc(cx+dx),0,tc(cz-12)],[tc(cx+dx),tc(4.5),tc(cz-12)],gy,'cyl',[S*.3,S,S*.3]);
@@ -1448,7 +1454,8 @@ function pm(I,i,x,y,z,yaw,pitch,sx,sy,sz,roll=0){
   _e.set(pitch,yaw,roll,'YXZ');dmy.quaternion.setFromEuler(_e);dmy.position.set(x,y,z);dmy.scale.set(sx,sy,sz);dmy.updateMatrix();I.setMatrixAt(i,dmy.matrix);}
 const pick=a=>a[(Math.random()*a.length)|0];
 const PWA=PW.concat(PWM), NQ=Math.round(Q.np*1.1)+GATH.length, NMK=Math.round(Q.np*.55), NP=Q.np+NQ+NMK, NM=Q.nm, NPK=Q.npk, NC=NM+NPK, bx1=new THREE.BoxGeometry(1,1,1);
-const pT=imesh(bx1,NP,false), pH=imesh(bx1,NP,false), pL=imesh(bx1,NP,false), pR=imesh(bx1,NP,false), pA=imesh(bx1,NP,false), pB=imesh(bx1,NP,false), pHr=imesh(bx1,NP,false), pSh=imesh(bx1,NP*2,false), pHd=imesh(bx1,NP*2,false), pBg=imesh(bx1,NP,false), pHb=imesh(bx1,NP,false), peds=[];
+const hi=!Q.lp, gT=hi?new THREE.CylinderGeometry(.53,.4,1,8).rotateY(Math.PI/8):bx1, gLm=hi?new THREE.CylinderGeometry(.55,.38,1,7):bx1, gHd=hi?new THREE.SphereGeometry(.53,12,9):bx1, gHr=hi?new THREE.SphereGeometry(.53,12,5,0,Math.PI*2,0,Math.PI/2).scale(1,2,1).translate(0,-.5,0):bx1;
+const pT=imesh(gT,NP,false), pH=imesh(gHd,NP,false), pL=imesh(gLm,NP,false), pR=imesh(gLm,NP,false), pA=imesh(gLm,NP,false), pB=imesh(gLm,NP,false), pHr=imesh(gHr,NP,false), pSh=imesh(bx1,NP*2,false), pHd=imesh(gHd,NP*2,false), pBg=imesh(bx1,NP,false), pHb=imesh(bx1,NP,false), peds=[];
 const pHp=imesh(bx1,NP,false), pSd=imesh(bx1,NP,false), pEy=imesh(bx1,NP*2,false), pCp=imesh(bx1,NP*2,false);
 for(const I of [pHp,pSd,pEy,pCp]){for(let k=0;k<I.count;k++)I.setMatrixAt(k,ZERO);if(Q.lp)I.visible=false;}
 if(MPM){seed=424242;Math.random=rnd;}
@@ -1617,19 +1624,45 @@ function fallPose(i,p,x,z,s,sn,cs){const a=(1-p.fall*p.fall)*1.5708,px=x-.99*s*s
   const turn=(I,j)=>{I.getMatrixAt(j,_pfM);I.setMatrixAt(j,_pfM.premultiply(_pfR));};
   for(const I of [pT,pH,pHr,pA,pB,pL,pR])turn(I,i);for(let k=0;k<2;k++){turn(pSh,i*2+k);turn(pHd,i*2+k);}
   if(p.fall>=1)for(let k=0;k<6;k++)psAdd(SP,x+(Math.random()-.5)*1.4,.15,z+(Math.random()-.5)*1.4,(Math.random()-.5)*1.5,.5,(Math.random()-.5)*1.5,.6,.7,.3);}
+// ragdoll: точки тіла (Verlet) зі зв'язками-кістками
+const RGP=[[0,1.6],[0,1.35],[0,.72],[-.31,1.08],[-.33,.78],[.31,1.08],[.33,.78],[-.13,.38],[-.13,.06],[.13,.38],[.13,.06],[-.25,1.38],[.25,1.38],[-.13,.7],[.13,.7]];
+const RGL=[[0,1],[0,11],[0,12],[1,11],[1,12],[11,12],[2,13],[2,14],[13,14],[1,2],[11,13],[12,14],[11,14],[12,13],[1,13],[1,14],[11,3],[3,4],[12,5],[5,6],[13,7],[7,8],[14,9],[9,10]];
+const RGMIN=[[13,8],[14,10],[11,4],[12,6],[0,2],[8,10],[7,9]];
+function ragNew(p){const s=p.h,cs=Math.cos(p.ly),sn=Math.sin(p.ly),k=p.kick||{x:-sn*1.2,y:0,z:-cs*1.2,hy:1.2},h=1/60;
+  const P=RGP.map(([lx,ly],i)=>{const x=p.x+lx*s*cs,y=ly*s,z=p.z-lx*s*sn,w=Math.max(.15,1-Math.abs(ly-k.hy)*1.1),b=(i===7||i===9)?1.3:0;
+    return{x,y,z,px:x-(k.x*w+sn*b+(Math.random()-.5)*.5)*h,py:y-k.y*(.6+.4*w)*h,pz:z-(k.z*w+cs*b+(Math.random()-.5)*.5)*h};});
+  const d=(a,b)=>Math.hypot(P[a].x-P[b].x,P[a].y-P[b].y,P[a].z-P[b].z);
+  return{P,t:0,L:RGL.map(([a,b])=>[a,b,d(a,b),0]).concat(RGMIN.map(([a,b])=>[a,b,d(a,b)*.45,1]))};}
+function ragStep(r,dt){const n=Math.max(1,Math.ceil(Math.min(dt,.05)*60)),h=1/60;
+  for(let q=0;q<n;q++){r.t+=h;
+    for(const a of r.P){const vx=(a.x-a.px)*.99,vy=(a.y-a.py)*.99,vz=(a.z-a.pz)*.99;a.px=a.x;a.py=a.y;a.pz=a.z;a.x+=vx;a.y+=vy-9.8*h*h;a.z+=vz;}
+    for(let it=0;it<4;it++)for(const[i,j,len,min]of r.L){const a=r.P[i],b=r.P[j],x=b.x-a.x,y=b.y-a.y,z=b.z-a.z,d=Math.hypot(x,y,z)||1e-4;if(min&&d>=len)continue;const f=(d-len)/d*.5;a.x+=x*f;a.y+=y*f;a.z+=z*f;b.x-=x*f;b.y-=y*f;b.z-=z*f;}
+    for(const a of r.P){if(grid.has(K(Math.floor(a.x/S),Math.floor(Math.max(a.y,.1)/S),Math.floor(a.z/S)))){a.x=a.px;a.z=a.pz;}
+      const g=.11+Math.min(1.5,rubbleH(a.x,a.z));
+      if(a.y<g){if(!r.hit&&a.py-a.y>.02){r.hit=1;for(let k=0;k<5;k++)psAdd(SP,a.x,.15,a.z,(Math.random()-.5)*1.5,.5,(Math.random()-.5)*1.5,.6,.6,.3);}a.y=g;a.px+=(a.x-a.px)*.3;a.pz+=(a.z-a.pz)*.3;}}}}
+const _rgx=new THREE.Vector3(),_rgy=new THREE.Vector3(),_rgz=new THREE.Vector3(),_rgc=new THREE.Vector3(),_rgs=new THREE.Vector3(),_rgm=new THREE.Matrix4();
+function ragDraw(i,p){const P=p.rd.P,s=p.h,w=p.w;
+  const V=(o,a,b)=>o.set(P[a].x-P[b].x,P[a].y-P[b].y,P[a].z-P[b].z);
+  const basis=(a,b)=>{V(_rgy,a,b).normalize();V(_rgx,12,11);_rgz.crossVectors(_rgx,_rgy).normalize();_rgx.crossVectors(_rgy,_rgz).normalize();};
+  const put=(I,j,a,ox,oy,oz,sx,sy,sz)=>{_rgc.set(P[a].x,P[a].y,P[a].z).addScaledVector(_rgx,ox*s).addScaledVector(_rgy,oy*s).addScaledVector(_rgz,oz*s);_rgm.makeBasis(_rgx,_rgy,_rgz).scale(_rgs.set(sx*s,sy*s,sz*s)).setPosition(_rgc);I.setMatrixAt(j,_rgm);};
+  const limb=(I,j,a,b,tx,tz)=>{const l=V(_rgc,a,b).length();basis(a,b);P[15]={x:(P[a].x+P[b].x)/2,y:(P[a].y+P[b].y)/2,z:(P[a].z+P[b].z)/2};put(I,j,15,0,0,0,tx,(l+.04)/s,tz);};
+  basis(1,2);put(pT,i,2,0,.33,0,.5*w,.75,.3);put(pSd,i,1,0,.04,0,.6*w,.12,.31);put(pHp,i,2,0,0,0,.46*w,.2,.3);
+  if(p.bg)put(pBg,i,1,0,-.2,-.21,.34,.44,.17);
+  basis(0,1);put(pH,i,0,0,0,0,.3,.3,.3);put(pHr,i,0,0,.13,0,.33,.13,.33);if(p.lh)put(pHb,i,0,0,-.08,-.13,.3,.34,.1);
+  for(let k=0;k<2;k++){put(pEy,i*2+k,0,k?.07:-.07,.03,.152,.05,.015,.02);if(p.cp)put(pCp,i*2+k,0,0,k?.14:.18,k?.2:0,k?.28:.35,k?.03:.1,k?.14:.35);}
+  limb(pA,i,11,3,.14,.15);limb(pB,i,12,5,.14,.15);limb(pL,i,13,7,.2,.22);limb(pR,i,14,9,.2,.22);
+  // нижні сегменти кінцівок малюємо кистями й стопами, витягнутими вздовж кістки
+  for(const[k,el,ha,kn,ft]of[[0,3,4,7,8],[1,5,6,9,10]]){limb(pHd,i*2+k,el,ha,.11,.12);limb(pSh,i*2+k,kn,ft,.17,.2);}
+  P.length=15;}
 function crowdUpd(dt){
   FR++; BQ.length=0;for(const b of BUSES)if(b.stop>0&&!b.wreck)BQ.push(b); dome.material.uniforms.uT.value=performance.now()/1000; burnUpd(dt); birdsUpd(dt);
   const cpx=camera.position.x,cpy=camera.position.y,cpz=camera.position.z; camera.getWorldDirection(_cdir); const fx=_cdir.x,fy=_cdir.y,fz=_cdir.z;
   for(let i=0;i<NP;i++){const p=peds[i],sg=p.sg;
-    if(p.st===2){if(!p.z0){p.z0=1;zero(pT,i);zero(pH,i);zero(pL,i);zero(pR,i);zero(pA,i);zero(pB,i);zero(pHr,i);zero(pHb,i);zero(pBg,i);zero(pHp,i);zero(pSd,i);for(let k=0;k<2;k++){zero(pSh,i*2+k);zero(pHd,i*2+k);zero(pEy,i*2+k);zero(pCp,i*2+k);}}continue;}
-    if(p.st===1){ if(p.z0)continue; p.z0=1; const s=p.h,cs=Math.cos(p.ly),sn=Math.sin(p.ly),x=p.x,z=p.z;   // поранений лежить
-      pm(pT,i,x,.16*s,z,p.ly,-1.5708,.5*s,.75*s,.3*s); pm(pH,i,x+.55*s*sn,.15*s,z+.55*s*cs,p.ly,0,.3*s,.3*s,.3*s); pm(pHr,i,x+.58*s*sn,.27*s,z+.58*s*cs,p.ly,0,.33*s,.12*s,.33*s);
-      pm(pA,i,x-.33*s*cs,.1*s,z+.33*s*sn,p.ly,-1.5708,.12*s,.6*s,.14*s); pm(pB,i,x+.33*s*cs,.1*s,z-.33*s*sn,p.ly,-1.5708,.12*s,.6*s,.14*s);
-      for(const sd of [-1,1]){const lx=sd*.13*s,lz=-.62*s,fz=-.99*s,k=sd<0?0:1;pm(sd<0?pL:pR,i,x+lx*cs+lz*sn,.1*s,z-lx*sn+lz*cs,p.ly,-1.5708,.2*s,.7*s,.22*s);pm(pSh,i*2+k,x+lx*cs+fz*sn,.07*s,z-lx*sn+fz*cs,p.ly,0,.22*s,.1*s,.36*s);
-        const ax=sd*.33*s,hz=-.32*s;pm(pHd,i*2+k,x+ax*cs+hz*sn,.1*s,z-ax*sn+hz*cs,p.ly,0,.11*s,.11*s,.11*s);}
-      zero(pBg,i);zero(pHb,i);zero(pHp,i);zero(pSd,i);for(let k=0;k<2;k++){zero(pEy,i*2+k);zero(pCp,i*2+k);}
-      if(p.fall<1){p.fall=Math.min(1,p.fall+dt/.55);fallPose(i,p,x,z,s,sn,cs);p.z0=0;}
-      continue;}
+    if(p.st===0){p.rd=p.kick=null;}
+    else if(p.st===1||p.rd||p.kick){
+      if(p.kick||!p.rd){if(p.z0&&!p.kick)continue;p.rd=ragNew(p);p.kick=null;p.z0=0;}
+      if(p.z0)continue; ragStep(p.rd,dt);ragDraw(i,p);if(p.rd.t>4)p.z0=1;continue;}
+    else{if(!p.z0){p.z0=1;zero(pT,i);zero(pH,i);zero(pL,i);zero(pR,i);zero(pA,i);zero(pB,i);zero(pHr,i);zero(pHb,i);zero(pBg,i);zero(pHp,i);zero(pSd,i);for(let k=0;k<2;k++){zero(pSh,i*2+k);zero(pHd,i*2+k);zero(pEy,i*2+k);zero(pCp,i*2+k);}}continue;}
     if(p.stand){if(p.pan>0){unstand(p);}else{
       p.ac=(p.ac||0)+dt;const sx=p.x-cpx,sz=p.z-cpz,sy=1-cpy,sd=Math.sqrt(sx*sx+sy*sy+sz*sz),sv=sd<45||sx*fx+sy*fy+sz*fz>sd*.2;
       if(p.init&&(sx*sx+sz*sz>90000||!sv)&&((FR+i)&7))continue;p.init=1;const sdt=p.ac;p.ac=0;standUpd(i,p,sdt,sv);continue;}}
@@ -1664,7 +1697,8 @@ function homeBlast(p,R){let k=0,w=0;
 // влучання: люди в епіцентрі знищуються, ті, що далі, лежать пораненими; машини горять
 function crowdBlast(p,R,lim){
   for(const q of peds){if(q.st===2||q.dead)continue;const d=Math.hypot(q.x-p.x,q.z-p.z,p.y*.6);
-    if(d<R*.75){q.st=2;q.z0=0;SV.p++;SV.dirty=1;}else if(d<R*1.5){if(q.st===0){q.st=1;q.z0=0;q.ly=Math.random()*6.28;SV.h++;SV.dirty=1;}}else if(q.st===0&&d<lim*2.5){q.pan=6;}}
+    const kick=f=>{const dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz)||1,v=f*Math.max(.25,1-d/(R*1.6));q.kick={x:dx/l*v,y:v*.65,z:dz/l*v,hy:.9};};
+    if(d<R*.75){kick(13);q.st=2;q.z0=0;SV.p++;SV.dirty=1;}else if(d<R*1.5){if(q.st===0){kick(8);q.st=1;q.z0=0;SV.h++;SV.dirty=1;}}else if(q.st===0&&d<lim*2.5){q.pan=6;}}
   cars.forEach((c,i)=>{if(c.wreck)return;const d=Math.hypot(c.x-p.x,c.z-p.z,p.y*.6);
     if(d<R*.9){c.wreck=1;SV.c++;SV.dirty=1;c.z0=0;c.tp=(Math.random()-.5)*.5;c.tr=(Math.random()-.5)*(Math.random()<.3?3:.8);c.dy=(Math.random()-.5)*.8;cB.setColorAt(i,_cl.set('#1a1a1a'));cB.instanceColor.needsUpdate=true;
       burnList.push({x:c.x,z:c.z,y:.7,t:0,life:900,r:.9,s:.7,rf:14,rs:5,ac:0,as:0});}
@@ -3145,18 +3179,29 @@ const AKS={offT:-1e9,on:false,ammo:30,rl:0,cd:0,held:false,t0:0,wf:false,hits:0,
   const ell=(m,x,y,z,sx,sy,sz,rx,ry,rz)=>{const o=new THREE.Mesh(SPG,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(rx||0,ry||0,rz||0);akG.add(o);return o;};
   const chain=(P,r,m)=>{for(let i=0;i<P.length-1;i++)cap(P[i],P[i+1],r*(1-.07*i),m);};
   const nail=(x,y,z,w,l,rx,ry,rz)=>bx(NL,w,.0022,l,x,y,z,rx,ry,rz);
-  // права рука: рукав і манжета, зап'ястя, долоня за руків'ям, чотири пальці навколо переду, вказівний на спуску, великий збоку
-  cap([.15,-.36,.26],[.03,-.125,.082],.043,SV); cap([.04,-.139,.092],[.03,-.125,.082],.047,SVd);
-  cap([.03,-.125,.082],[.017,-.1,.062],.031,SK); ell(SK,.016,-.09,.054,.031,.047,.036,-.3);
-  for(let k=1;k<4;k++){const y=-.082-.021*k,zc=.025+(-.105-y)*.34,fr=zc-.029;chain([[.034,y,zc+.018],[.032,y,fr-.003],[.014,y,fr-.011],[-.007,y,fr-.004]],.0092,SK);nail(-.011,y+.0085,fr-.003,.008,.007,0,.5,0);}
-  chain([[.036,-.05,.046],[.036,-.052,.0],[.018,-.056,-.036],[.003,-.059,-.05]],.0092,SK);nail(.003,-.0505,-.05,.007,.008);   // вказівний на спуску
-  chain([[-.012,-.07,.062],[-.036,-.058,.036],[-.04,-.044,-.002],[-.036,-.034,-.03]],.0105,SK);nail(-.036,-.0245,-.03,.008,.009);
-  // ліва рука: рукав, манжета, годинник, долоня під цівкою, пальці огортають цівку знизу й збоку, великий накриває зліва
-  cap([-.18,-.36,.08],[-.028,-.095,-.35],.046,SV); cap([-.03,-.1,-.34],[-.028,-.095,-.35],.05,SVd);
-  cap([-.034,-.1,-.33],[-.034,-.1,-.327],.054,WS); bx(STL,.024,.004,.024,-.034,-.062,-.329); bx(BLK,.02,.003,.02,-.034,-.0605,-.329);
-  cap([-.028,-.095,-.35],[-.012,-.068,-.392],.034,SK); ell(SK,-.004,-.06,-.432,.044,.03,.052,.1,0,.05);
-  for(let k=0;k<4;k++){const z=-.405-.027*k;chain([[-.03,-.056,z],[-.01,-.071,z],[.022,-.067,z],[.046,-.042,z],[.047,-.012,z-.003]],.0092,SK);nail(.0505,-.006,z-.004,.0022,.008,0,0,0);}
-  chain([[-.03,-.05,-.4],[-.05,-.026,-.412],[-.051,.004,-.432],[-.032,.034,-.458]],.0108,SK);nail(-.0315,.0425,-.4585,.008,.009);
+  // гладка звужена трубка по кривій (пальці, долоня, передпліччя)
+  const tube=(P,r0,r1,m,knob)=>{const c=new THREE.CatmullRomCurve3(P.map(p=>new THREE.Vector3(...p))),N=18,R=12,F=c.computeFrenetFrames(N,false),V=[],I=[],rad=t=>(r0+(r1-r0)*t)*(1+(knob||0)*Math.pow(Math.sin(t*Math.PI*3),8));
+    for(let i=0;i<=N;i++){const t=i/N,p=c.getPointAt(t),r=rad(t);for(let j=0;j<=R;j++){const a=j/R*Math.PI*2,x=Math.cos(a)*r,y=Math.sin(a)*r,n=F.normals[i],b=F.binormals[i];V.push(p.x+n.x*x+b.x*y,p.y+n.y*x+b.y*y,p.z+n.z*x+b.z*y);}}
+    for(let i=0;i<N;i++)for(let j=0;j<R;j++){const a=i*(R+1)+j,b=a+R+1;I.push(a,a+1,b,b,a+1,b+1);}
+    const g=new THREE.BufferGeometry();g.setIndex(I);g.setAttribute('position',new THREE.Float32BufferAttribute(V,3));g.computeVertexNormals();akG.add(new THREE.Mesh(g,m));
+    for(const[p,r]of[[P[0],r0],[P[P.length-1],r1]]){const e=new THREE.Mesh(SPG,m);e.position.set(...p);e.scale.setScalar(r);akG.add(e);}};
+  const GL=ph(0x25271f,8,0x111111);
+  // палець: шкіра з суглобами, коротка рукавичка на основі, ніготь на кінчику
+  const finger=(P,r,nn)=>{tube(P,r,r*.76,SK,.07);const c=new THREE.CatmullRomCurve3(P.map(p=>new THREE.Vector3(...p)));tube([0,.18,.36].map(t=>c.getPointAt(t).toArray()),r*1.13,r*1.08,GL);
+    const e=c.getPointAt(.92),d=c.getTangentAt(.92),n=new THREE.Vector3(...nn);n.addScaledVector(d,-n.dot(d)).normalize();const x=n.clone().cross(d),q=new THREE.Mesh(SPG,NL);
+    q.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,n,d));q.position.copy(e).addScaledVector(n,r*.66);q.scale.set(r*.55,r*.22,r*.85);akG.add(q);};
+  // права рука на руків'ї
+  tube([[.175,-.39,.28],[.095,-.255,.18],[.035,-.135,.094]],.058,.033,SV);tube([[.043,-.148,.103],[.033,-.131,.089]],.038,.037,SVd);
+  tube([[.034,-.133,.09],[.022,-.104,.064]],.027,.029,SK);
+  [-.085,-.106,-.127].forEach((y,k)=>{const zc=.025+(-.105-y)*.34,fr=zc-.029,K=[.031,y,zc+.002];tube([[.027,-.115,.072],K],.019,.012,GL);finger([K,[.029,y,fr-.006],[.004,y-.002,fr-.012],[-.022,y,fr+.003]],.0105-.0006*k,[-1,0,-1]);});
+  tube([[.027,-.11,.07],[.033,-.066,.038]],.02,.013,GL);finger([[.033,-.066,.038],[.034,-.055,0],[.022,-.056,-.033],[.004,-.06,-.05]],.0104,[0,1,0]);
+  tube([[-.012,-.078,.058],[.028,-.068,.047]],.015,.014,GL);tube([[.018,-.108,.07],[-.012,-.077,.058]],.022,.015,GL);
+  finger([[-.012,-.077,.058],[-.033,-.059,.038],[-.037,-.046,.006],[-.035,-.038,-.025]],.0125,[-1,.3,0]);
+  // ліва рука під цівкою
+  tube([[-.21,-.39,.07],[-.12,-.24,-.15],[-.038,-.102,-.337]],.06,.033,SV);tube([[-.045,-.113,-.32],[-.035,-.097,-.343]],.039,.038,SVd);
+  tube([[-.036,-.099,-.34],[-.023,-.076,-.38]],.027,.031,SK);
+  for(let k=0;k<4;k++){const z=-.402-.025*k,K=[-.014,-.058,z];tube([[-.029,-.083,-.37-.008*k],K],.022,.0125,GL);finger([K,[.022,-.057,z],[.044,-.037,z-.001],[.044,-.01,z-.004]],.0106-.0006*k,[1,0,0]);}
+  tube([[-.03,-.082,-.365],[-.04,-.052,-.394]],.022,.016,GL);finger([[-.04,-.052,-.394],[-.051,-.022,-.414],[-.049,.004,-.434],[-.037,.022,-.458]],.0128,[-1,.6,0]);
   const fl=new THREE.Group(),fm=new THREE.MeshBasicMaterial({color:0xffd36a});for(const d of[[.2,.022,.02],[.022,.2,.02],[.11,.11,.02]]){const m=new THREE.Mesh(BX,fm);m.scale.set(...d);fl.add(m);}
   fl.position.set(0,.012,-1.01);fl.visible=false;akG.add(fl);akG.userData.fl=fl;akG.userData.mag=mag;
   akG.position.set(.16,-.17,-.38);akG.rotation.y=.02;akG.visible=false;
@@ -3184,14 +3229,14 @@ function akNpc(o,d,max){let hit=null,bt=max;
   if(!hit)return null;
   for(let t=.5;t<hit.t-.8;t+=.4)if(grid.has(K(Math.floor((o.x+d.x*t)/S),Math.floor((o.y+d.y*t)/S),Math.floor((o.z+d.z*t)/S))))return null;
   const q=hit.obj,i=hit.i;
-  const m=i>=0?{i,x:q.x,z:q.z,a:Math.random()*6.28}:{c:-1-i,x:q.x,z:q.z,h:(q.hp||0)+1};
+  const m=i>=0?{i,x:q.x,z:q.z,a:Math.atan2(d.x,d.z),hy:(o.y+d.y*hit.t)/q.h}:{c:-1-i,x:q.x,z:q.z,h:(q.hp||0)+1};
   npcApply(m);if(room)room.emit('npc',m).catch(()=>{});
   return hit;}
 // спільний стан убитих перехожих і розбитих машин (для мультиплеєра)
 const NPCS=new Map();
 function npcApply(m){
   if(!m||!isFinite(m.x)||!isFinite(m.z))return;
-  if(Number.isInteger(m.i)){const q=peds[m.i];if(!q||q.st!==0)return;sfxBody(+m.x,+m.z);q.st=1;q.dead=1;q.fall=0;q.x=+m.x;q.z=+m.z;q.ly=+m.a||0;q.z0=0;SV.p++;NPCS.set('p'+m.i,m);}   // убитий з АК — це «Людей знищено», а не поранений
+  if(Number.isInteger(m.i)){const q=peds[m.i];if(!q||q.st!==0)return;sfxBody(+m.x,+m.z);q.st=1;q.dead=1;q.x=+m.x;q.z=+m.z;{const a=+m.a||0;q.kick={x:Math.sin(a)*2.8,y:.3,z:Math.cos(a)*2.8,hy:isFinite(+m.hy)?+m.hy:1.2};}q.z0=0;SV.p++;NPCS.set('p'+m.i,m);}   // убитий з АК — це «Людей знищено», а не поранений
   else if(Number.isInteger(m.c)){const q=cars[m.c],h=Math.min(5,+m.h||0);if(!q||q.wreck||h<=(q.hp||0))return;sfxCar(+m.x,+m.z,h>=5);q.hp=h;q.stop=3;for(let k=0;k<4;k++)psAdd(SP,+m.x,1,+m.z,(Math.random()-.5)*3,1+Math.random()*2,(Math.random()-.5)*3,.5,.6,.3);NPCS.set('c'+m.c,m);
     if(h<5){carAlarm(q);}else{q.wreck=1;q.hop=1;q.x=+m.x;q.z=+m.z;const l=q.l;q.s=(((l.ax?q.z:q.x)-l.a)*l.sg%l.len+l.len)%l.len;q.z0=0;SV.c++;q.tp=.06;q.tr=.1;q.dy=.12;for(let k=0;k<16;k++)psAdd(SP,q.x+(Math.random()-.5)*2,.8,q.z+(Math.random()-.5)*2,(Math.random()-.5)*6,2+Math.random()*5,(Math.random()-.5)*6,1+Math.random()*.8,1.2+Math.random(),k%3?.35:.95);
       cB.setColorAt(m.c,_cl.set('#1a1a1a'));cB.instanceColor.needsUpdate=true;burnList.push({x:q.x,z:q.z,y:.7,t:0,life:900,r:.9,s:.7,rf:14,rs:5,ac:0,as:0});}}
@@ -3563,24 +3608,34 @@ const TRK=(function(){
   const xb=document.createElement('button');xb.id='trkBtn';xb.innerHTML='Вийти з пікапа <small>X</small>';xb.style.cssText='position:fixed;left:12px;top:calc(62px + env(safe-area-inset-top,0px));z-index:11;padding:8px 12px;border-radius:10px;border:0;background:rgba(0,0,0,.55);color:#fff;font:600 13px system-ui,sans-serif';xb.onclick=leave;document.body.appendChild(xb);
   return T;})();
 window.TRK=TRK;
-// ===== СЕКРЕТ: кнопка розблокування адмін-дрона (сингл, «Ультра»; ціль випадкова при кожному запуску) =====
+// ===== СЕКРЕТ: кнопка адмін-дрона + пароль у двох різних цілях (сингл, «Ультра»; діє до перезавантаження) =====
 (function(){
-  if(MPM)return;let got=false;try{got=localStorage.getItem('kabadm')==='1';}catch(e){}
+  if(!SEC.on||!SEC.pos||!SEC.note)return;
+  let got=false,knows=false,near='',typed='',tries=0,lockT=0;
   const addBtn=()=>{if(BT.some(b=>b.adm))return;BT.push({t:'АДМІН',fs:24,s:'Баба Яга ∞',c:'#ffd23a',d:'#3a2c04',adm:1,k:'baba',act:()=>spawn('baba',1),en:idleOK,sel:()=>vt==='baba'&&ADM&&!!bomb});layoutW(BT.filter(b=>b.k));};
-  if(got){addBtn();return;}
-  if(!SEC.on||!SEC.pos)return;
-  const bx=(SEC.pos[0]+.5)*S,bz=(SEC.pos[1]+.5)*S,gr=new THREE.Group();
-  const cap=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.12,16),new THREE.MeshBasicMaterial({color:0xff2a2a}));cap.position.y=.95;
-  const ped=new THREE.Mesh(new THREE.CylinderGeometry(.24,.28,.9,12),new THREE.MeshLambertMaterial({color:0x5b6168}));ped.position.y=.45;
-  const rim=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.05,16),new THREE.MeshLambertMaterial({color:0xd9a92a}));rim.position.y=.9;
-  gr.add(ped,rim,cap);gr.position.set(bx,0,bz);scene.add(gr);
-  const pr=document.createElement('button');pr.id='secBtn';pr.innerHTML='🔘 Натиснути кнопку <small>Enter</small>';
-  pr.style.cssText='position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:14;display:none;padding:12px 20px;border-radius:14px;border:2px solid #ffd23a;background:rgba(40,30,4,.92);color:#fff;font:800 16px system-ui,sans-serif;touch-action:manipulation';document.body.appendChild(pr);
-  let near=false;
-  function press(){if(got||!near)return;got=true;try{localStorage.setItem('kabadm','1');}catch(e){}scene.remove(gr);pr.style.display='none';near=false;addBtn();tgToast('🔓 Секретний АДМІН-дрон «Баба Яга» розблоковано! Нескінченні каби — назавжди на панелі');}
-  pr.onclick=press;addEventListener('keydown',e=>{if(e.code==='Enter'&&near){press();e.preventDefault();}});
-  setInterval(()=>{if(got)return;cap.material.color.setHex((performance.now()%900)<450?0xff2a2a:0xaa1111);
-    const n=mode==='idle'&&!flying&&!(window.TRK&&TRK.on)&&Math.hypot(pl.x-bx,pl.z-bz)<2.6;if(n!==near){near=n;pr.style.display=n?'block':'none';}},120);
+  const at=c=>[(c[0]+.5)*S,(c[1]+.5)*S],B=at(SEC.pos),N=at(SEC.note);
+  const obj=(p,parts)=>{const g=new THREE.Group();for(const[geo,col,y]of parts){const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:col,emissive:col,emissiveIntensity:.25}));m.position.y=y;g.add(m);}g.position.set(p[0],0,p[1]);scene.add(g);return g;};
+  const btn=obj(B,[[new THREE.CylinderGeometry(.24,.28,.9,12),0x5b6168,.45],[new THREE.CylinderGeometry(.17,.17,.12,16),0xff2a2a,.95]]);btn.scale.setScalar(1/3);
+  obj(N,[[new THREE.BoxGeometry(.8,.7,.55),0x6b4a2a,.35],[new THREE.BoxGeometry(.34,.02,.26),0xf3edd0,.72]]);
+  const css='position:fixed;left:50%;transform:translateX(-50%);z-index:30;display:none;border:2px solid #ffd23a;border-radius:14px;background:rgba(40,30,4,.95);color:#fff;font:800 16px system-ui,sans-serif;touch-action:manipulation;';
+  const pr=document.createElement('button');pr.id='secBtn';pr.style.cssText=css+'bottom:calc(120px + env(safe-area-inset-bottom,0px));padding:12px 20px';document.body.appendChild(pr);
+  const pad=document.createElement('div');pad.style.cssText=css+'top:18%;padding:14px;width:220px;text-align:center';document.body.appendChild(pad);
+  const scr=document.createElement('div');scr.style.cssText='font-size:28px;letter-spacing:8px;margin-bottom:10px';pad.appendChild(scr);
+  const keysBox=document.createElement('div');keysBox.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:6px';pad.appendChild(keysBox);
+  const show=()=>{scr.textContent=(typed+'····').slice(0,4);},close=()=>{pad.style.display='none';typed='';};
+  function key(k){if(k==='✕')return close();if(k==='⌫'){typed=typed.slice(0,-1);return show();}
+    typed+=k;show();if(typed.length<4)return;
+    if(typed===SEC.code){got=true;close();scene.remove(btn);pr.style.display='none';addBtn();tgToast('🔓 АДМІН-дрон «Баба Яга» розблоковано!');return;}
+    typed='';show();if(++tries>=3){tries=0;lockT=performance.now()+30000;close();tgToast('⛔ 3 помилки — клавіатуру заблоковано на 30 с');}else tgToast('❌ Неправильний пароль');}
+  for(const k of ['1','2','3','4','5','6','7','8','9','⌫','0','✕']){const e=document.createElement('button');e.textContent=k;e.style.cssText='padding:12px 0;border:0;border-radius:8px;background:#5a4610;color:#fff;font:800 18px system-ui';e.onclick=()=>key(k);keysBox.appendChild(e);}
+  function press(){if(near==='note'){knows=true;tgToast('📄 Пароль від дрона: '+SEC.code);return;}
+    if(near!=='btn'||got)return;const w=Math.ceil((lockT-performance.now())/1000);if(w>0){tgToast('⛔ Зачекайте '+w+' с');return;}
+    if(!knows)tgToast('🔒 Потрібен пароль — він схований в іншій цілі');typed='';show();pad.style.display='block';}
+  pr.onclick=press;
+  addEventListener('keydown',e=>{if(pad.style.display!=='none'){const k=e.key==='Backspace'?'⌫':e.key==='Escape'?'✕':/^\d$/.test(e.key)?e.key:'';if(k){key(k);e.preventDefault();e.stopImmediatePropagation();}}else if(e.code==='Enter'&&near){press();e.preventDefault();}},true);
+  setInterval(()=>{const free=mode==='idle'&&!flying&&!(window.TRK&&TRK.on),d=p=>Math.hypot(pl.x-p[0],pl.z-p[1])<2.6;
+    const n=!free?'':!got&&d(B)?'btn':d(N)?'note':'';if(n===near)return;near=n;if(n!=='btn')close();
+    pr.style.display=n?'block':'none';pr.textContent=n==='note'?'📄 Прочитати записку':'🔘 Натиснути кнопку';},120);
 })();
 return{upd,boom,render:akRender};})();
 // ---------- аеродром біля спавну й особистий F-16 (кожен гравець має свій, у мультиплеєрі літак не спільний) ----------
