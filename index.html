@@ -2,6 +2,12 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
+<script>/* хмара: застосувати завантажений прогрес ДО старту гри */
+try{const p=localStorage.getItem('sync_pending');if(p){const skip=['kabq','kabboot','kabmp','kabtest'];
+Object.keys(localStorage).filter(k=>k.startsWith('kab')&&!skip.includes(k)).forEach(k=>localStorage.removeItem(k));
+for(const [k,v] of Object.entries(JSON.parse(p)))if(k.startsWith('kab')&&!skip.includes(k))localStorage.setItem(k,v);
+localStorage.removeItem('sync_pending');}}catch(e){}</script>
+
 <title>Симулятор КАБів</title>
 <meta name="claude:search" content="Браузерна 3D-гра-пісочниця з руйнуваннями. Гравець спавнить керовану авіабомбу на пусковій установці, запускає її та керує польотом джойстиком або WASD, щоб зруйнувати блокове містечко. Простий low-poly стиль із однокольорових кубів, схожий на воксельні симулятори руйнування.">
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
@@ -178,6 +184,7 @@ body.dr #mv{display:flex}body.fpv #mv{bottom:calc(52px + env(safe-area-inset-bot
 <div id="cs"><div class="card"><h1 style="font-size:24px">Удар по координатах</h1><div class="sub">Торкніться мапи міста або введіть X і Z. Після «ЗАПУСК» дрони самі долетять до точки й пікірують у неї. Рух джойстика чи клавіш вимикає автопілот.</div>
 <canvas id="csMap"></canvas><div id="csInfo">Ціль не задано</div>
 <div class="csRow"><label>X <input id="csX" type="number" step="1"></label><label>Z <input id="csZ" type="number" step="1"></label><label>Дронів <input id="csN" type="number" min="1" max="6" step="1" value="1"></label></div>
+<div class="csRow"><button id="csZi2">➕</button><button id="csZo">➖</button><button id="csZ1">Вся мапа</button></div>
 <div class="csRow"><button id="csMulti">Різні точки: вимк.</button></div>
 <div class="csRow"><button id="csClr">Зняти ціль</button><button id="csOk">Готово</button></div></div></div>
 <div id="stats"><div class="card"><h1 style="font-size:26px">Статистика</h1><div class="keys" id="stVals" style="margin:14px 0"></div><div id="achList"></div><button id="stClose">Закрити</button></div></div>
@@ -3356,7 +3363,10 @@ const scrC=document.createElement('canvas'); scrC.width=1024; scrC.height=640; c
 }
 // ---- вибір координат на мапі міста ----
 const csEl=$('cs'),csCv=$('csMap'),csG=csCv.getContext('2d'),csXi=$('csX'),csZi=$('csZ'),csNi=$('csN'),csInfo=$('csInfo'),csB={x0:-XR,x1:XR,z0:ZN,z1:L.z+30};
-let csImg=null;
+let csImg=null; const CV={k:1,x:0,z:0};   // наближення мапи: масштаб і лівий верхній кут
+const csView=()=>{const w=(csB.x1-csB.x0)/CV.k,h=(csB.z1-csB.z0)/CV.k;CV.x=clamp(CV.x,csB.x0,csB.x1-w);CV.z=clamp(CV.z,csB.z0,csB.z1-h);return{x0:CV.x,z0:CV.z,w,h};};
+// fx,fz — місце на полотні (0..1), яке при зміні масштабу лишається на місці
+function csZoom(m,fx=.5,fz=.5){const a=csView(),x=a.x0+fx*a.w,z=a.z0+fz*a.h;CV.k=clamp(CV.k*m,1,8);CV.x=x-fx*(csB.x1-csB.x0)/CV.k;CV.z=z-fz*(csB.z1-csB.z0)/CV.k;csDraw();}
 function csBase(){
   const rs=Math.max(S*2.5,(csB.x1-csB.x0)/600),mw=Math.ceil((csB.x1-csB.x0)/rs),mh=Math.ceil((csB.z1-csB.z0)/rs),hm=new Float32Array(mw*mh);
   for(const k of grid.keys()){const x=((k%2048)-1000)*S+S/2,z=(Math.floor(k/2048)%2048-1000)*S+S/2,ix=Math.floor((x-csB.x0)/rs),iz=Math.floor((z-csB.z0)/rs);
@@ -3367,10 +3377,10 @@ function csBase(){
   csCv.width=760;csCv.height=Math.round(760*(csB.z1-csB.z0)/(csB.x1-csB.x0));}
 function csTop(x,z){const ix=Math.floor(x/S),iz=Math.floor(z/S);for(let y=160;y>=0;y--)if(grid.has(K(ix,y,iz)))return (y+1)*S;return 1;}
 function csDraw(){
-  const W=csCv.width,H=csCv.height,g=csG,sx=W/(csB.x1-csB.x0),sz=H/(csB.z1-csB.z0),X=x=>(x-csB.x0)*sx,Z=z=>(z-csB.z0)*sz;
+  const W=csCv.width,H=csCv.height,g=csG,V=csView(),sx=W/V.w,sz=H/V.h,X=x=>(x-V.x0)*sx,Z=z=>(z-V.z0)*sz;
   g.fillStyle='#0a1622';g.fillRect(0,0,W,H);
   g.strokeStyle='rgba(63,140,190,.5)';g.lineWidth=Math.max(4,RW*sx);g.strokeRect(X(-XR),Z(ZN),2*XR*sx,(RZ-ZN)*sz);
-  g.imageSmoothingEnabled=false;if(csImg)g.drawImage(csImg,0,0,W,H);
+  g.imageSmoothingEnabled=false;if(csImg)g.drawImage(csImg,X(csB.x0),Z(csB.z0),(csB.x1-csB.x0)*sx,(csB.z1-csB.z0)*sz);
   g.lineWidth=1;g.strokeStyle='rgba(56,212,255,.16)';g.fillStyle='rgba(160,200,225,.7)';g.font='11px system-ui,Arial';g.textAlign='left';
   for(let x=Math.ceil(csB.x0/100)*100;x<=csB.x1;x+=100){g.beginPath();g.moveTo(X(x),0);g.lineTo(X(x),H);g.stroke();if(x%200===0)g.fillText(x,X(x)+3,11);}
   for(let z=Math.ceil(csB.z0/100)*100;z<=csB.z1;z+=100){g.beginPath();g.moveTo(0,Z(z));g.lineTo(W,Z(z));g.stroke();if(z%200===0)g.fillText(z,3,Z(z)-3);}
@@ -3389,11 +3399,24 @@ function csSet(x,z){if(!isFinite(x)||!isFinite(z))return;x=Math.round(clamp(x,cs
 function csOpen(){if(flying||salvo)return;try{if(document.pointerLockElement)document.exitPointerLock();}catch(_){}
   csBase();csNi.value=CS.n;csXi.value=CS.set?CS.x:'';csZi.value=CS.set?CS.z:'';csText();csEl.style.display='flex';csDraw();}
 function csClose(){csEl.style.display='none';if(CS.set)tgToast('🎯 Ціль задано: X '+CS.x+' · Z '+CS.z+(CS.n>1?' · дронів: '+CS.n:'')+' — оберіть дрон і натисніть «ЗАПУСК»');}
-const csPt=e=>{const r=csCv.getBoundingClientRect();return[csB.x0+(e.clientX-r.left)/r.width*(csB.x1-csB.x0),csB.z0+(e.clientY-r.top)/r.height*(csB.z1-csB.z0)];};
-csCv.onpointerdown=e=>{e.preventDefault();const p=csPt(e);
-  if(CS.multi){if(CS.pts.length<CS.n)CS.sel=CS.pts.length;else{let b=1e9;CS.pts.forEach((q,i)=>{const d=Math.hypot(q.x-p[0],q.z-p[1]);if(d<b){b=d;CS.sel=i;}});}}
-  csSet(p[0],p[1]);};
-csCv.onpointermove=e=>{if(e.buttons){const p=csPt(e);csSet(p[0],p[1]);}};
+const csFr=e=>{const r=csCv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];};
+const csPt=e=>{const f=csFr(e),v=csView();return[v.x0+f[0]*v.w,v.z0+f[1]*v.h];};
+const csTPs=new Map();let csTap=null;   // один палець — точка, два — наближення й зсув
+function csPlace(p,first){
+  if(first&&CS.multi){if(CS.pts.length<CS.n)CS.sel=CS.pts.length;else{let b=1e9;CS.pts.forEach((q,i)=>{const d=Math.hypot(q.x-p[0],q.z-p[1]);if(d<b){b=d;CS.sel=i;}});}}
+  csSet(p[0],p[1]);}
+csCv.onpointerdown=e=>{e.preventDefault();try{csCv.setPointerCapture(e.pointerId);}catch(_){}csTPs.set(e.pointerId,{f:csFr(e),x:e.clientX,y:e.clientY});
+  csTap=csTPs.size===1?{p:csPt(e),x:e.clientX,y:e.clientY,drag:false}:null;};
+csCv.onpointermove=e=>{const t=csTPs.get(e.pointerId);if(!t)return;const f=csFr(e);
+  if(csTPs.size===2){const o=[...csTPs].find(q=>q[0]!==e.pointerId)[1];
+    const d0=Math.hypot(t.x-o.x,t.y-o.y),d1=Math.hypot(e.clientX-o.x,e.clientY-o.y),mx=(f[0]+o.f[0])/2,mz=(f[1]+o.f[1])/2,v=csView();
+    CV.x-=(f[0]-t.f[0])/2*v.w;CV.z-=(f[1]-t.f[1])/2*v.h;csZoom(d0>0?d1/d0:1,mx,mz);}
+  else if(csTap){if(!csTap.drag&&Math.hypot(e.clientX-csTap.x,e.clientY-csTap.y)>8){csTap.drag=true;csPlace(csTap.p,true);}if(csTap.drag)csPlace(csPt(e),false);}
+  csTPs.set(e.pointerId,{f,x:e.clientX,y:e.clientY});};
+csCv.onpointerup=e=>{if(csTap&&!csTap.drag)csPlace(csTap.p,true);csTap=null;csTPs.delete(e.pointerId);};
+csCv.onpointercancel=e=>{csTap=null;csTPs.delete(e.pointerId);};
+csCv.onwheel=e=>{e.preventDefault();const f=csFr(e);csZoom(e.deltaY<0?1.25:.8,f[0],f[1]);};
+$('csZi2').onclick=()=>csZoom(1.6);$('csZo').onclick=()=>csZoom(.625);$('csZ1').onclick=()=>{CV.k=1;csDraw();};
 csXi.onchange=csZi.onchange=()=>{if(csXi.value!==''&&csZi.value!=='')csSet(parseFloat(csXi.value),parseFloat(csZi.value));};
 csNi.onchange=()=>{CS.n=clamp(Math.round(parseFloat(csNi.value))||1,1,6);csNi.value=CS.n;CS.pts.length=Math.min(CS.pts.length,CS.n);CS.sel=Math.min(CS.sel,Math.max(0,CS.pts.length-1));csText();csDraw();};
 $('csMulti').onclick=()=>{CS.multi=!CS.multi;$('csMulti').textContent='Різні точки: '+(CS.multi?'увімк.':'вимк.');
@@ -5642,6 +5665,69 @@ new MutationObserver(()=>{const c=document.body.classList;if(c.contains('fl')&&c
    jetL.gain.setTargetAtTime(on&&J.on&&mode==='jet'?Math.max(0,J.thr-.35)*.6:0,t,.2);
    if(on)SND.L.gust.g.gain.setTargetAtTime((.012+Math.hypot(ENV.W.x,ENV.W.z)*.004+ENV.storm*.05)*(1+.6*Math.sin(t*.7)*Math.sin(t*.23)),t,.4);};
 }
+</script>
+<script>
+(()=>{
+const CLOUD_URL='';   // сюди можна вписати адресу воркера, щоб не вводити її на кожному пристрої
+const SKIP=['kabq','kabboot','kabmp','kabtest'],LS=localStorage;
+const get=k=>{try{return LS.getItem(k)}catch(e){return null}};
+const url=()=>(CLOUD_URL||get('sync_url')||'').replace(/\/+$/,'');
+const snap=()=>{const o={};Object.keys(LS).filter(k=>k.startsWith('kab')&&!SKIP.includes(k)).sort().forEach(k=>o[k]=LS.getItem(k));return o;};
+const box=document.createElement('div');
+box.innerHTML=`<button id="syBtn" style="position:fixed;top:calc(4px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:99998;padding:4px 10px;border-radius:12px;border:1px solid #567;background:#0009;color:#fff;font:12px system-ui">👤 Акаунт</button>
+<div id="syWin" style="display:none;position:fixed;inset:0;z-index:99999;background:#000c;align-items:center;justify-content:center;font:15px system-ui;color:#fff">
+<div style="background:#18222c;padding:16px;border-radius:12px;width:min(300px,90vw);display:flex;flex-direction:column;gap:8px">
+<b>Акаунт і прогрес</b><input id="syUrl" placeholder="Адреса сервера https://…workers.dev"><input id="syName" placeholder="Логін" autocapitalize="off" autocomplete="username"><input id="syPass" type="password" placeholder="Пароль (від 6 символів)" autocomplete="current-password">
+<input id="syCode" placeholder="Код відновлення" autocapitalize="characters" style="display:none"><button id="syIn">Увійти</button><button id="syForgot">Забув пароль</button><button id="syNew">Новий код відновлення</button><button id="syReg">Створити акаунт</button><button id="syOut">Вийти з акаунта</button><button id="syX">Закрити</button><div id="syMsg"></div></div></div>`;
+document.body.appendChild(box);
+const $=id=>document.getElementById(id),msg=t=>$('syMsg').textContent=t;
+['keydown','keyup','pointerdown','pointerup','touchstart','touchend','mousedown','click','wheel'].forEach(n=>box.addEventListener(n,e=>e.stopPropagation()));
+box.querySelectorAll('input').forEach(i=>i.style.cssText='font-size:16px;padding:8px;user-select:text;-webkit-user-select:text');
+box.querySelectorAll('#syWin button').forEach(b=>b.style.cssText='padding:8px');
+let busy=false,stale=false;
+async function api(path,method,body){
+  const r=await fetch(url()+path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+(get('sync_token')||'')},body:body&&JSON.stringify(body),keepalive:method==='PUT'});
+  const d=await r.json();if(!r.ok){const e=new Error(d.error);e.code=r.status;throw e;}return d;}
+function label(){const n=get('sync_name');$('syBtn').textContent=stale?'⚠️ Оновити прогрес':n?'☁️ '+n:'👤 Акаунт';$('syOut').style.display=$('syNew').style.display=n?'':'none';}
+function apply(d){LS.setItem('sync_pending',JSON.stringify(d.data));LS.setItem('sync_rev',d.rev);LS.setItem('sync_last',JSON.stringify(d.data));location.reload();}
+async function push(){
+  if(busy||stale||!get('sync_token')||get('kabtest')!==null)return;
+  const data=snap(),s=JSON.stringify(data);if(s===get('sync_last'))return;
+  busy=true;
+  try{const d=await api('/save','PUT',{data,rev:+get('sync_rev')||0});LS.setItem('sync_rev',d.rev);LS.setItem('sync_last',s);}
+  catch(e){if(e.code===409){stale=true;label();}}
+  busy=false;}
+async function pull(start){
+  if(!get('sync_token'))return;
+  try{const d=await api('/save','GET');
+    if(d.data&&d.rev>(+get('sync_rev')||0)){if(start)apply(d);else{stale=true;label();}}else push();}catch(e){}}
+async function key(name,pass){
+  const t=new TextEncoder(),k=await crypto.subtle.importKey('raw',t.encode(pass),'PBKDF2',false,['deriveBits']);
+  const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:t.encode('kab:'+name),iterations:150000},k,256);
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+const show=c=>prompt('Запишіть код відновлення! Без нього забутий пароль не повернути. Показується лише раз.',c);
+async function enter(path){
+  const name=$('syName').value.trim().toLowerCase(),pass=$('syPass').value;
+  if(!CLOUD_URL)LS.setItem('sync_url',$('syUrl').value.trim());
+  if(!url().startsWith('https://'))return msg('Вкажіть адресу сервера (https://…)');
+  if(pass.length<6)return msg('Пароль замалий');
+  msg('Зачекайте…');
+  try{const d=await api(path,'POST',{name,key:await key(name,pass),code:$('syCode').value});
+    if(d.code)show(d.code);
+    LS.setItem('sync_token',d.token);LS.setItem('sync_name',d.name);LS.setItem('sync_rev',0);LS.removeItem('sync_last');stale=false;
+    const s=await api('/save','GET');
+    if(s.data)return apply(s);
+    await push();label();msg('Готово! Прогрес збережено в хмарі');
+  }catch(e){msg(e.message||'Немає зв’язку з сервером');}}
+$('syBtn').onclick=()=>{if(stale)return pull(true);$('syUrl').value=url();$('syUrl').style.display=CLOUD_URL?'none':'';$('syWin').style.display='flex';msg('');};
+$('syX').onclick=()=>$('syWin').style.display='none';
+$('syIn').onclick=()=>enter($('syCode').style.display==='none'?'/login':'/reset');
+$('syForgot').onclick=()=>{const on=$('syCode').style.display==='none';$('syCode').style.display=on?'':'none';$('syIn').textContent=on?'Змінити пароль і увійти':'Увійти';$('syForgot').textContent=on?'Назад':'Забув пароль';msg(on?'Введіть логін, новий пароль і код':'');};
+$('syNew').onclick=async()=>{try{show((await api('/code','POST',{})).code);}catch(e){msg(e.message);}};$('syReg').onclick=()=>enter('/register');
+$('syOut').onclick=async()=>{await push();['sync_token','sync_name','sync_rev','sync_last'].forEach(k=>LS.removeItem(k));stale=false;label();msg('Ви вийшли');};
+label();pull(true);setInterval(push,10000);
+document.addEventListener('visibilitychange',()=>document.hidden?push():pull(false));
+})();
 </script>
 </body>
 </html>
