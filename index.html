@@ -2,11 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
-<script>/* хмара: застосувати завантажений прогрес ДО старту гри */
-try{const p=localStorage.getItem('sync_pending');if(p){const skip=['kabq','kabboot','kabmp','kabtest'];
-Object.keys(localStorage).filter(k=>k.startsWith('kab')&&!skip.includes(k)).forEach(k=>localStorage.removeItem(k));
-for(const [k,v] of Object.entries(JSON.parse(p)))if(k.startsWith('kab')&&!skip.includes(k))localStorage.setItem(k,v);
-localStorage.removeItem('sync_pending');}}catch(e){}</script>
+
 
 <title>Симулятор КАБів</title>
 <meta name="claude:search" content="Браузерна 3D-гра-пісочниця з руйнуваннями. Гравець спавнить керовану авіабомбу на пусковій установці, запускає її та керує польотом джойстиком або WASD, щоб зруйнувати блокове містечко. Простий low-poly стиль із однокольорових кубів, схожий на воксельні симулятори руйнування.">
@@ -602,8 +598,33 @@ function tlight(x,z){const ix=Math.round(x/S),iz=Math.round(z/S);if(grid.has(K(i
 for(const rx of [0,...ROADX])for(const hz of HZ){if(hz!==HZ[0])tlight(rx-5.2,hz+5.2);if(hz!==ZB)tlight(rx+5.2,hz-5.2);}
 function furnish(px,pz){bench(px+2.2,pz+3.6);bench(px-9,pz+21.2);bench(px+10,pz+21.2);for(const sx of [-14,14])for(const sz of [-21.3,21.3])lamp(px+sx,pz+sz);}
 const SV={b:0,p:0,h:0,c:0,e:0,t:0,dirty:0}; try{Object.assign(SV,JSON.parse(localStorage.getItem('kabprog')||'{}'));}catch(e){}
+// ---------- АНТИЧІТ (клієнтський): підпис збереження + обмеження швидкості росту лічильників ----------
+const AC=(()=>{
+  const MAX={b:300000,p:3000,h:3000,c:500,e:200,t:30,ms:3,ak:60};   // найбільший чесний приріст за секунду (із запасом)
+  const sig=t=>{let h=2166136261;const x=t+'|kab-ac-7f3a';for(let i=0;i<x.length;i++)h=Math.imul(h^x.charCodeAt(i),16777619);return (h>>>0).toString(36);};
+  const get=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
+  const warn=t=>setTimeout(()=>{try{tgToast('🛡 Античіт: '+t);}catch(e){}},0);
+  // залишки тестового режиму: повернути справжній прогрес
+  const old=get('kabtest'); if(old!==null){SV.b=+old||0;try{localStorage.removeItem('kabtest');}catch(e){}}
+  // збереження змінили вручну — відновити останню підписану копію
+  const raw=get('kabprog'),sg=get('ac_sig'),bak=get('ac_bak');
+  if(old===null&&raw&&(sg||bak||get('ac_v'))&&sig(raw)!==sg){
+    let good={};try{if(bak&&sig(bak)===sg)good=JSON.parse(bak);}catch(e){}
+    for(const k in SV)delete SV[k]; Object.assign(SV,{b:0,p:0,h:0,c:0,e:0,t:0,dirty:0},good); setTimeout(()=>warn('змінене збереження відхилено'),3000);}
+  const read=()=>{const o={};for(const k in MAX)o[k]=k==='b'?destroyed:(+SV[k]||0);return o;};
+  let last={},at=Date.now(); for(const k in MAX)last[k]=+SV[k]||0;
+  let given=false;
+  return Object.freeze({
+    check(){const now=Date.now(),dt=Math.min(5,Math.max(1,(now-at)/1000)),v=read();let bad=false;
+      for(const k in MAX){if(!Number.isFinite(v[k])||v[k]<0||v[k]-last[k]>MAX[k]*dt){bad=true;if(k==='b'){destroyed=last[k];_ds=-1;}else SV[k]=last[k];}else last[k]=v[k];}
+      at=now;if(bad)warn('неможливий приріст скасовано');},
+    grab(){if(given)return null;given=true;return()=>{last=read();at=Date.now();};},   // «легальний стрибок» отримує лише синхронізація, один раз
+    store(){const t=JSON.stringify(SV);try{localStorage.setItem('kabprog',t);localStorage.setItem('ac_bak',t);localStorage.setItem('ac_sig',sig(t));localStorage.setItem('ac_v','1');}catch(e){}}
+  });
+})();
+setInterval(()=>{try{AC.check();}catch(e){}},1000);
 addEventListener('pagehide',()=>{try{saveProg();}catch(e){}});addEventListener('beforeunload',()=>{try{saveProg();}catch(e){}});document.addEventListener('visibilitychange',()=>{if(document.hidden)try{saveProg();}catch(e){}});
-function saveProg(){SV.b=destroyed;SV.dirty=0;try{localStorage.setItem('kabprog',JSON.stringify(SV));}catch(e){}}
+function saveProg(){AC.check();SV.b=destroyed;SV.dirty=0;AC.store();}
 addEventListener('pagehide',saveProg);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveProg();});
 // ---------- цілі: склад пального, залізниця, підстанції, водонапірна вежа, міст ----------
 const TG=[], ENT=[], evq=[], floods=[], RZ=215, RW=20, XR=XE+60, ZN=ZB-60, BR={alive:true,deck:null}, later=(t,fn)=>evq.push({t,fn}); let tgDone=0,tgT=0,tgD=-1;
@@ -5068,15 +5089,7 @@ function loop(now){requestAnimationFrame(loop);if(mode==='menu'&&now-_mr<45)retu
 requestAnimationFrame(loop);
 </script>
 <script>if(window.visualViewport)visualViewport.addEventListener("resize",()=>dispatchEvent(new Event("resize")));document.addEventListener("fullscreenchange",()=>setTimeout(()=>dispatchEvent(new Event("resize")),200));</script>
-<script>
-// ТЕСТ (видалити перед релізом): 5 швидких тапів по заголовку статистики = 10 млн блоків, ще 5 = повернути прогрес
-{let n=0,last=0;const h=document.querySelector('#stats h1');
-h.addEventListener('pointerdown',()=>{const t=Date.now();n=t-last<600?n+1:1;last=t;if(n<5)return;n=0;
-let old=null;try{old=localStorage.getItem('kabtest');}catch(e){}
-if(old===null){try{localStorage.setItem('kabtest',String(destroyed));}catch(e){}destroyed=10000000;tgToast('Тест: 10 000 000 блоків');}
-else{destroyed=+old||0;_ds=-1;try{localStorage.removeItem('kabtest');}catch(e){}tgToast('Прогрес повернуто');}
-saveProg();updStats();});}
-</script>
+
 <script>
 // ДОСЯГНЕННЯ: перевіряються раз на 1,5 с за лічильниками; зберігаються в SV.a
 const ACH=[
@@ -5743,6 +5756,7 @@ const CLOUD_URL='https://game-save.yarfq7.workers.dev';   // сюди можна
 const SKIP=['kabq','kabboot','kabmp','kabtest'];
 let LS;try{LS=localStorage;LS.getItem('kab');}catch(e){const m={};LS={getItem:k=>k in m?m[k]:null,setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]}};}   // сховище заблоковане (перегляд файлу) — не падати
 const get=k=>{try{return LS.getItem(k)}catch(e){return null}};
+const acAccept=AC.grab();
 const url=()=>(CLOUD_URL||get('sync_url')||'').replace(/\/+$/,'');
 const snap=()=>{const o={};Object.keys(LS).filter(k=>k.startsWith('kab')&&!SKIP.includes(k)).sort().forEach(k=>o[k]=LS.getItem(k));return o;};
 const box=document.createElement('div');
@@ -5814,7 +5828,7 @@ async function sync(){
     saveProg();
     const now=J(get('kabprog')),res=(now.rs||0)!==(lp.rs||0)?now:addProg(m,now,lp);
     for(const k in SV)if(!(k in res))delete SV[k];
-    Object.assign(SV,{a:{}},res);destroyed=+res.b||0;_ds=-1;saveProg();
+    Object.assign(SV,{a:{}},res);destroyed=+res.b||0;_ds=-1;acAccept();saveProg();
     if(sc.w||sc.l)LS.setItem('kabais',JSON.stringify(addScore(sc,J(get('kabais')),ls)));
     LS.setItem('sync_base',JSON.stringify({prog:m,ais:sc}));LS.removeItem('sync_pend');
     LS.setItem('sync_owner',name);LS.setItem('sync_last',JSON.stringify(data));LS.setItem('sync_time',Date.now());
