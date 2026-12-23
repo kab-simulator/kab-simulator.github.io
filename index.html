@@ -5668,27 +5668,40 @@ new MutationObserver(()=>{const c=document.body.classList;if(c.contains('fl')&&c
 </script>
 <script>
 (()=>{
-const CLOUD_URL='';   // сюди можна вписати адресу воркера, щоб не вводити її на кожному пристрої
-const SKIP=['kabq','kabboot','kabmp','kabtest'],LS=localStorage;
+const CLOUD_URL='https://game-save.yarfq7.workers.dev';   // сюди можна вписати адресу воркера, щоб не вводити її на кожному пристрої
+const SKIP=['kabq','kabboot','kabmp','kabtest'];
+let LS;try{LS=localStorage;LS.getItem('kab');}catch(e){const m={};LS={getItem:k=>k in m?m[k]:null,setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]}};}   // сховище заблоковане (перегляд файлу) — не падати
 const get=k=>{try{return LS.getItem(k)}catch(e){return null}};
 const url=()=>(CLOUD_URL||get('sync_url')||'').replace(/\/+$/,'');
 const snap=()=>{const o={};Object.keys(LS).filter(k=>k.startsWith('kab')&&!SKIP.includes(k)).sort().forEach(k=>o[k]=LS.getItem(k));return o;};
 const box=document.createElement('div');
-box.innerHTML=`<button id="syBtn" style="position:fixed;top:calc(4px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:99998;padding:4px 10px;border-radius:12px;border:1px solid #567;background:#0009;color:#fff;font:12px system-ui">👤 Акаунт</button>
-<div id="syWin" style="display:none;position:fixed;inset:0;z-index:99999;background:#000c;align-items:center;justify-content:center;font:15px system-ui;color:#fff">
-<div style="background:#18222c;padding:16px;border-radius:12px;width:min(300px,90vw);display:flex;flex-direction:column;gap:8px">
-<b>Акаунт і прогрес</b><input id="syUrl" placeholder="Адреса сервера https://…workers.dev"><input id="syName" placeholder="Логін" autocapitalize="off" autocomplete="username"><input id="syPass" type="password" placeholder="Пароль (від 6 символів)" autocomplete="current-password">
-<input id="syCode" placeholder="Код відновлення" autocapitalize="characters" style="display:none"><button id="syIn">Увійти</button><button id="syForgot">Забув пароль</button><button id="syNew">Новий код відновлення</button><button id="syReg">Створити акаунт</button><button id="syOut">Вийти з акаунта</button><button id="syX">Закрити</button><div id="syMsg"></div></div></div>`;
+box.innerHTML=`<style>
+#menu .card #syBtn{grid-column:1/-1;justify-self:center;display:block;width:auto;max-width:100%;min-height:30px;margin:10px auto 0;padding:5px 14px;border:1px solid var(--ln);border-radius:7px;background:var(--sl2);box-shadow:none;color:var(--tx);font:600 12.5px var(--f-ui);cursor:pointer}
+#syWin{display:none;position:fixed;inset:0;z-index:99999;background:rgba(10,15,20,.75);overflow:auto;padding:16px;box-sizing:border-box;font:14px var(--f-ui);color:var(--tx)}
+#syCard{margin:auto;width:min(360px,100%);box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:20px;border-radius:10px;background:var(--sl);border:1px solid var(--ln);box-shadow:0 18px 50px rgba(0,0,0,.5)}
+#syCard h2{margin:0;font:700 26px/1.1 var(--f-d)}
+#syCard p{margin:0 0 6px;font-size:13px;color:var(--sb)}
+#syCard input{width:100%;box-sizing:border-box;padding:9px 12px;border-radius:6px;border:1px solid var(--ln);background:var(--sl);box-shadow:inset 0 2px 4px rgba(0,0,0,.3);color:var(--tx);font:600 16px var(--f-ui);outline:none;user-select:text;-webkit-user-select:text}
+#syCard input:focus{border-color:var(--sg)}
+#syCard button{width:100%;margin:0;min-height:38px;padding:8px;border-radius:7px;border:1px solid var(--ln);background:var(--sl2);box-shadow:none;color:var(--tx);font:600 13.5px var(--f-ui);cursor:pointer}
+#syCard #syIn{margin:4px 0;min-height:48px;border-color:var(--sg2);border-radius:8px;background:var(--sg);color:var(--sg-tx);font:700 18px var(--f-d);box-shadow:0 4px 0 var(--sg-d)}
+#syCard #syForgot,#syCard #syX{border:0;background:none;color:var(--sb);min-height:30px}
+#syMsg{min-height:18px;font-size:13px;color:var(--sg)}
+</style>
+<div id="syWin"><div id="syCard">
+<h2>Акаунт</h2><p>Ваш прогрес на всіх пристроях</p>
+<input id="syUrl" style="display:none"><input id="syName" placeholder="Логін" autocapitalize="off" autocomplete="username"><input id="syPass" type="password" placeholder="Пароль (від 6 символів)" autocomplete="current-password"><input id="syCode" placeholder="Код відновлення" autocapitalize="characters" style="display:none">
+<button id="syIn">Увійти</button><button id="syReg">Створити акаунт</button><button id="syForgot">Забув пароль?</button><button id="syNew">Новий код відновлення</button><button id="syOut">Вийти з акаунта</button><div id="syMsg"></div><button id="syX">Закрити</button></div></div>`;
 document.body.appendChild(box);
+const btn=document.createElement('button');btn.id='syBtn';btn.type='button';btn.textContent='👤 Увійти в акаунт';
+document.querySelector('#menu .brand').after(btn);   // лише в головному меню
 const $=id=>document.getElementById(id),msg=t=>$('syMsg').textContent=t;
 ['keydown','keyup','pointerdown','pointerup','touchstart','touchend','mousedown','click','wheel'].forEach(n=>box.addEventListener(n,e=>e.stopPropagation()));
-box.querySelectorAll('input').forEach(i=>i.style.cssText='font-size:16px;padding:8px;user-select:text;-webkit-user-select:text');
-box.querySelectorAll('#syWin button').forEach(b=>b.style.cssText='padding:8px');
 let busy=false,stale=false;
 async function api(path,method,body){
   const r=await fetch(url()+path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+(get('sync_token')||'')},body:body&&JSON.stringify(body),keepalive:method==='PUT'});
   const d=await r.json();if(!r.ok){const e=new Error(d.error);e.code=r.status;throw e;}return d;}
-function label(){const n=get('sync_name');$('syBtn').textContent=stale?'⚠️ Оновити прогрес':n?'☁️ '+n:'👤 Акаунт';$('syOut').style.display=$('syNew').style.display=n?'':'none';}
+function label(){const n=get('sync_name');$('syBtn').textContent=stale?'⚠️ Оновити прогрес':n?'☁️ '+n:'👤 Увійти в акаунт';$('syOut').style.display=$('syNew').style.display=n?'':'none';}
 function apply(d){LS.setItem('sync_pending',JSON.stringify(d.data));LS.setItem('sync_rev',d.rev);LS.setItem('sync_last',JSON.stringify(d.data));location.reload();}
 async function push(){
   if(busy||stale||!get('sync_token')||get('kabtest')!==null)return;
@@ -5719,7 +5732,7 @@ async function enter(path){
     if(s.data)return apply(s);
     await push();label();msg('Готово! Прогрес збережено в хмарі');
   }catch(e){msg(e.message||'Немає зв’язку з сервером');}}
-$('syBtn').onclick=()=>{if(stale)return pull(true);$('syUrl').value=url();$('syUrl').style.display=CLOUD_URL?'none':'';$('syWin').style.display='flex';msg('');};
+$('syBtn').onclick=()=>{if(stale)return pull(true);$('syUrl').value=url();$('syWin').style.display='flex';msg('');};
 $('syX').onclick=()=>$('syWin').style.display='none';
 $('syIn').onclick=()=>enter($('syCode').style.display==='none'?'/login':'/reset');
 $('syForgot').onclick=()=>{const on=$('syCode').style.display==='none';$('syCode').style.display=on?'':'none';$('syIn').textContent=on?'Змінити пароль і увійти':'Увійти';$('syForgot').textContent=on?'Назад':'Забув пароль';msg(on?'Введіть логін, новий пароль і код':'');};
