@@ -3259,7 +3259,7 @@ function updStats(){$('stVals').innerHTML='<span>Блоків знищено</sp
 function closeStats(){statOpen=0;eStats.style.display='none';}
 $('score').onclick=()=>{statOpen=1;updStats();eStats.style.display='flex';}; $('stClose').onclick=closeStats; eStats.onclick=e=>{if(e.target===eStats)closeStats();}; addEventListener('keydown',e=>{if(e.code==='Escape')closeStats();});
 {const rb=$('resetP');let tm=0;rb.onclick=()=>{if(!tm){rb.textContent='Точно скинути? Натисніть ще раз';tm=setTimeout(()=>{tm=0;rb.textContent='Скинути прогрес знищення';},3500);return;}
-  clearTimeout(tm);tm=0;Object.assign(SV,{b:0,p:0,h:0,c:0,e:0,t:0});destroyed=0;saveProg();_ds=-1;rb.textContent='Прогрес скинуто';setTimeout(()=>{rb.textContent='Скинути прогрес знищення';},2000);};}
+  clearTimeout(tm);tm=0;Object.assign(SV,{b:0,p:0,h:0,c:0,e:0,t:0,ms:0,fp:0,a:{},rs:Date.now()});destroyed=0;saveProg();_ds=-1;rb.textContent='Прогрес скинуто';setTimeout(()=>{rb.textContent='Скинути прогрес знищення';},2000);};}
 
 function impact(){B.ap=0;MV.t=0;MV.k='';try{if(document.pointerLockElement)document.exitPointerLock();}catch(_){}
   if(isFp()){j2x=j2y=0;knob2.style.transform='';} if(vt==='lelek')lelekBreak();else{const _sc=vt==='baba'?.3:vt==='satan'?7.5:vt==='fab'?2.2:vt==='p1'?.28:isFp()?.38:vt==='geran5'?.9:vt==='bander'?1.05:vt==='x101'?1.4:vt==='fp7'?2:vt==='kalibr'?1.6:vt==='shahed'?.5:vt==='lancet'?.55:vt==='molniya'?.5:vt==='fp1'?.62:1;const _k=_sc*wh().bl;MP.boom(B.pos,_k,false);explode(B.pos,_k);} afterPos.copy(B.pos);
@@ -5691,29 +5691,46 @@ box.innerHTML=`<style>
 <div id="syWin"><div id="syCard">
 <h2>Акаунт</h2><p>Ваш прогрес на всіх пристроях</p>
 <input id="syUrl" style="display:none"><input id="syName" placeholder="Логін" autocapitalize="off" autocomplete="username"><input id="syPass" type="password" placeholder="Пароль (від 6 символів)" autocomplete="current-password"><input id="syCode" placeholder="Код відновлення" autocapitalize="characters" style="display:none">
-<button id="syIn">Увійти</button><button id="syReg">Створити акаунт</button><button id="syForgot">Забув пароль?</button><button id="syNew">Новий код відновлення</button><button id="syOut">Вийти з акаунта</button><div id="syMsg"></div><button id="syX">Закрити</button></div></div>`;
+<div id="syInfo" style="display:none;white-space:pre-line;line-height:1.7"></div><button id="sySync" style="display:none">🔄 Синхронізувати</button><button id="syIn">Увійти</button><button id="syReg">Створити акаунт</button><button id="syForgot">Забув пароль?</button><button id="syNew">Новий код відновлення</button><button id="syOut">Вийти з акаунта</button><div id="syMsg"></div><button id="syX">Закрити</button></div></div>`;
 document.body.appendChild(box);
 const btn=document.createElement('button');btn.id='syBtn';btn.type='button';btn.textContent='👤 Увійти в акаунт';
 document.querySelector('#menu .brand').after(btn);   // лише в головному меню
 const $=id=>document.getElementById(id),msg=t=>$('syMsg').textContent=t;
 ['keydown','keyup','pointerdown','pointerup','touchstart','touchend','mousedown','click','wheel'].forEach(n=>box.addEventListener(n,e=>e.stopPropagation()));
-let busy=false,stale=false;
+let busy=false;
 async function api(path,method,body){
   const r=await fetch(url()+path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+(get('sync_token')||'')},body:body&&JSON.stringify(body),keepalive:method==='PUT'});
   const d=await r.json();if(!r.ok){const e=new Error(d.error);e.code=r.status;throw e;}return d;}
-function label(){const n=get('sync_name');$('syBtn').textContent=stale?'⚠️ Оновити прогрес':n?'☁️ '+n:'👤 Увійти в акаунт';$('syOut').style.display=$('syNew').style.display=n?'':'none';}
-function apply(d){LS.setItem('sync_pending',JSON.stringify(d.data));LS.setItem('sync_rev',d.rev);LS.setItem('sync_last',JSON.stringify(d.data));location.reload();}
-async function push(){
-  if(busy||stale||!get('sync_token')||get('kabtest')!==null)return;
-  const data=snap(),s=JSON.stringify(data);if(s===get('sync_last'))return;
-  busy=true;
-  try{const d=await api('/save','PUT',{data,rev:+get('sync_rev')||0});LS.setItem('sync_rev',d.rev);LS.setItem('sync_last',s);}
-  catch(e){if(e.code===409){stale=true;label();}}
-  busy=false;}
-async function pull(start){
+const J=t=>{try{return JSON.parse(t)||{}}catch(e){return{}}};
+function label(){const n=get('sync_name');$('syBtn').textContent=n?'☁️ '+n:'👤 Увійти в акаунт';
+  for(const i of ['syName','syPass','syIn','syReg','syForgot'])$(i).style.display=n?'none':'';
+  for(const i of ['syOut','syNew','sySync','syInfo'])$(i).style.display=n?'':'none';
+  if(n){$('syCode').style.display='none';const t=+get('sync_time');
+    $('syInfo').textContent='Ви: '+n+'\nБлоків знищено: '+destroyed+'\nЦілей: '+(SV.t||0)+' · Техніки: '+(SV.c||0)+' · Місій: '+(SV.ms||0)+'\nСинхронізовано: '+(t?new Date(t).toLocaleTimeString('uk-UA'):'ще ні');}}
+// лічильники — більше зі значень, досягнення — усі разом; після «Скинути прогрес» (rs) перемагає новіше скидання
+function mergeProg(a,b){if((a.rs||0)!==(b.rs||0))return (a.rs||0)>(b.rs||0)?a:b;
+  const m={...b,...a};for(const k in b){if(typeof b[k]==='number')m[k]=Math.max(+a[k]||0,b[k]);else if(b[k]&&typeof b[k]==='object')m[k]={...b[k],...a[k]};}return m;}
+async function sync(){
   if(!get('sync_token'))return;
-  try{const d=await api('/save','GET');
-    if(d.data&&d.rev>(+get('sync_rev')||0)){if(start)apply(d);else{stale=true;label();}}else push();}catch(e){}}
+  if(get('kabtest')!==null)throw new Error('Вимкніть тестовий режим');
+  if(busy)return;busy=true;
+  try{
+    const d=await api('/save','GET'),cloud=d.data||{},name=get('sync_name');
+    const other=get('sync_owner')&&get('sync_owner')!==name;   // інший акаунт на цьому пристрої: не змішувати
+    saveProg();
+    const local=snap(),last=J(get('sync_last'));
+    const zero={b:0,p:0,h:0,c:0,e:0,t:0,ms:0,fp:0,a:{}};
+    const m=other?{...zero,...J(cloud.kabprog)}:mergeProg(J(local.kabprog),J(cloud.kabprog));
+    for(const k in SV)if(!(k in m))delete SV[k];
+    Object.assign(SV,{a:{}},m);destroyed=+m.b||0;_ds=-1;saveProg();
+    for(const k in cloud)if(k!=='kabprog'&&k.startsWith('kab')&&!SKIP.includes(k)&&(other||local[k]===last[k]))LS.setItem(k,cloud[k]);
+    const data=snap();
+    if(Object.keys({...data,...cloud}).some(k=>data[k]!==cloud[k]))await api('/save','PUT',{data,rev:d.rev});
+    LS.setItem('sync_owner',name);LS.setItem('sync_last',JSON.stringify(data));LS.setItem('sync_time',Date.now());
+  }finally{busy=false;label();}}
+const auto=()=>sync().catch(()=>{});   // 409 чи немає мережі — спробуємо наступного разу
+async function manual(){msg('Синхронізую…');
+  try{while(busy)await new Promise(r=>setTimeout(r,200));await sync();msg('✔ Синхронізовано');}catch(e){msg(e.code===409?'Натисніть ще раз':e.message);}}
 async function key(name,pass){
   const t=new TextEncoder(),k=await crypto.subtle.importKey('raw',t.encode(pass),'PBKDF2',false,['deriveBits']);
   const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:t.encode('kab:'+name),iterations:150000},k,256);
@@ -5727,19 +5744,18 @@ async function enter(path){
   msg('Зачекайте…');
   try{const d=await api(path,'POST',{name,key:await key(name,pass),code:$('syCode').value});
     if(d.code)show(d.code);
-    LS.setItem('sync_token',d.token);LS.setItem('sync_name',d.name);LS.setItem('sync_rev',0);LS.removeItem('sync_last');stale=false;
-    const s=await api('/save','GET');
-    if(s.data)return apply(s);
-    await push();label();msg('Готово! Прогрес збережено в хмарі');
+    LS.setItem('sync_token',d.token);LS.setItem('sync_name',d.name);LS.removeItem('sync_last');label();
+    await manual();
   }catch(e){msg(e.message||'Немає зв’язку з сервером');}}
-$('syBtn').onclick=()=>{if(stale)return pull(true);$('syUrl').value=url();$('syWin').style.display='flex';msg('');};
+$('syBtn').onclick=()=>{$('syWin').style.display='block';msg('');label();if(get('sync_token'))manual();};
+$('sySync').onclick=manual;
 $('syX').onclick=()=>$('syWin').style.display='none';
 $('syIn').onclick=()=>enter($('syCode').style.display==='none'?'/login':'/reset');
 $('syForgot').onclick=()=>{const on=$('syCode').style.display==='none';$('syCode').style.display=on?'':'none';$('syIn').textContent=on?'Змінити пароль і увійти':'Увійти';$('syForgot').textContent=on?'Назад':'Забув пароль';msg(on?'Введіть логін, новий пароль і код':'');};
 $('syNew').onclick=async()=>{try{show((await api('/code','POST',{})).code);}catch(e){msg(e.message);}};$('syReg').onclick=()=>enter('/register');
-$('syOut').onclick=async()=>{await push();['sync_token','sync_name','sync_rev','sync_last'].forEach(k=>LS.removeItem(k));stale=false;label();msg('Ви вийшли');};
-label();pull(true);setInterval(push,10000);
-document.addEventListener('visibilitychange',()=>document.hidden?push():pull(false));
+$('syOut').onclick=async()=>{await auto();['sync_token','sync_name','sync_last','sync_time'].forEach(k=>LS.removeItem(k));label();msg('Ви вийшли');};
+label();auto();setInterval(()=>{if(!document.hidden)auto();},20000);
+document.addEventListener('visibilitychange',auto);
 })();
 </script>
 </body>
