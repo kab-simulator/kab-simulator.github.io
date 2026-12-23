@@ -4554,7 +4554,8 @@ function step(dt,ix,iy){
 // ----- ракета Х-101 з F-16: після пуску гравець бере курс ракетою, а F-16 сам повертається й сідає на аеродром -----
 function fire(k){
   const pa=k==='palan',ka=k==='kalibr',bl=k==='fp7',nm=bl?'FP-7':pa?'«Паляниця»':ka?'«Калібр»':'Х-101';
-  if(!J.on||mode!=='jet'||J.ap||flying||bomb)return;
+  if(!J.on||mode!=='jet'||J.ap||flying)return;
+  if(bomb){clearAsset(); if(bomb){tgToast('🚀 Зачекайте, поки відстріляється РСЗВ');return;}}   // забутий на пусковій апарат не має блокувати пуск з F-16
   if(J.gr){tgToast('🚀 '+nm+': пуск лише в повітрі');return;}
   if((bl?J.fm:pa?J.pm:ka?J.km:J.xm)<=0){tgToast('🚀 '+nm+': боєзапас вичерпано — сядьте на аеродром');return;}
   if(J.y-GH<30){tgToast('🚀 '+nm+': пуск з висоти від 30 м');return;}
