@@ -3876,38 +3876,53 @@ function smp(buf,rt,out,ak){const n=buf.length;let a,b,u,ex=0;
 const others=()=>room.peers().filter(p=>p.kind==='viewer'&&!p.isMe),me=()=>room.peers().find(p=>p.sameTab);
 function drop(r){for(const o of[r.av,r.tag,r.ln,r.dr,r.sh,r.hl,r.jt,r.tk&&r.tk.g])if(o)scene.remove(o);}
 function roster(){const o=others();st(o.length?'Гравців у кімнаті: '+(o.length+1)+' — '+[nick].concat(o.map(p=>cleanNick(p.presence&&p.presence.n)||'Гравець')).join(', '):'Ви в кімнаті один. Запросіть друзів за посиланням на цю гру.');}
-// плавне малювання чужого дрона: інтерполяція між пакетами з невеликою адаптивною затримкою + легке згладжування;
-// влучання рахує стрілець за цією картинкою, тож затримка не шкодить прицілюванню
-function drSmooth(r,o3,dt){if(!r.sm||r.smD!==r.dr){r.sm={x:o3.fx,y:o3.fy,z:o3.fz};r.smD=r.dr;}
-  const s=r.sm,k=1-Math.exp(-dt*30),ex=o3.fx-s.x,ey=o3.fy-s.y,ez=o3.fz-s.z;
-  if(ex*ex+ey*ey+ez*ez>100){s.x=o3.fx;s.y=o3.fy;s.z=o3.fz;}else{s.x+=ex*k;s.y+=ey*k;s.z+=ez*k;}
-  r.dr.position.set(s.x,s.y,s.z);}
-function net(dt){sendT-=dt;if(sendT>0)return;sendT=Math.max(sendT+((flying&&bomb)||(JET.on&&mode==='jet')?.008:.02),0);const f=flying&&bomb?1:0,o={n:nick,sk:skin,px:r2(pl.x),pz:r2(pl.z),ph:r2(pl.fy||0),yw:r2(pl.yaw),ay:r2(aimYaw),dv:(bomb&&!(DUEL&&DS.role==='def'&&!flying))?vt:'',fl:f};
+// повітряні цілі без затримки: прогнозуємо, де ціль ЗАРАЗ (останній пакет + швидкість × вік пакета з урахуванням пінгу)
+const EXMAX=.35;   // далі не вгадуємо: зв'язок пропав
+function predict(buf,T,out,vel,ak){const n=buf.length,b=buf[n-1];let i=n-2;while(i>0&&b.t-buf[i].t<.04)i--;const a=n>1?buf[i]:b,h=Math.max(.02,b.t-a.t),e=clamp(T-b.t,0,EXMAX);
+  for(const k in b){if(k==='t')continue;const v=(ak.has(k)?ang(a[k],b[k]):b[k]-a[k])/h;vel[k]=T-b.t<EXMAX?v:0;out[k]=b[k]+v*e;}}
+// рух із прогнозованою швидкістю + м'яке виправлення похибки, щоб ціль не смикалась
+function glide(s,o,v,keys,dt,snap){const k=1-Math.exp(-dt*18);let d2=0;for(const q of keys){s[q]+=v[q]*dt;d2+=(o[q]-s[q])**2;}
+  for(const q of keys)s[q]=d2>snap*snap?o[q]:s[q]+(o[q]-s[q])*k;}
+const DRK=['fx','fy','fz'],JTK=['jx','jy','jz'],JTA=new Set(['jp','jw','jr']);
+function drSmooth(r,o3,v,dt){if(!r.sm||r.smD!==r.dr){r.sm={fx:o3.fx,fy:o3.fy,fz:o3.fz};r.smD=r.dr;}
+  else glide(r.sm,o3,v,DRK,dt,10);
+  r.dr.position.set(r.sm.fx,Math.max(0,r.sm.fy),r.sm.fz);}
+function jtSmooth(r,T,dt){const o=r.jo||(r.jo={}),v=r.jv||(r.jv={});predict(r.jb,T,o,v,JTA);
+  if(!r.js)r.js={jx:o.jx,jy:o.jy,jz:o.jz};else glide(r.js,o,v,JTK,dt,30);
+  return{jt:1,jx:r.js.jx,jy:r.js.jy,jz:r.js.jz,jp:o.jp,jw:o.jw,jr:o.jr};}
+// пінг до кожного гравця (в один бік ≈ половина кола)
+const LAT=new Map();let pingT=0;
+function pingNet(){room.on('ping',m=>{const d=m.data;if(m.isMe||!d||!isFinite(+d.s))return;room.emit('pong',{to:m.peer,s:+d.s}).catch(()=>{});});
+  room.on('pong',m=>{const d=m.data,mp=me();if(m.isMe||!d||!mp||d.to!==mp.peer)return;const rtt=performance.now()/1000-d.s;if(!(rtt>=0&&rtt<2))return;
+    const h=rtt/2,l=LAT.get(m.peer);LAT.set(m.peer,l===undefined?h:l+(h-l)*(h<l?.5:.15));});}
+function net(dt){sendT-=dt;if(sendT>0)return;sendT=Math.max(sendT+((flying&&bomb)||(JET.on&&mode==='jet')?.03:.02),0);const f=flying&&bomb?1:0,o={n:nick,sk:skin,px:r2(pl.x),pz:r2(pl.z),ph:r2(pl.fy||0),yw:r2(pl.yaw),ay:r2(aimYaw),dv:(bomb&&!(DUEL&&DS.role==='def'&&!flying))?vt:'',fl:f};
   if(f){o.fx=r2(B.pos.x);o.fy=r2(B.pos.y);o.fz=r2(B.pos.z);o.fp=r2(B.pitch+mvP);o.fw=r2(B.yaw);o.fr=r2((B.ew?B.ew*(B.hurt?7*B.hurt:2.2):0)+mvR);}
   JET.net(o);if(window.TRK)TRK.net(o);const sg=JSON.stringify(o);if(sg===lastSig){if(++sameN>2)return;}else{sameN=0;lastSig=sg;}o.ts=performance.now()/1000;room.presence(o).catch(()=>{});}
 function upd(dt){rdUpd(dt);akUpd(dt);try{aaUpd(dt);}catch(e){}try{hlUpd();}catch(e){}if(!room)return;net(dt);
+  pingT-=dt;if(pingT<=0){pingT=2;room.emit('ping',{s:performance.now()/1000}).catch(()=>{});}
   if(rq.length){const t0=performance.now();QX=true;try{while(rq.length&&performance.now()-t0<(rq.length>40?12:7)){const a=rq.shift();explode(new THREE.Vector3(a[0],a[1],a[2]),a[3],!!a[4]);}}finally{QX=false;}}
   const seen=new Set(),now=performance.now()/1000,rt=now-.11;
   for(const p of room.peers()){
     if(p.isMe||p.kind!=='viewer')continue;const d=p.presence;if(!d||!isFinite(+d.px)||!isFinite(+d.pz))continue;seen.add(p.peer);
     const sk=okSkin(d.sk)?d.sk:SK0,nk=cleanNick(d.n)||'Гравець',sg=nk+'|'+sk.join(',');let r=R.get(p.peer);
-    if(!r){r={x:nm(d.px),z:nm(d.pz),yw:nm(d.yw),ay:nm(d.ay),wk:0,sig:'',ln:launcher.clone(true),dr:null,dt:'',fl:0,sp:0,bp:[],bd:[],o:{},o2:{},lts:-1,ld:null,off:null,tr:[],nk:'',rx:now,gap:.02,dl:.03,jit:0,dd:.05,o3:{}};scene.add(r.ln);R.set(p.peer,r);}
+    if(!r){r={x:nm(d.px),z:nm(d.pz),yw:nm(d.yw),ay:nm(d.ay),wk:0,sig:'',ln:launcher.clone(true),dr:null,dt:'',fl:0,sp:0,bp:[],bd:[],jb:[],o:{},o2:{},lts:-1,ld:null,off:null,tr:[],nk:'',rx:now,gap:.02,dl:.03,o3:{},v3:{}};scene.add(r.ln);R.set(p.peer,r);}
     if(r.sig!==sg){if(r.av)scene.remove(r.av);if(r.tag)scene.remove(r.tag);r.nk=nk;r.av=mkAv(sk);r.tag=mkTag(nk);scene.add(r.av,r.tag);r.sig=sg;}
     const ds=p.pq&&p.pq.length?p.pq.splice(0):[d];let nn=0;
     for(const d of ds){const nw=d.ts?(+d.ts!==r.lts):(r.ld!==d);
     if(nw){nn++;r.lts=+d.ts||0;r.ld=d;let t=now;if(+d.ts){const q=now-d.ts;if(r.off===null||q<r.off)r.off=q;else r.off+=(q-r.off)*.002;t=+d.ts+r.off;}
       const bp=r.bp,lb=bp[bp.length-1];if(lb&&t<=lb.t)t=lb.t+.001;
       bp.push({t,px:nm(d.px),pz:nm(d.pz),ph:nm(d.ph),yw:nm(d.yw),ay:nm(d.ay)});if(bp.length>10)bp.shift();
-      if(+d.fl){const bd=r.bd,ld=bd[bd.length-1];bd.push({t:ld&&t<=ld.t?ld.t+.001:t,fx:nm(d.fx),fy:nm(d.fy),fz:nm(d.fz),fp:nm(d.fp),fw:nm(d.fw),fr:nm(d.fr)});if(bd.length>10)bd.shift();}else r.bd.length=0;}}
-    if(nn){const g=(now-r.rx)/nn;r.rx=now;r.jit+=(Math.abs(Math.min(g,.25)-r.gap)-r.jit)*.1;r.gap+=(Math.min(g,.25)-r.gap)*.15;r.dl=clamp(r.gap*.6+.002,.008,.03);r.dd=clamp(r.gap*1.6+r.jit*3+.012,.045,.2);}
-    const rt=now-r.dl;const o=r.o;smp(r.bp,rt,o,AKP);r.sp+=(Math.min(Math.hypot(o.px-r.x,o.pz-r.z)/Math.max(dt,.001),12)-r.sp)*.25;const sp=r.sp;
+      if(+d.fl){const bd=r.bd,ld=bd[bd.length-1];bd.push({t:ld&&t<=ld.t?ld.t+.001:t,fx:nm(d.fx),fy:nm(d.fy),fz:nm(d.fz),fp:nm(d.fp),fw:nm(d.fw),fr:nm(d.fr)});if(bd.length>10)bd.shift();}else r.bd.length=0;
+      if(+d.jt===1&&isFinite(+d.jx)){const jb=r.jb,lj=jb[jb.length-1];jb.push({t:lj&&t<=lj.t?lj.t+.001:t,jx:nm(d.jx),jy:nm(d.jy),jz:nm(d.jz),jp:nm(d.jp),jw:nm(d.jw),jr:nm(d.jr)});if(jb.length>10)jb.shift();}else{r.jb.length=0;r.js=null;}}}
+    if(nn){const g=(now-r.rx)/nn;r.rx=now;r.gap+=(Math.min(g,.25)-r.gap)*.15;r.dl=clamp(r.gap*.6+.002,.008,.03);}
+    const rt=now-r.dl,T=now+(LAT.get(p.peer)||0);const o=r.o;smp(r.bp,rt,o,AKP);r.sp+=(Math.min(Math.hypot(o.px-r.x,o.pz-r.z)/Math.max(dt,.001),12)-r.sp)*.25;const sp=r.sp;
     r.x=o.px;r.z=o.pz;r.yw=o.yw;r.ay=o.ay;r.wk+=Math.min(sp,8)*dt*2.4;
     const am=Math.min(.8,sp*.18),u=r.av.userData,sw=Math.sin(r.wk)*am;u.legs[0].rotation.x=sw;u.legs[1].rotation.x=-sw;u.arms[0].rotation.x=-sw*.8;u.arms[1].rotation.x=sw*.8;
     r.av.position.set(r.x,o.ph,r.z);r.av.rotation.y=r.yw+Math.PI;r.tag.position.set(r.x,2.25+o.ph,r.z);r.ln.rotation.y=r.ay;
     const dv=MKS[d.dv]?d.dv:'';if(dv!==r.dt){if(r.dr)scene.remove(r.dr);r.dr=dv?MKS[dv]():null;r.dt=dv;r.fl=0;}
-    if(r.dr){if(+d.fl){if(r.bd.length){const o3=r.o3||(r.o3={});smp(r.bd,now-r.dd,o3,AKD);drSmooth(r,o3,dt);r.dr.rotation.set(o3.fp,o3.fw,o3.fr);}if(r.dr.userData.prop)r.dr.userData.prop.rotation.z+=dt*60;if(r.dr.userData.rots)for(const q of r.dr.userData.rots)q.rotation.y+=dt*70;r.fl=1;}
+    if(r.dr){if(+d.fl){if(r.bd.length){const o3=r.o3||(r.o3={});predict(r.bd,T,o3,r.v3,AKD);drSmooth(r,o3,r.v3,dt);r.dr.rotation.set(o3.fp,o3.fw,o3.fr);}if(r.dr.userData.prop)r.dr.userData.prop.rotation.z+=dt*60;if(r.dr.userData.rots)for(const q of r.dr.userData.rots)q.rotation.y+=dt*70;r.fl=1;}
       else{r.dr.position.set(L.x,r.dt==='satan'?4.2:r.dt==='fab'?3.3:r.dt==='kab'?2.8:2.62,L.z);r.dr.rotation.set(.35,r.ay,0);r.fl=0;}}
-    JET.remote(r,d,dt);if(window.TRK)TRK.remote(r,d,dt);
+    JET.remote(r,r.jb.length?jtSmooth(r,T,dt):d,dt);if(window.TRK)TRK.remote(r,d,dt);
   }
   for(const[id,r]of R)if(!seen.has(id)){drop(r);R.delete(id);}}
 // ----- радар дронів: схема світу, гравці, дрони зі слідом -----
@@ -4337,7 +4352,7 @@ function wire(){
     const s0=shake;explode(new THREE.Vector3(q[0],q[1],q[2]),q[3],!!q[4]);if(Math.hypot(q[0]-pl.x,q[2]-pl.z)>160)shake=s0;if(!q[4])akKill(q,m.peer);});
   room.on('npc',m=>{if(!m.isMe)npcApply(m.data);});
   room.on('hello',m=>{if(m.isMe)return;const mp=me(),ids=room.peers().filter(p=>p.peer!==m.peer).map(p=>p.peer).sort();if(!mp||ids[0]!==mp.peer)return;[...NPCS.values()].forEach((d,i)=>setTimeout(()=>room.emit('npc',d).catch(()=>{}),300+i*30));});
-  akNet();chatNet();room.on('hello',m=>{if(m.isMe||clearedId)return;const ids=room.peers().filter(p=>p.kind==='viewer'&&p.peer!==m.peer).map(p=>p.peer).sort(),mp=me();if(!mp||ids[0]!==mp.peer)return;
+  akNet();chatNet();pingNet();room.on('hello',m=>{if(m.isMe||clearedId)return;const ids=room.peers().filter(p=>p.kind==='viewer'&&p.peer!==m.peer).map(p=>p.peer).sort(),mp=me();if(!mp||ids[0]!==mp.peer)return;
     const snap=hist.slice(),n=Math.max(1,Math.ceil(snap.length/250));for(let i=0;i<n;i++)setTimeout(()=>room.emit('hist',{to:m.peer,ep,i,n,a:snap.slice(i*250,i*250+250)}).catch(()=>{}),i*30);});
   room.on('hist',m=>{const d=m.data,mp=me();if(m.isMe||!d||!mp||d.to!==mp.peer||(+d.ep||0)<ep||(src&&src!==m.peer)||!Array.isArray(d.a))return;src=m.peer;gotHist=true;
     for(const a of d.a)if(okA(a)){const q=a.map(Number);q[3]=Math.min(3,Math.max(.1,q[3]));hist.push(q);rq.push(q);}});
@@ -5557,7 +5572,6 @@ window.misUpd=dt=>{if(!init)setup();
 <style>
 #wpT{display:none}
 @media (pointer:coarse){
-#fps{display:none!important}
 #hud{flex-wrap:nowrap!important;justify-content:flex-start!important;overflow-x:auto;scrollbar-width:none;pointer-events:auto!important;touch-action:pan-x!important;padding-bottom:4px}
 #hud>*{flex:0 0 auto;min-height:36px;touch-action:pan-x!important}
 #hud::-webkit-scrollbar{display:none}
@@ -5707,25 +5721,45 @@ function label(){const n=get('sync_name');$('syBtn').textContent=n?'☁️ '+n:'
   for(const i of ['syOut','syNew','sySync','syInfo'])$(i).style.display=n?'':'none';
   if(n){$('syCode').style.display='none';const t=+get('sync_time');
     $('syInfo').textContent='Ви: '+n+'\nБлоків знищено: '+destroyed+'\nЦілей: '+(SV.t||0)+' · Техніки: '+(SV.c||0)+' · Місій: '+(SV.ms||0)+'\nСинхронізовано: '+(t?new Date(t).toLocaleTimeString('uk-UA'):'ще ні');}}
-// лічильники — більше зі значень, досягнення — усі разом; після «Скинути прогрес» (rs) перемагає новіше скидання
-function mergeProg(a,b){if((a.rs||0)!==(b.rs||0))return (a.rs||0)>(b.rs||0)?a:b;
-  const m={...b,...a};for(const k in b){if(typeof b[k]==='number')m[k]=Math.max(+a[k]||0,b[k]);else if(b[k]&&typeof b[k]==='object')m[k]={...b[k],...a[k]};}return m;}
+// лічильники, які додаються: в акаунт іде те, що в ньому вже є, плюс набране на пристрої з моменту останньої синхронізації
+const NUMS=['b','p','h','c','e','t','ms','fp','ak'];
+function addProg(cloud,local,base){
+  const m={...local,...cloud,a:{...local.a,...cloud.a}},same=(local.rs||0)===(base.rs||0);   // після скидання все локальне — нове
+  for(const k of NUMS)m[k]=(+cloud[k]||0)+Math.max(0,(+local[k]||0)-(same?+base[k]||0:0));
+  delete m.dirty;return m;}
+const addScore=(cloud,local,base)=>({w:(+cloud.w||0)+Math.max(0,(+local.w||0)-(+base.w||0)),l:(+cloud.l||0)+Math.max(0,(+local.l||0)-(+base.l||0))});
 async function sync(){
   if(!get('sync_token'))return;
   if(get('kabtest')!==null)throw new Error('Вимкніть тестовий режим');
   if(busy)return;busy=true;
   try{
-    const d=await api('/save','GET'),cloud=d.data||{},name=get('sync_name');
-    const other=get('sync_owner')&&get('sync_owner')!==name;   // інший акаунт на цьому пристрої: не змішувати
+    const d=await api('/save','GET'),cloud=d.data||{},name=get('sync_name'),owner=get('sync_owner'),other=owner&&owner!==name;
     saveProg();
-    const local=snap(),last=J(get('sync_last'));
-    const zero={b:0,p:0,h:0,c:0,e:0,t:0,ms:0,fp:0,a:{}};
-    const m=other?{...zero,...J(cloud.kabprog)}:mergeProg(J(local.kabprog),J(cloud.kabprog));
-    for(const k in SV)if(!(k in m))delete SV[k];
-    Object.assign(SV,{a:{}},m);destroyed=+m.b||0;_ds=-1;saveProg();
-    for(const k in cloud)if(k!=='kabprog'&&k.startsWith('kab')&&!SKIP.includes(k)&&(other||local[k]===last[k]))LS.setItem(k,cloud[k]);
-    const data=snap();
-    if(Object.keys({...data,...cloud}).some(k=>data[k]!==cloud[k]))await api('/save','PUT',{data,rev:d.rev});
+    const local=snap(),last=J(get('sync_last')),lp=J(local.kabprog),ls=J(local.kabais),cp=J(cloud.kabprog),cs=J(cloud.kabais);
+    // base — статистика, яка вже збережена в якомусь акаунті (порожньо, якщо на пристрої ще не входили)
+    let base=J(get('sync_base'));
+    const pend=J(get('sync_pend'));
+    if(pend.n===name&&pend.up===cloud.kabprog)base=pend.base;   // минуле відправлення дійшло, але відповідь загубилась
+    else if(owner&&!get('sync_base')){   // пристрій зі старою версією гри
+      const src=get('sync_last')?last:owner===name?cloud:local;base={prog:J(src.kabprog),ais:J(src.kabais)};}
+    const bp=base.prog||{},bs=base.ais||{};
+    let m;
+    if(owner===name&&(lp.rs||0)!==(cp.rs||0))m=(lp.rs||0)>(cp.rs||0)?lp:cp;   // «Скинути прогрес»: перемагає новіше скидання
+    else m=addProg(cp,lp,bp);
+    const sc=addScore(cs,ls,bs);
+    for(const k in cloud)if(k!=='kabprog'&&k!=='kabais'&&k.startsWith('kab')&&!SKIP.includes(k)&&(other||local[k]===last[k]))LS.setItem(k,cloud[k]);
+    const data=snap();data.kabprog=JSON.stringify(m);
+    if(sc.w||sc.l)data.kabais=JSON.stringify(sc);
+    if(Object.keys({...data,...cloud}).some(k=>data[k]!==cloud[k])){
+      LS.setItem('sync_pend',JSON.stringify({n:name,up:data.kabprog,base:{prog:lp,ais:ls}}));
+      await api('/save','PUT',{data,rev:d.rev});}
+    // застосувати на пристрої лише після успіху; набране під час відправлення не губиться
+    saveProg();
+    const now=J(get('kabprog')),res=(now.rs||0)!==(lp.rs||0)?now:addProg(m,now,lp);
+    for(const k in SV)if(!(k in res))delete SV[k];
+    Object.assign(SV,{a:{}},res);destroyed=+res.b||0;_ds=-1;saveProg();
+    if(sc.w||sc.l)LS.setItem('kabais',JSON.stringify(addScore(sc,J(get('kabais')),ls)));
+    LS.setItem('sync_base',JSON.stringify({prog:m,ais:sc}));LS.removeItem('sync_pend');
     LS.setItem('sync_owner',name);LS.setItem('sync_last',JSON.stringify(data));LS.setItem('sync_time',Date.now());
   }finally{busy=false;label();}}
 const auto=()=>sync().catch(()=>{});   // 409 чи немає мережі — спробуємо наступного разу
@@ -5744,6 +5778,7 @@ async function enter(path){
   msg('Зачекайте…');
   try{const d=await api(path,'POST',{name,key:await key(name,pass),code:$('syCode').value});
     if(d.code)show(d.code);
+    if(path==='/register')['sync_owner','sync_base','sync_pend','sync_last'].forEach(k=>LS.removeItem(k));   // новий акаунт отримує всю статистику з пристрою
     LS.setItem('sync_token',d.token);LS.setItem('sync_name',d.name);LS.removeItem('sync_last');label();
     await manual();
   }catch(e){msg(e.message||'Немає зв’язку з сервером');}}
