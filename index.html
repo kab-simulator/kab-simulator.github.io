@@ -643,7 +643,7 @@ function saveProg(){AC.check();SV.b=destroyed;SV.dirty=0;AC.store();}
 addEventListener('pagehide',saveProg);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveProg();});
 // ---------- цілі: склад пального, залізниця, підстанції, водонапірна вежа, міст ----------
 const TG=[], ENT=[], evq=[], floods=[], RZ=215, RW=20, XR=XE+60, ZN=ZB-60, BR={alive:true,deck:null}, later=(t,fn)=>evq.push({t,fn}); let tgDone=0,tgT=0,tgD=-1;
-const SEC=(()=>{const on=QN==='ultra'&&!MPM,N=5,pk=on?Math.floor(_MRd()*N):-1;   // 5 схованок: щосесії заново
+const SEC=(()=>{const on=QN==='ultra'&&!MPM,N=11,pk=on?Math.floor(_MRd()*N):-1;   // 11 схованок: щосесії заново
   const o={on,pk,pos:null,
     has:k=>o.pk===k,at:(k,x,z)=>{if(o.pk===k)o.pos=[x,z];},
     booth:(k,wx,wz)=>{if(!o.has(k))return;const hx=tc(wx),hz=tc(wz),hs=sty('#8d8a83'),hr=sty('#4f565e'),hd=sty('#5d6770');tgFlat(wx,wz,6,6,'#7d7a73',.05,-2);
@@ -803,7 +803,7 @@ function substation(cx,cz,zone,name){const g=tgObj(name,name+' знищено �
   tgLine(null,[tc(cx-9),9,tc(cz+5)],[tc(cx+9),9,tc(cz+5)],stl,'box',[S,S*.4,S*.4]);for(const k of [-6,0,6])tgCell(null,tc(cx+k),8,tc(cz+5),ins,'cyl',[S*.3,S*1.1,S*.3]);
   building(cx+17,cz,5,3.5,4,'#c9c3b4',6,'#5b4636');
   tgEnt(T,.2,new THREE.Vector3(cx,2.5,cz-3),subBoom,g,zone);}
-if(!DUEL){const a=tgSpot(25,14,-1),b=tgSpot(25,14,1);substation(a[0],a[1],0,'Підстанція «Захід»');substation(b[0],b[1],1,'Підстанція «Схід»');}
+if(!DUEL){const a=tgSpot(25,14,-1),b=tgSpot(25,14,1);substation(a[0],a[1],0,'Підстанція «Захід»');substation(b[0],b[1],1,'Підстанція «Схід»');SEC.booth(5,a[0]-19,a[1]);}
 // 4. водонапірна вежа
 if(!DUEL)(function(){const g=tgObj('Водонапірна вежа','Водонапірну вежу знищено — вода заливає околиці!',1),_sp=tgSpot(8,8),cx0=_sp[0],cz0=_sp[1],ix=tc(cx0),iz=tc(cz0),L=tc(3.4),HL=tc(16),T=[];
   SEC.booth(3,cx0+9,cz0);
@@ -883,7 +883,7 @@ if(!DUEL)(function(){const g=tgObj('Завод','Завод знищено!',1),
 // 8. вітропарк
 const WT=[];
 if(!DUEL)(function(){const g=tgObj('Вітропарк','Вітряки знищено!',3),ws=sty('#eef0f2'),bl=sty('#dfe3e6');
-  (()=>{const c=tgSpot(75,40);return [[c[0]-50,c[1]-18],[c[0],c[1]+20],[c[0]+50,c[1]-18]];})().forEach(([cx,cz])=>{const T=[],ix=tc(cx),iz=tc(cz),H=tc(34),R=tc(14);
+  (()=>{const c=tgSpot(75,40);SEC.booth(6,c[0],c[1]-10);return [[c[0]-50,c[1]-18],[c[0],c[1]+20],[c[0]+50,c[1]-18]];})().forEach(([cx,cz])=>{const T=[],ix=tc(cx),iz=tc(cz),H=tc(34),R=tc(14);
     tgLine(T,[ix,0,iz],[ix,H,iz],ws,'cyl',[S*1.4,S,S*1.4]);tgBox(T,ix,H+1,iz,2,2,4,ws);
     const rg=new THREE.Group(),bm=mat('#e8ebee'),RL=R*S;for(let k=0;k<3;k++){const b=new THREE.Mesh(new THREE.BoxGeometry(1.1,RL*.98,.35).translate(0,RL*.5+.7,0),bm);b.rotation.z=k*2.094;b.castShadow=true;rg.add(b);}
     rg.add(new THREE.Mesh(new THREE.SphereGeometry(.95,10,8),bm));rg.position.set(ix*S,(H+2)*S,(iz-2)*S-.8);rg.rotation.z=Math.random()*6;scene.add(rg);const wt={g:rg,alive:true,d:Math.random()<.5?1:-1};WT.push(wt);
@@ -892,7 +892,7 @@ if(!DUEL)(function(){const g=tgObj('Вітропарк','Вітряки знищ
 if(!DUEL)(function(){
   const hull=(T,cx,cz,w,h,d,wall,roof)=>{const ix=tc(cx),iz=tc(cz),W=tc(w),H=tc(h),D=tc(d),hw=W>>1,hd=D>>1;
     for(let x=-hw;x<=hw;x++)for(let z=-hd;z<=hd;z++){tgCell(T,ix+x,H,iz+z,roof);if(Math.abs(x)===hw||Math.abs(z)===hd)for(let y=0;y<H;y++)tgCell(T,ix+x,y,iz+z,wall);}};
-  const site=(name,msg,hw,hd,parts)=>{const g=tgObj(name,msg,parts.length),[cx,cz]=tgSpot(hw,hd);
+  const site=(name,msg,hw,hd,parts,sk)=>{const g=tgObj(name,msg,parts.length),[cx,cz]=tgSpot(hw,hd);if(sk)SEC.booth(sk,cx,cz-hd-6);
     for(const[dx,dz,h,sc,build]of parts){const T=[],x=cx+dx,z=cz+dz;build(T,x,z);tgEnt(T,.18,new THREE.Vector3(x,h,z),e=>{tgFall(T,g,x,z,.6);later(.2,()=>explode(e.c,sc));},g);}};
   const brick=sty('#a4553d'),white=sty('#e6e6e0'),red=sty('#c0392b'),green=sty('#56663f'),dark=sty('#2c3128'),conc=sty('#9aa0a4'),metal=sty('#7d8a93'),gold=sty('#c9a44a'),blue=sty('#2f6fb0'),orange=sty('#d9772b');
   const chimney=(T,x,z)=>{const ix=tc(x),iz=tc(z),H=tc(30);for(let y=0;y<=H;y++)for(const[a,b]of[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,1],[-1,1],[1,-1]])tgCell(T,ix+a,y,iz+b,y>H-4?red:(y%6<2?white:brick));
@@ -958,7 +958,7 @@ if(!DUEL)(function(){
     for(const o of[-.5,.5]){dtl(T,fx+o,1.7,fz-1.55,.15,3,.15,dark);dtl(T,fx+o,.3,fz-2.2,.2,.1,1.3,metal);}
     for(const sx of[-.95,.95])for(const o of[-.8,.8])dtl(T,fx+sx,.45,fz+o,.85,.35,.85,rub,'cyl',1.5708,1.5708);};
   site('ТЕЦ','ТЕЦ знищено!',24,12,[[-16,0,14,1.4,chimney],[-6,0,14,1.4,chimney],[11,0,4,1.8,turbine]]);
-  site('Елеватор','Елеватор знищено!',20,10,[-12,0,12].map(d=>[d,0,8,1.3,silo]));
+  site('Елеватор','Елеватор знищено!',20,10,[-12,0,12].map(d=>[d,0,8,1.3,silo]),9);
   site('Ангари техніки','Ангари знищено!',24,12,[-13,13].map(d=>[d,0,4,1.7,hangar]));
   { // військова база: плац за муром із вежами; цілі — штаб, ангар, казарма, склад боєприпасів і три танки
     const barracks=(T,x,z)=>{hull(T,x,z,16,5,8,green,metal);const q=dBox(x,z,16,5,8),dk=sty('#1d211d'),gl=sty('#3f6f8f');
@@ -968,14 +968,14 @@ if(!DUEL)(function(){
     const base=site;const hw=44,hd=36,n0=TGR.length;
     base('Військова база','Військову базу знищено!',hw,hd,[[0,-22,3,1.6,bunker],[-28,-12,4,1.7,hangar],[28,-14,3,1.3,barracks],[28,8,2,2,ammo],[-24,14,1.5,1,tank],[-13,14,1.5,1,tank],[-2,14,1.5,1,tank]]);
     const q=TGR[n0],cx=(q[0]+q[2])/2,cz=(q[1]+q[3])/2;
-    tgFlat(cx,cz,hw*2,hd*2,'#9b9579',.05,-2);
+    tgFlat(cx,cz,hw*2,hd*2,'#9b9579',.05,-2);SEC.booth(8,cx+10,cz);
     const wall=(x0,z0,x1,z1)=>{for(let y=0;y<3;y++)tgLine(null,[tc(x0),y,tc(z0)],[tc(x1),y,tc(z1)],conc);};
     wall(cx-hw,cz-hd,cx+hw,cz-hd);wall(cx-hw,cz-hd,cx-hw,cz+hd);wall(cx+hw,cz-hd,cx+hw,cz+hd);wall(cx-hw,cz+hd,cx-8,cz+hd);wall(cx+8,cz+hd,cx+hw,cz+hd);   // ворота з півдня
     for(const sx of[-1,1])for(const sz of[-1,1]){const x=tc(cx+sx*(hw-3)),z=tc(cz+sz*(hd-3)),H=tc(9);
       for(const[i,j]of[[-1,-1],[1,-1],[-1,1],[1,1]])tgLine(null,[x+i,0,z+j],[x+i,H,z+j],dark);tgBox(null,x,H+1,z,4,2,4,green);}
   }
   site('Командний пункт','Командний пункт знищено!',16,12,[[-5,0,3,1.6,bunker],[9,0,10,.9,mast]]);
-  site('Склад контейнерів','Контейнери знищено!',22,12,[[-13,-4,blue],[0,4,orange],[13,-4,red]].map(([dx,dz,c])=>[dx,dz,3,1.1,cont(c)]));
+  site('Склад контейнерів','Контейнери знищено!',22,12,[[-13,-4,blue],[0,4,orange],[13,-4,red]].map(([dx,dz,c])=>[dx,dz,3,1.1,cont(c)]),10);
 })();
 // 9. АЗС
 if(!DUEL)(function(){const g=tgObj('АЗС','АЗС знищено!',1),T=[];
@@ -1014,7 +1014,7 @@ if(!DUEL)(function(){const g=tgObj('АЗС','АЗС знищено!',1),T=[];
   lamp(cx-13,cz-10);lamp(cx+13,cz+10);
   tgEnt(T,.3,new THREE.Vector3(cx,2,cz),e=>fuelBoom(e,1.5,3),g);})();
 // 10. лінія електропередач
-if(!DUEL)(function(){const _sp=tgSpot(132,12),xs=[-120,-72,-24,24,72,120].map(k=>_sp[0]+k),zz=_sp[1],g=tgObj('ЛЕП','Лінію електропередач перебито!',xs.length),st=sty('#6b7480'),ins=sty('#e0d9c8'),wr=sty('#222222'),H=tc(15),Hh=tc(12),sp=tc(3.5),iz=tc(zz);
+if(!DUEL)(function(){const _sp=tgSpot(132,12),xs=[-120,-72,-24,24,72,120].map(k=>_sp[0]+k),zz=_sp[1],g=tgObj('ЛЕП','Лінію електропередач перебито!',xs.length),st=sty('#6b7480'),ins=sty('#e0d9c8'),wr=sty('#222222'),H=tc(15),Hh=tc(12),sp=tc(3.5),iz=tc(zz);SEC.booth(7,_sp[0],zz+10);
   xs.forEach(x=>{const T=[],ix=tc(x);for(const sz of [-1,1])tgLine(T,[ix,0,iz+sz*2],[ix,H,iz],st,'box',[S*.5,S,S*.5]);
     tgLine(T,[ix,Hh,iz-sp],[ix,Hh,iz+sp],st,'box',[S*.5,S*.5,S*.5]);for(const k of [-1,0,1])tgCell(T,ix,Hh-1,iz+k*sp,ins,'cyl',[S*.3,S*1.2,S*.3]);
     tgEnt(T,.3,new THREE.Vector3(x,5,zz),e=>{tgFall(T,g,x,zz,1);},g);});
@@ -3495,6 +3495,7 @@ function engSnd(sn){const W=whistle;if(!W)return;const t=ac.currentTime,pn=perfo
   else if(vt==='geran5'){f1=820+(B.speed-120)*3+Math.sin(pn/60)*18;f2=f1*1.5;g=.055;lp=4200;}
   else if(isFp()){const th=clamp(B.speed/34,0,1.6)+Math.abs(fpvPR)*.1;f1=300+th*260+Math.abs(fpvYR)*40+_ej*4;f2=f1*1.995;g=.05;lp=5200;}
   else{f1=380+sn*1100;f2=f1*1.004;g=.01+sn*.04;lp=7000;}
+  if(!Number.isFinite(f1+f2+g+lp))return;   // не передавати NaN/Infinity у WebAudio
   if(W.ty!==vt){W.ty=vt;W.o2.type=(vt==='geran5'||vt==='bander'||vt==='x101'||vt==='kalibr'||vt==='palan'||isFp())?'triangle':'square';}
   if(!W.am){const C=W.gn.context;W.am=C.createGain();W.gn.disconnect();W.gn.connect(W.am);W.am.connect(W.lp);W.lfo=C.createOscillator();W.lfo.type='sawtooth';W.dep=C.createGain();W.dep.gain.value=0;W.lfo.connect(W.dep);W.dep.connect(W.am.gain);W.lfo.start();
     const b=C.createBuffer(1,C.sampleRate*2,C.sampleRate),d=b.getChannelData(0);let y=0;for(let i=0;i<d.length;i++){y+=((Math.random()*2-1)-y)*.5;d[i]=y;}const n=C.createBufferSource();n.buffer=b;n.loop=true;W.nf=C.createBiquadFilter();W.nf.type='bandpass';W.nf.Q.value=.6;W.ng=C.createGain();W.ng.gain.value=0;n.connect(W.nf);W.nf.connect(W.ng);W.ng.connect(C.destination);n.start();}
@@ -4846,15 +4847,15 @@ window.TRK=TRK;
   if(!SEC.on||!SEC.pos)return;
   const at=c=>[(c[0]+.5)*S,(c[1]+.5)*S],B=at(SEC.pos);
   const obj=(p,parts)=>{const g=new THREE.Group();for(const[geo,col,y]of parts){const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:col,emissive:col,emissiveIntensity:.25}));m.position.y=y;g.add(m);}g.position.set(p[0],0,p[1]);scene.add(g);return g;};
-  const btn=obj(B,[[new THREE.CylinderGeometry(.24,.28,.9,12),0x5b6168,.45],[new THREE.CylinderGeometry(.17,.17,.12,16),0xff2a2a,.95]]);btn.scale.setScalar(1/3);
+  const btn=obj(B,[[new THREE.CylinderGeometry(.24,.28,.9,12),0x5b6168,.45],[new THREE.CylinderGeometry(.17,.17,.12,16),0xff2a2a,.95]]);btn.scale.setScalar(1/5);btn.children.forEach(m=>{m.material.emissiveIntensity=0;});btn.children[1].material.color.setHex(0x6e2a2a);
   const css='position:fixed;left:50%;transform:translateX(-50%);z-index:30;display:none;border:2px solid #ffd23a;border-radius:14px;background:rgba(40,30,4,.95);color:#fff;font:800 16px system-ui,sans-serif;touch-action:manipulation;';
   const pr=document.createElement('button');pr.id='secBtn';pr.style.cssText=css+'bottom:calc(120px + env(safe-area-inset-bottom,0px));padding:12px 20px';document.body.appendChild(pr);
   function press(){if(near!=='btn'||got)return;got=true;try{localStorage.setItem('kabadm2','1');}catch(e){}scene.remove(btn);pr.style.display='none';near='';addBtn();tgToast('🔓 АДМІН-дрон «Баба Яга» розблоковано!');}
   pr.onclick=press;
   addEventListener('keydown',e=>{if(e.code==='Enter'&&near){press();e.preventDefault();}},true);
   btn.visible=false;   // з’являється лише після відкриття СС-18
-  setInterval(()=>{const open=destroyed>=SAT_NEED;if(open!==btn.visible){btn.visible=open;if(open&&!got)tgToast('🕵 Десь у цілях з’явилася секретна кнопка');}
-    const n=!got&&open&&mode==='idle'&&!flying&&!(window.TRK&&TRK.on)&&Math.hypot(pl.x-B[0],pl.z-B[1])<2.6?'btn':'';if(n===near)return;near=n;
+  setInterval(()=>{const open=destroyed>=SAT_NEED;if(open!==btn.visible){btn.visible=open;if(open&&!got)tgToast('🕵 Десь з’явилася секретна кнопка');}
+    const n=!got&&open&&mode==='idle'&&!flying&&!(window.TRK&&TRK.on)&&Math.hypot(pl.x-B[0],pl.z-B[1])<1.3?'btn':'';if(n===near)return;near=n;
     pr.style.display=n?'block':'none';pr.textContent='🔘 Натиснути кнопку';},120);
 })();
 return{upd,boom,render:akRender};})();
@@ -5301,7 +5302,7 @@ function loop(now){requestAnimationFrame(loop);if(mode==='menu'&&now-_mr<45)retu
        if(!MPM&&sc>=.5&&hard>40)aftershock(at,R);}}
    return r;};
 
- function birdsong(dt){if(!ac||!SND||LITE)return;if(ALR.on)quiet=Math.max(quiet,12);
+ function birdsong(dt){if(!ac||!SND||LITE)return;if(typeof ALR!=='undefined'&&ALR.on)quiet=Math.max(quiet,12);
    if(quiet>0){quiet-=dt;return;}chirpT-=dt;if(chirpT>0)return;chirpT=.8+Math.random()*3.5;
    if(mode==='menu'||mode==='jet'||ENV.n>.4||ENV.rain>.2||ENV.storm>.2||ENV.snow>.2||camera.position.y>45)return;
    const t=ac.currentTime,f=2600+Math.random()*2200,v=.012+Math.random()*.018,k=2+(Math.random()*4|0),gap=.09+Math.random()*.08;
