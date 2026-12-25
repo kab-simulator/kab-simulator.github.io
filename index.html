@@ -191,7 +191,7 @@ body.dr #mv{display:flex}body.fpv #mv{bottom:calc(52px + env(safe-area-inset-bot
 <div class="gfx"><div class="gl">Режим гри</div><div class="seg" id="segM"><button data-m="0">Одиночна</button><button data-m="1">Мультиплеєр</button><button data-m="2">Дуель</button><button data-m="3">Дуель з ШІ</button></div>
 <input id="nick" maxlength="14" placeholder="Ваш нікнейм" autocomplete="off" spellcheck="false">
 <div class="skinrow"><span id="skSw"></span><button id="skinBtn">Змінити скін</button></div>
-<div id="mpBox" style="display:none"><p class="hint" id="mpSt">Підключення…</p><p class="hint" id="duelInfo" style="display:none">⚔ Дуель: у кімнаті випадково обирається 1 атакувальник — дрони лише безкоштовні, мета — знищити 65% містечка. Решта — захисники в місті з пікапом, АК-47 та перехоплювачем P1-SUN. Швидкість дронів не обмежена. Потрібно щонайменше 2 гравці.</p><div id="aiBox" style="display:none"><div class="gl">Ваша роль</div><div class="seg" id="segR"><button data-r="rnd">Випадково</button><button data-r="att">Атакую</button><button data-r="def">Захищаю</button></div><div class="gl">Складність ШІ</div><div class="seg" id="segL"><button data-l="1">Легко</button><button data-l="2">Звичайно</button><button data-l="3">Складно</button></div><p class="hint" id="aiScore"></p></div><button id="voteBtn" disabled>Почати голосування за очищення</button><p class="hint">Карта очиститься, якщо «за» проголосує щонайменше половина гравців.</p></div></div>
+<div id="mpBox" style="display:none"><p class="hint" id="mpSt">Підключення…</p><p class="hint" id="duelInfo" style="display:none">⚔ Дуель: у кімнаті випадково обирається 1 атакувальник — дрони лише безкоштовні, мета — знищити 50% містечка. Решта — захисники в місті з пікапом, АК-47 та перехоплювачем P1-SUN. Швидкість дронів не обмежена. Потрібно щонайменше 2 гравці.</p><div id="aiBox" style="display:none"><div class="gl">Ваша роль</div><div class="seg" id="segR"><button data-r="rnd">Випадково</button><button data-r="att">Атакую</button><button data-r="def">Захищаю</button></div><div class="gl">Складність ШІ</div><div class="seg" id="segL"><button data-l="1">Легко</button><button data-l="2">Звичайно</button><button data-l="3">Складно</button></div><p class="hint" id="aiScore"></p></div><button id="voteBtn" disabled>Почати голосування за очищення</button><p class="hint">Карта очиститься, якщо «за» проголосує щонайменше половина гравців.</p></div></div>
 <div class="gfx"><div class="gl">Графіка</div><div class="seg" id="seg"><button data-q="lite">Легка</button><button data-q="potato">Бараболя</button><button data-q="low">Низька</button><button data-q="medium">Середня</button><button data-q="high">Висока</button><button data-q="ultra">Ультра</button></div><p class="hint" id="gh"></p></div>
 <div class="gfx"><div class="gl">Час доби</div><div class="seg" id="segT"><button data-t="auto">Авто</button><button data-t="day">День</button><button data-t="eve">Вечір</button><button data-t="night">Ніч</button></div></div>
 <div class="gfx"><div class="gl">Погода й вітер</div><div class="seg" id="segW"><button data-w="clear">Ясно</button><button data-w="rain">Дощ</button><button data-w="snow">Сніг</button><button data-w="fog">Туман</button><button data-w="storm">Гроза</button></div></div>
@@ -209,9 +209,9 @@ body.dr #mv{display:flex}body.fpv #mv{bottom:calc(52px + env(safe-area-inset-bot
  const want=(roleP==='att'||roleP==='def')?roleP:(Math.random()<.5?'att':'def');
  const ME='zz-ви',now=()=>performance.now()/1000,rnd=(a,b)=>a+Math.random()*(b-a),r1=v=>Math.round(v*10)/10;
  // параметри складності: hp — базова точність АК-бота (burst — пострілів у черзі), rng — дальність, gap — інтервал між чергами, react — затримка реакції, cd — пауза між запусками бота-атакувальника, weave — маневр
- const LV={1:{hp:.30,p1r:450,p1s:55,turn:.9,lead:.2,tv:14,leash:50,rng:280,gap:[1.6,2.6],burst:[3,5],react:1.2,cd:[12,17],weave:0,types:['shahed','fp1']},
-           2:{hp:.50,p1r:600,p1s:60,turn:.8,lead:.3,tv:22,leash:75,rng:400,gap:[.7,1.4],burst:[5,8],react:.6,cd:[8,12],weave:6,types:['shahed','lancet','molniya','fp1','geran5']},
-           3:{hp:.75,p1r:900,p1s:90,turn:1.6,lead:.9,tv:30,leash:100,rng:520,gap:[.3,.7],burst:[7,12],react:.2,cd:[5,8],weave:14,types:['shahed','lancet','molniya','fp1','geran5','bander']}}[lv];
+ const LV={1:{sm:0,hp:.30,p1r:450,p1s:55,turn:.9,lead:.2,tv:14,leash:50,rng:280,gap:[1.6,2.6],burst:[3,5],react:1.2,cd:[12,17],weave:0,types:['shahed','fp1']},
+           2:{sm:.6,hp:.56,p1r:650,p1s:64,turn:1.3,lead:.7,tv:22,leash:75,rng:400,gap:[.7,1.4],burst:[5,8],react:.45,cd:[8,12],weave:6,types:['shahed','lancet','molniya','fp1','geran5']},
+           3:{sm:1,hp:.82,p1r:900,p1s:95,turn:2.4,lead:1,tv:30,leash:100,rng:520,gap:[.3,.7],burst:[7,12],react:.12,cd:[5,8],weave:14,types:['shahed','lancet','molniya','fp1','geran5','bander']}}[lv];
  const SC={shahed:.5,lancet:.55,molniya:.5,fp1:.62,liutyi:.85,geran5:.9,bander:1.05},SPD={shahed:48,lancet:50,molniya:52,fp1:54,liutyi:46,geran5:80,bander:64};
  const solid=(x,z)=>{try{if(typeof grid==='undefined')return false;const q=typeof S==='number'?S:1;return grid.has(K(Math.floor(x/q),Math.floor(1/q),Math.floor(z/q)))||(typeof hitMisc==='function'&&!!hitMisc(x,1,z));}catch(e){return false;}};
  const clamp01=v=>Math.max(0,Math.min(1,v)),clampR=(v,c,r)=>Math.max(c-r,Math.min(c+r,v));
@@ -230,6 +230,8 @@ body.dr #mv{display:flex}body.fpv #mv{bottom:calc(52px + env(safe-area-inset-bot
  const bots=want==='att'?[mkBot('a-ші-захист','🤖 Захисник','def',SK[0])]:[mkBot('a-ші-атака','🤖 Оператор','att',SK[2])];
  const attBot=B.find(b=>b.role==='att'),HOST=B[0].id;   // по одному гравцю на роль: людина + один бот
  let started=0,round=0,endT=0,ended=0,lastRe=0,att='',def='',tPlay=0;
+ // скільки блоків біля точки: розумний бот б'є туди, де забудова щільніша
+ const dense=(x,z)=>{let n=0,top=3;try{const q=typeof S==='number'?S:1,cx=Math.floor(x/q),cz=Math.floor(z/q);for(let i=-3;i<=3;i++)for(let k=-3;k<=3;k++)for(let j=1;j<=13;j+=2)if(grid.has(K(cx+i,j,cz+k))){n++;top=Math.max(top,j*q);}}catch(e){}return{n,top};};
  const Lp=()=>(typeof L!=='undefined'?L:{x:0,z:690}),DP=()=>window.DPAD||{x:-22,z:52};
  function step(b,t,dt){
   if(b.role==='def'){const P=DP();
@@ -274,7 +276,7 @@ body.dr #mv{display:flex}body.fpv #mv{bottom:calc(52px + env(safe-area-inset-bot
     if(b.bl>0&&t>=b.sn){
      b.bl--;b.sn=t+bs;if(b.bl<=0)b.nf=t+rnd(gap[0],gap[1]);
      if(wTr){b.heat+=.028;if(b.heat>=1){b.heat=0;b.lock=t+1.8;b.bl=0;b.nf=b.lock;}}
-     const err=(1-LV.hp)*(wTr?3:5),j=()=>rnd(-err,err);
+     const err=(1-LV.hp)*(wTr?3:5)*(1-.6*LV.sm*Math.min(1,b.ac||0)),j=()=>rnd(-err,err);
      fire('akfire',{a:[r1(ox),mh,r1(oz),r1(ax+j()),r1(ay+j()),r1(az+j())]},b.id);
      const pk=LV.hp*(wTr?1.25:1)*clamp01(1-dist/(R*1.2))*(1/(1+tsp/(140+260*fast)))*(1/(1+(wTr?Math.abs(T.v):0)/40))*(.45+.55*Math.min(1,b.ac||0));
      if(Math.random()<Math.max(.01,pk)*(human?1:.8)){if(human)fire('akhit',{to:ME,by:b.n},b.id);else if(attBot){attBot.hits++;if(attBot.hits>=DUEL_AKH)attBot.down();}}
@@ -306,16 +308,24 @@ body.dr #mv{display:flex}body.fpv #mv{bottom:calc(52px + env(safe-area-inset-bot
    return;}
   const Lq=Lp();if(!b.px){b.x=Lq.x+8;b.z=Lq.z+6;b.px=1;b.yaw=0;b.next=pick();b.dv=b.next;b.cd=now()+rnd(LV.cd[0],LV.cd[1])*.7;}
   if(!started||ended){b.fl=0;return;}
-  if(b.fl){const s=b.sp*dt;b.dist+=s;const p=Math.min(1,b.dist/b.D),y0=3,yc=50;
+  if(b.fl){const s=b.sp*dt;b.dist+=s;const p=Math.min(1,b.dist/b.D),y0=3,yc=b.yc||50;
     const prof=q=>q<.2?y0+(yc-y0)*(q/.2)**.8:q<.82?yc:yc+(b.ty-yc)*((q-.82)/.18)**1.4;
-    const dxn=(b.tx2-b.sx)/b.D,dzn=(b.tz2-b.sz)/b.D,w=LV.weave*Math.sin(t*2.2+b.ph)*(1-p),px=-dzn,pz=dxn;
-    b.fx=b.sx+(b.tx2-b.sx)*p+px*w;b.fz=b.sz+(b.tz2-b.sz)*p+pz*w;b.fy=prof(p);
+    const dxn=(b.tx2-b.sx)/b.D,dzn=(b.tz2-b.sz)/b.D,px=-dzn,pz=dxn;
+    // загроза: перехоплювач поруч або захисник близько під дроном → різкі маневри
+    let near=1e9;if(myP){if(+myP.fl)near=Math.hypot(+myP.fx-b.fx,+myP.fy-b.fy,+myP.fz-b.fz);near=Math.min(near,Math.hypot(+myP.px-b.fx,+myP.pz-b.fz)*(b.hits?.5:1));}
+    b.jk+=((near<90?LV.sm:0)-b.jk)*Math.min(1,4*dt);
+    const fade=Math.min(1,(1-p)*4),jink=b.side*b.jk*9*Math.sin(t*4.3+b.ph)*fade,
+     w=LV.weave*Math.sin(t*2.2+b.ph)*(1-p)+(b.flank||0)*Math.sin(Math.PI*p)+jink;
+    b.fx=b.sx+(b.tx2-b.sx)*p+px*w;b.fz=b.sz+(b.tz2-b.sz)*p+pz*w;b.fy=Math.max(2,prof(p)+b.jk*6*Math.sin(t*3.1)*fade);const ox0=b.ox??b.sx,oz0=b.oz??b.sz;b.ox=b.fx;b.oz=b.fz;
     const p2=Math.min(1,p+.01),dy=prof(p2)-b.fy,dh=Math.hypot((b.tx2-b.sx)*.01,(b.tz2-b.sz)*.01)||1;
-    b.fw=b.yaw=Math.atan2(-(b.tx2-b.sx),-(b.tz2-b.sz));b.fp=Math.atan2(dy,dh);b.fr=Math.sin(t*3)*.05;
+    b.fw=b.yaw=Math.atan2(-(b.fx-ox0),-(b.fz-oz0));b.fp=Math.atan2(dy,dh);b.fr=Math.sin(t*3)*.05;
     if(p>=1){fire('boom',{a:[r1(b.fx),r1(b.fy),r1(b.fz),b.sc,0]},b.id);b.fl=0;b.hits=0;b.cd=t+rnd(LV.cd[0],LV.cd[1]);b.next=pick();b.dv=b.next;}}
   else if(t>b.cd){const ty=b.next;b.dv=ty;b.sc=SC[ty]||.5;b.sp=SPD[ty]||50;
     b.sx=Lq.x;b.sz=Lq.z;const xe=typeof XE!=='undefined'?XE:150,zb=typeof ZB!=='undefined'?ZB:-150,h0=typeof HZ!=='undefined'?HZ[0]:26;
-    b.tx2=rnd(-xe*.85,xe*.85);b.tz2=rnd(zb*.9,h0-6);b.ty=rnd(3,9);b.D=Math.hypot(b.tx2-b.sx,b.tz2-b.sz);b.dist=0;b.ph=rnd(0,6.3);b.fl=1;b.t0=t;b.hits=0;b.fx=b.sx;b.fy=3;b.fz=b.sz;}}
+    b.tx2=rnd(-xe*.85,xe*.85);b.tz2=rnd(zb*.9,h0-6);b.ty=rnd(3,9);
+    if(LV.sm){let best=dense(b.tx2,b.tz2);for(let k=Math.round(9*LV.sm);k>0;k--){const x=rnd(-xe*.85,xe*.85),z=rnd(zb*.9,h0-6),c=dense(x,z);if(c.n>best.n){best=c;b.tx2=x;b.tz2=z;}}b.ty=Math.max(2,Math.min(12,best.top*.5));}
+    const P=DP();b.flank=(P.x>b.tx2?1:-1)*(Math.random()<.8?1:-1)*rnd(35,80)*LV.sm;b.yc=rnd(50-14*LV.sm,50+18*LV.sm);b.jk=0;b.side=Math.random()<.5?-1:1;
+    b.D=Math.hypot(b.tx2-b.sx,b.tz2-b.sz);b.dist=0;b.ph=rnd(0,6.3);b.fl=1;b.t0=t;b.hits=0;b.ox=b.oz=null;b.fx=b.sx;b.fy=3;b.fz=b.sz;}}
  function pres(b,t){const o={n:b.n,sk:b.sk,px:r1(b.x),pz:r1(b.z),ph:0,yw:b.yaw,ay:b.yaw,dv:b.dv,fl:b.fl?1:0,ts:t};
   if(b.truck){const q=b.truck;o.tk=1;o.to=b.inT?1:0;o.tx=r1(q.x);o.ty=0;o.tz=r1(q.z);o.th=Math.round(q.h*100)/100;o.ta=b.inT?b.yaw:q.h;o.tp=b.inT?(b.pit||0):0;}
   if(b.fl){o.fx=r1(b.fx);o.fy=r1(b.fy);o.fz=r1(b.fz);o.fp=b.fp||0;o.fw=b.fw||0;o.fr=b.fr||0;}return o;}
@@ -374,8 +384,8 @@ let seed=(()=>{let h=(location.hash.match(/seed=(\d+)/)||[])[1];if(h)return +h|0
 const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 const _MRd=Math.random, SEEDFIX=/seed=\d+/.test(location.hash)||MPM||LITE; if(SEEDFIX)Math.random=rnd;   // фіксований seed: усе генерування міста детерміноване (однакове в усіх гравців)
 // ---------- ДУЕЛЬ: 1 атакує безкоштовними дронами, решта захищають містечко АК-47 і пікапом ----------
-const DUEL_FREE=['shahed','lancet','molniya','lelek','fp1','liutyi','geran5','bander','fpv'], DUEL_T=1200, DUEL_GOAL=.65, DUEL_NX=3, DUEL_NZ=3;   // DUEL_FREE — дрони атакувальника (P1-SUN — лише для оборони)
-const DUEL_VMAX=Infinity, DUEL_VP1=Infinity, DUEL_AKH=6, DUEL_AKR2=4, DUEL_P1R=12, DUEL_P1CD=12;   // км/год для цілей і для P1-SUN; радіус зіткнення P1 (було 18 м → в 1,5 раза менше); перезарядка P1, с
+const DUEL_FREE=['shahed','lancet','molniya','lelek','fp1','liutyi','geran5','bander','fpv'], DUEL_T=1200, DUEL_GOAL=.5, DUEL_NX=3, DUEL_NZ=3;   // DUEL_FREE — дрони атакувальника (P1-SUN — лише для оборони)
+const DUEL_VMAX=Infinity, DUEL_VP1=Infinity, DUEL_AKH=6, DUEL_AKR2=4, DUEL_P1R=9, DUEL_P1CD=12;   // км/год для цілей і для P1-SUN; радіус зіткнення P1 (було 18 м → в 1,5 раза менше); перезарядка P1, с
 const DS={role:null,on:0,round:0,att:'',end:0,G0:0,cur:0,placed:0,last:'',res:''};
 const Q=Object.assign({},QT[QN],MPM?(DUEL?{S:1.1,nx:DUEL_NX,nz:DUEL_NZ,np:QT.low.np,nm:QT.low.nm,npk:QT.low.npk}:{S:1.1,nx:16,nz:10}):{}), QC=(MPM||LITE)?'ultra':QN;
 if(IOS){Q.nx=Math.min(Q.nx,16);Q.nz=Math.min(Q.nz,10);Q.S=Math.max(Q.S,1.1);Q.pcap=Math.min(Q.pcap,300);Q.dcap=Math.min(Q.dcap,150);Q.sm=Math.min(Q.sm,1024);Q.aa=0;}   // iOS: менше міста й ефектів, щоб вкладку не вбивало через пам'ять
@@ -4675,7 +4685,9 @@ function akUpd(dt){const now=performance.now()/1000,fly=flying&&bomb;
     if(AKS.held&&AKS.cd<=0&&AKS.rl<=0){AKS.ammo--;AKS.cd=.1;akShoot();if(AKS.ammo<=0){AKS.rl=1.8;}akLbl();}
     akG.userData.fl.visible=now<AKS.fl;{const x=$('akx'),want=now<AKS.fl?11:0,cur=x.sp||0;x.sp=want>cur?want:cur*.86;x.style.setProperty('--s',x.sp.toFixed(1)+'px');}{const k=Math.max(0,AKS.fl-now)/.05;akG.position.set(.16+(Math.random()-.5)*k*.006,-.17+Math.sin(now*1.6)*.002-k*.006,-.38+k*.06);akG.rotation.x=k*.07;akG.rotation.z=(Math.random()-.5)*k*.03;}
     {const r=AKS.rl>0?clamp((1.8-AKS.rl)/1.8,0,1):0,mg=akG.userData.mag;let y=0,vis=true;if(r>0){if(r<.25)y=-.2*(r/.25);else if(r<.55)vis=false;else if(r<.8)y=-.2*(1-(r-.55)/.25);}mg.position.y=y;mg.visible=vis;akG.rotation.z=r>0?-.14*Math.sin(Math.PI*r):0;}}
-  if(fly&&room&&now-AKS.t0>=(DUEL?0:4)){for(const[id,r]of R){if(!(r.dr&&r.fl&&r.bd.length))continue;if(r.dr.position.distanceTo(B.pos)<(vt==='p1'||r.dt==='p1'?(DUEL?DUEL_P1R:18):3.5)){const k={to:id};room.emit('dcol',k).catch(()=>{});setTimeout(()=>{room.emit('dcol',k).catch(()=>{});},120);r.kd=1;r.dr.visible=false;tgToast('Зіткнення дронів у повітрі');impact();break;}}}
+  if(fly&&room&&now-AKS.t0>=(DUEL?0:4)){for(const[id,r]of R){if(!(r.dr&&r.fl&&r.bd.length))continue;{const q=r.dr.position;if(!r.sp||now-r.sp.t>1)r.sp={x:q.x,y:q.y,z:q.z,t:now,v:0};else if(now-r.sp.t>=.2)r.sp={x:q.x,y:q.y,z:q.z,t:now,v:Math.hypot(q.x-r.sp.x,q.y-r.sp.y,q.z-r.sp.z)/(now-r.sp.t)};}
+    const fast=r.sp.v*3.6>150;   // швидка ціль (понад 150 км/год) — зона влучання більша
+    if(r.dr.position.distanceTo(B.pos)<(vt==='p1'||r.dt==='p1'?(DUEL?DUEL_P1R+(fast?5:0):(fast?20:14)):(fast?5:3.5))){const k={to:id};room.emit('dcol',k).catch(()=>{});setTimeout(()=>{room.emit('dcol',k).catch(()=>{});},120);r.kd=1;r.dr.visible=false;tgToast('Зіткнення дронів у повітрі');impact();break;}}}
   for(const t of akT)if(t.l>0){t.l-=dt;if(t.l<=0)t.m.visible=false;}
   for(const r of R.values()){if(r.dr&&r.fl){if(!r.t0)r.t0=now;const sh=now-r.t0<AKI;if(sh&&!r.sh){r.sh=new THREE.Mesh(SG,SM);scene.add(r.sh);}if(r.sh){r.sh.visible=sh;if(sh)r.sh.position.copy(r.dr.position);}}else{r.t0=0;r.kh=0;r.kd=0;if(r.dr)r.dr.visible=true;if(r.sh)r.sh.visible=false;}}}
 function akNet(){
