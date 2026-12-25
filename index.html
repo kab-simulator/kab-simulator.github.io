@@ -361,10 +361,14 @@ const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='Mac
 let QN=IOS?'low':'high'; try{QN=((location.hash.match(/q=(\w+)/)||[])[1])||localStorage.getItem('kabq')||(IOS?'low':'high');}catch(e){}
 if(!QT[QN])QN='high'; let MPM=false,DUEL=false,AIDUEL=false; try{const km=localStorage.getItem('kabmp');MPM=km==='1'||km==='2'||km==='3';DUEL=km==='2'||km==='3';AIDUEL=km==='3';}catch(e){} if(/[#&]mp=0/.test(location.hash)){MPM=false;DUEL=false;AIDUEL=false;try{localStorage.setItem('kabmp','0');}catch(e){}}
 // iOS: захист від циклу падінь і вимкнений мультиплеєр (місто «Ультра» не вміщується в пам'ять iPhone)
-if(IOS){let cr=false;try{cr=localStorage.getItem('kabboot')==='1';localStorage.setItem('kabboot','1');}catch(e){}
- if(cr&&!/[#&]q=\w+/.test(location.hash)){QN='potato';try{localStorage.setItem('kabq','potato');}catch(e){}}
- if(cr){MPM=false;DUEL=false;AIDUEL=false;try{localStorage.setItem('kabmp','0');}catch(e){}}   // після падіння — вихід з мультиплеєра
- const clr=()=>{try{localStorage.removeItem('kabboot');}catch(e){}};addEventListener('load',()=>setTimeout(clr,1500));addEventListener('pagehide',clr);}
+const ANDROID=/Android/i.test(navigator.userAgent);
+if(IOS||ANDROID){let cr=false;try{cr=localStorage.getItem('kabboot')==='1';localStorage.setItem('kabboot','1');}catch(e){}
+ if(cr){if(!['potato','lite','low'].includes(QN))QN=IOS?'potato':'low';else if(QN==='low')QN='potato';
+  try{localStorage.setItem('kabq',QN);localStorage.setItem('kabmp','0');history.replaceState(null,'',location.pathname+location.search+location.hash.replace(/q=\w+/,'q='+QN));}catch(e){}
+  MPM=false;DUEL=false;AIDUEL=false;}
+ const clr=()=>{try{localStorage.removeItem('kabboot');}catch(e){}};
+ addEventListener('load',()=>setTimeout(clr,15000));addEventListener('pagehide',clr);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clr();});}
 const LITE=QN==='lite';   // «Легка»: місто як у мультиплеєрі (той самий розмір і сид кімнати lobby), мінімум ефектів
 let seed=(()=>{let h=(location.hash.match(/seed=(\d+)/)||[])[1];if(h)return +h|0;if(MPM||LITE){const r=(location.hash.match(/room=([\w\-]+)/)||[])[1]||'lobby';let x=2166136261;for(const c of r){x^=c.charCodeAt(0);x=Math.imul(x,16777619);}return x|0;}return (Math.random()*4294967296)|0;})();
 const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
@@ -3134,7 +3138,7 @@ function bbUpd(dt){
 // ---------- стан ----------
 const eScore=$('score'),eRet=$('ret'),eSp=$('spawn'),eSp2=$('spawn2'),eL=$('launch'),eSt=$('status'),eVig=$('vig'),eBtns=$('btns'),eFly=$('fly'),eFSp=$('fSp'),eFAl=$('fAl'),eFAn=$('fAn'),eFWd=$('fWd');
 let _fw,_bd,_ld,_sb,_fl,_vo,_fa,_fh,_fn,_fhd,_fds,_ftm,_ft=0,trT=0, shT=1; const shLook=new THREE.Vector3(1e9,0,0);
-const SAT_NEED=5000000, MOAB_NEED=20000000, FAB_NEED=1000000, JET_NEED=500000, BABA_NEED=0, GER_NEED=0, KAB_NEED=0, RZ_NEED=250000; let vt='kab', _ds=-1,_st='', mode='menu', sf=0, bomb=null, flying=false, destroyed=SV.b||0, afterT=0, shake=0, menuA=0;
+const SAT_NEED=5000000, MOAB_NEED=30000000, FAB_NEED=1000000, JET_NEED=500000, BABA_NEED=0, GER_NEED=0, KAB_NEED=0, RZ_NEED=250000; let vt='kab', _ds=-1,_st='', mode='menu', sf=0, bomb=null, flying=false, destroyed=SV.b||0, afterT=0, shake=0, menuA=0;
 const B={yaw:0,pitch:.35,speed:0,pos:new THREE.Vector3()}, fwd=new THREE.Vector3(0,0,-1), afterPos=new THREE.Vector3();
 const parts=[], fx=[], decals=[];
 const FXP=new Map();
@@ -3500,6 +3504,7 @@ function duelTown(){let n=0;const x0=-XE/S,x1=XE/S,z0=ZB/S,z1=HZ[0]/S;for(const 
 const duelPct=()=>DS.G0?Math.max(0,Math.min(1,1-DS.cur/DS.G0)):0;
 const DRN={fp7:{v0:150,c:200,mn:120,mx:280,yaw:.25,dg:45},x101:{v0:110,c:150,mn:90,mx:190,yaw:.3,dg:35},shahed:{v0:48,c:51,mn:40,mx:72,yaw:.45,dg:14},fp1:{v0:38,c:41,mn:30,mx:56,yaw:.6,dg:12},liutyi:{v0:32,c:35,mn:25,mx:48,yaw:.42,dg:9},lancet:{v0:31,c:33,mn:24,mx:80,yaw:.8,dg:30},molniya:{v0:28,c:30,mn:21,mx:42,yaw:1,dg:14},lelek:{v0:20,c:22,mn:16,mx:32,yaw:.55,dg:8},bander:{v0:85,c:100,mn:62,mx:125,yaw:.55,dg:25},geran5:{v0:100,c:125,mn:88,mx:150,yaw:.4,dg:30},kalibr:{v0:90,c:110,mn:75,mx:150,yaw:.55,dg:25,low:24,cl:.55,pr:2},palan:{v0:80,c:105,mn:65,mx:140,yaw:.6,dg:25}};   // м/с: старт, крейсерська, мін., макс. (у пікуванні), поворот, набір швидкості в пікуванні
 function spawn(t='kab',adm){
+  if(MPM&&(t==='satan'||t==='moab')){tgToast('🔒 СС-18 і MOAB недоступні в мультиплеєрі');return;}
   if(DUEL&&duelBlock(t))return;
   if(bomb||flying||salvo)return;
   if(t==='kab'&&destroyed<KAB_NEED){tgToast('🔒 КАБ відкриється після '+KAB_NEED.toLocaleString('uk-UA')+' знищених блоків (зараз: '+destroyed.toLocaleString('uk-UA')+')');return;}
@@ -3829,8 +3834,8 @@ const BT=[
  {x:896,y:84,w:102,h:100,t:'БАБА ЯГА',fs:22,s:()=>destroyed>=BABA_NEED?'важкий':'🔒 '+Math.floor(destroyed/BABA_NEED*100)+'%',c:'#9be37a',d:'#1f3a14',act:()=>spawn('baba'),en:()=>idleOK()&&destroyed>=BABA_NEED,sel:()=>vt==='baba'&&!ADM&&!!bomb},
  {x:678,y:84,w:102,h:100,t:'РСЗВ',s:()=>destroyed>=RZ_NEED?'залп':'🔒 '+Math.floor(destroyed/RZ_NEED*100)+'%',c:'#ff9a3c',d:'#4a2a0c',act:()=>spawn('rzso'),en:()=>idleOK()&&destroyed>=RZ_NEED,sel:()=>vt==='rzso'&&!!bomb},
  {x:787,y:84,w:102,h:100,t:'ФАБ-3000',fs:22,s:()=>destroyed>=FAB_NEED?'фугас':'🔒 '+Math.floor(destroyed/FAB_NEED*100)+'%',c:'#e0e6ea',d:'#2b3238',act:()=>spawn('fab'),en:()=>idleOK()&&destroyed>=FAB_NEED,sel:()=>vt==='fab'&&!!bomb},
- {x:0,y:84,w:102,h:100,t:'СС-18',fs:26,s:()=>destroyed>=SAT_NEED?'руйнівник':'🔒 '+Math.floor(destroyed/SAT_NEED*100)+'%',c:'#ff3b3b',d:'#3d0c0c',act:()=>spawn('satan'),en:()=>idleOK()&&destroyed>=SAT_NEED,sel:()=>vt==='satan'&&!!bomb},
- {x:0,y:84,w:102,h:100,t:'MOAB',fs:24,s:()=>destroyed>=MOAB_NEED?'фінал':'🔒 '+Math.floor(destroyed/MOAB_NEED*100)+'%',c:'#ffe08a',d:'#3d300c',act:()=>spawn('moab'),en:()=>idleOK()&&destroyed>=MOAB_NEED,sel:()=>vt==='moab'&&!!bomb},
+ {x:0,y:84,w:102,h:100,t:'СС-18',fs:26,s:()=>MPM?'🔒 соло':destroyed>=SAT_NEED?'руйнівник':'🔒 '+Math.floor(destroyed/SAT_NEED*100)+'%',c:'#ff3b3b',d:'#3d0c0c',act:()=>spawn('satan'),en:()=>!MPM&&idleOK()&&destroyed>=SAT_NEED,sel:()=>vt==='satan'&&!!bomb},
+ {x:0,y:84,w:102,h:100,t:'MOAB',fs:24,s:()=>MPM?'🔒 соло':destroyed>=MOAB_NEED?'фінал':'🔒 '+Math.floor(destroyed/MOAB_NEED*100)+'%',c:'#ffe08a',d:'#3d300c',act:()=>spawn('moab'),en:()=>!MPM&&idleOK()&&destroyed>=MOAB_NEED,sel:()=>vt==='moab'&&!!bomb},
  {x:884,y:14,w:116,h:40,t:'ПРИБРАТИ',fs:20,c:'#9aa7b0',d:'#1c2730',act:()=>clearAsset(),en:()=>!!bomb&&!flying&&!salvo},
  {x:24,y:496,w:150,h:120,t:'◄',fs:64,c:'#38d4ff',d:'#0e3144',hold:true,act:on=>{hYaw=on?-1:0;},en:aimOK},
  {x:186,y:496,w:150,h:120,t:'►',fs:64,c:'#38d4ff',d:'#0e3144',hold:true,act:on=>{hYaw=on?1:0;},en:aimOK},
@@ -3839,6 +3844,8 @@ const BT=[
  {x:680,y:496,w:320,h:120,t:'ЗАПУСК',fs:54,c:'#ff4b3e',d:'#4a1410',act:()=>launch(),en:launchOK}];
 const W_ORD=['lelek','fpv','lancet','molniya','shahed','geran5','fp1','liutyi','bander','kab','baba','rzso','fab','satan','moab','p1'];
 BT.forEach(b=>{const a=String(b.act),m=/spawn\('(\w+)'\)/.exec(a);b.k=m?m[1]:/spawn\(\)/.test(a)?'kab':null;if('◄►▼▲'.indexOf(b.t)>=0&&b.t.length===1)b.nav=b.t;});
+if(MPM){for(let i=BT.length-1;i>=0;i--)if(BT[i].k==='satan'||BT[i].k==='moab')BT.splice(i,1);   // у мультиплеєрі їх немає на пульті
+  for(const id of ['spawn5','spawn6']){const el=$(id);if(el)el.style.display='none';}}
 function layoutW(list){const q=list.slice().sort((a,b)=>W_ORD.indexOf(a.k)-W_ORD.indexOf(b.k)),n=q.length;if(!n)return;const rows=n>7?2:1,per=Math.ceil(n/rows),gp=8,h=rows===1?108:72,y0=rows===1?80:72;
   q.forEach((b,i)=>{const r=(i/per)|0,c=i%per,cnt=Math.min(per,n-r*per),w=Math.floor((974-gp*(cnt-1))/cnt);b.x=24+c*(w+gp);b.y=y0+r*(h+gp);b.w=w;b.h=h;});}
 W_ORD.push('coords');BT.push({x:0,y:84,w:102,h:100,t:'КООРДИНАТИ',fs:15,s:()=>CS.set?Math.round(CS.x)+' / '+Math.round(CS.z)+(CS.n>1?' ×'+CS.n:''):'не задано',c:'#ff7a59',d:'#4a1c10',k:'coords',act:()=>csOpen(),en:()=>!flying&&!salvo,sel:()=>CS.set});
