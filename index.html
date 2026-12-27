@@ -502,7 +502,9 @@ function skinify(e){
     sl.forEach((mx,i)=>SI.setMatrixAt(i,mx));sc.forEach((c,i)=>SI.setColorAt(i,c));SI.castShadow=true;SI.receiveShadow=true;SI.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(SI);for(const r of skr)r.sI=SI;}else for(const r of skr)r.sk=false;
 }
 function finalize(){
-  for(const [k,e] of pend){ if(e.t==='box')skinify(e); const m=e.m,l=e.l.concat(e.hl),rc=e.r.concat(e.hr),cc=e.cl.concat(e.hcl); rc.forEach((r,i)=>{r.i=i;});
+  for(const [k,e] of pend){
+    {const l=[],r=[],c=[];e.r.forEach((b,i)=>{if(b.cov){b.hid=true;e.hl.push(e.l[i]);e.hr.push(b);e.hcl.push(e.cl[i]);}else{l.push(e.l[i]);r.push(b);c.push(e.cl[i]);}});e.l=l;e.r=r;e.cl=c;}
+    if(e.t==='box')skinify(e); const m=e.m,l=e.l.concat(e.hl),rc=e.r.concat(e.hr),cc=e.cl.concat(e.hcl); rc.forEach((r,i)=>{r.i=i;});
     const I=new THREE.InstancedMesh(tightGeo(GEO[e.t==='box'?'sbox':e.t],e,rc),m,l.length); I.position.copy(e.o); I.updateMatrix(); I.matrixAutoUpdate=false;
     l.forEach((mx,i)=>I.setMatrixAt(i,mx)); cc.forEach((c,i)=>I.setColorAt(i,c));
     I.castShadow=true; I.receiveShadow=true; I.instanceMatrix.setUsage(THREE.DynamicDrawUsage); I.instanceColor.setUsage(THREE.DynamicDrawUsage);
@@ -1974,7 +1976,7 @@ for(let wi=0;wi<2;wi++){const W=ways[wi],col=W.rail?'#776b60':'#53575f',st=[sty(
       const dx=(ix+.5)*S-q.x,dz=(iz+.5)*S-q.z,lat=-dx*q.uz+dz*q.ux-W.c;if(Math.abs(lat)>W.w/2)continue;
       const sc=clamp(s+dx*q.ux+dz*q.uz,0,LEN),h=hAt(sc),iy=Math.max(0,Math.round(h/S-1)),k=K(ix,iy,iz);if(grid.has(k))continue;
       const dy=h-(iy+1)*S;addBlock(ix,iy,iz,st[((ix*7+iz*13)%3+3)%3],0,'box',0,[S,S,S],[0,dy,0]);
-      const r=grid.get(k),b=Math.floor(sc/BIN);r.br={w:wi,t:0,bin:b,s:sc};W.cols.set(ck,k);bin(b).n++;bin(b).list.push(r);}}
+      const r=grid.get(k),b=Math.floor(sc/BIN);r.br={w:wi,t:0,bin:b,s:sc,lat};W.cols.set(ck,k);bin(b).n++;bin(b).list.push(r);}}
   W.under=(s,lat)=>{const q=at(s),x=q.x-q.uz*(W.c+lat),z=q.z+q.ux*(W.c+lat),v=W.cols.get(Math.floor(x/S)+','+Math.floor(z/S));return v===undefined?null:v;};
 }
 
@@ -2008,17 +2010,24 @@ for(let wi=0;wi<2;wi++){const W=ways[wi],rail=W.rail;
 }
 
 /* ---------- балка, огородження, розмітка, рейки, освітлення ---------- */
+// клітинки полотна під кожною плиткою покриття
+const slabCells=new Map();
+for(let wi=0;wi<2;wi++)for(const bn of ways[wi].bins)if(bn)for(const r of bn.list){const k=wi+'_'+Math.floor(r.br.s/3)+'_'+(ways[wi].rail?0:r.br.lat<0?-1:1);let l=slabCells.get(k);if(!l)slabCells.set(k,l=[]);l.push(r);}
 for(let wi=0;wi<2;wi++){const W=ways[wi],rail=W.rail,hw=W.w/2,u=(s,lat)=>W.under(s,lat);
   for(let s=1.5;s<LEN;s+=3){const h=hAt(s),ks=[];for(const a of[-.8,.8])for(const l of[-hw*.6,0,hw*.6])ks.push(u(s+a,l));
     const gh=Math.min(1.9,h-S*.5);
     if(gh>.3){along(wi,s,0,h-S*.55-gh/2,W.w-1.6,gh,3.08,'#7d8890',ks,2);
       if(h>3.4&&!LOW){along(wi,s,0,h-S*.55-gh-.06,W.w-1.2,.16,3.08,'#4f5861',ks,2);for(const e of[-1,1])along(wi,s,e*(hw-.72),h-S*.55-gh/2,.14,gh,.22,'#59636c',ks,2);}}
+    // суцільне покриття вздовж нахилу; зникає, щойно під плиткою вибито хоч один блок
+    for(const e of rail?[0]:[-1,1]){const cells=slabCells.get(wi+'_'+Math.floor(s/3)+'_'+e);if(!cells)continue;
+      const th=S*.6+.045,d=along(wi,s,e*W.w/4,h+.045-th/2,rail?W.w:W.w/2+.02,th,3.12,rail?'#776b60':'#53575f',cells.map(r=>K(r.ix,r.iy,r.iz)));
+      d.cells=cells;for(const r of cells)r.cov=true;}
     for(const e of[-1,1]){const k=[u(s,e*(hw-.45))];
       if(!rail){along(wi,s,e*(hw-.22),h+.45,.36,.9,3.02,'#dfe2e4',k);along(wi,s,e*(hw+.1),h-.48,.75,.86,3.1,'#b6bcc1',k);}
       else{along(wi,s,e*(hw-.12),h+1.05,.09,.09,3.02,'#c3c9ce',k);along(wi,s,e*(hw-.12),h+.55,.07,.07,3.02,'#c3c9ce',k);along(wi,s,e*(hw-.12),h+.52,.11,1.05,.11,'#9aa2a9',k);along(wi,s,e*(hw+.1),h-.48,.75,.86,3.1,'#8f979e',k);}}
     if(!rail){along(wi,s,0,h+.42,.5,.84,3.02,'#c6c9cb',[u(s,0)]);
-      for(const e of[-1,1]){const k=[u(s,e*(hw-1.1))];along(wi,s,e*(hw-.85),h+.015,.16,.06,3.02,'#eceee9',k);along(wi,s,e*.6,h+.015,.14,.06,3.02,'#e2b93b',[u(s,e*.6)]);
-        if(!LOW&&(s/3|0)%2===0)along(wi,s,e*(hw/2),h+.015,.16,.06,3,'#eceee9',[u(s,e*hw/2)]);}}
+      for(const e of[-1,1]){const k=[u(s,e*(hw-1.1))];along(wi,s,e*(hw-.85),h+.03,.16,.06,3.02,'#eceee9',k);along(wi,s,e*.6,h+.03,.14,.06,3.02,'#e2b93b',[u(s,e*.6)]);
+        if(!LOW&&(s/3|0)%2===0)along(wi,s,e*(hw/2),h+.03,.16,.06,3,'#eceee9',[u(s,e*hw/2)]);}}
     else for(const t of[-1.65,1.65]){for(const g of[-.76,.76])along(wi,s,t+g,h+.2,.12,.2,3.04,'#8b8f94',[u(s,t+g)]);
       if(!LOW)for(const a of[-.75,.75])along(wi,s+a,t,h+.05,2.6,.12,.32,'#4a3a2e',[u(s+a,t)]);}
   }
@@ -2063,15 +2072,19 @@ const bmat=new THREE.MeshLambertMaterial({color:0xffffff}), _col=new THREE.Color
 const fineM=['#53575f','#776b60'].map(base=>{const m=new THREE.MeshLambertMaterial({color:0xffffff,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4});
   m.onBeforeCompile=sh=>{sh.uniforms.uBase={value:new THREE.Color(base)};sh.fragmentShader='uniform vec3 uBase;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,uBase,0.85*smoothstep(50.0,240.0,1.0/gl_FragCoord.w));');};
   m.customProgramCacheKey=()=>'bfine';return m;});
-{const tiles=new Map();for(const d of items){const e=d.m.elements,fine=!d.cyl&&!d.pier&&Math.min(Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10]))<.25,T=256,
-    k=(d.cyl?'c':'b')+(fine?'f'+d.w:'')+Math.floor(d.p.x/T)+'_'+Math.floor(d.p.z/T);let t=tiles.get(k);if(!t){tiles.set(k,t=[]);t.fine=fine;t.w=d.w;}t.push(d);}
+{const tiles=new Map();for(const d of items){const e=d.m.elements,fine=!d.cyl&&!d.pier&&Math.min(Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10]))<.25,
+    small=!d.pier&&(fine||d.cyl&&Math.min(Math.hypot(e[0],e[1],e[2]),Math.hypot(e[8],e[9],e[10]))<.25),
+    near=fine&&Math.max(Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10]))<3.6,T=near?128:256,   // near — розмітка, шпали, рейки, стійки огорож
+    k=(d.cyl?'c':'b')+(fine?'f'+d.w:'')+(near?'n':'')+(small?'s':'')+Math.floor(d.p.x/T)+'_'+Math.floor(d.p.z/T);let t=tiles.get(k);if(!t){tiles.set(k,t=[]);t.fine=fine;t.w=d.w;t.small=small;t.near=near;}t.push(d);}
   for(const list of tiles.values()){const base=list[0].cyl?cylG:boxG,g=new THREE.BufferGeometry();g.index=base.index;g.attributes=base.attributes;
     const mn=new THREE.Vector3(1e9,1e9,1e9),mx=new THREE.Vector3(-1e9,-1e9,-1e9);for(const d of list){mn.min(d.p);mx.max(d.p);}
     const c=mn.clone().add(mx).multiplyScalar(.5);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),mn.distanceTo(mx)/2+40);
     const I=new THREE.InstancedMesh(g,list.fine?fineM[list.w]:bmat,list.length);I.position.copy(c);I.updateMatrix();I.matrixAutoUpdate=false;
     list.forEach((d,i)=>{const m=d.m.clone();m.elements[12]-=c.x;m.elements[13]-=c.y;m.elements[14]-=c.z;I.setMatrixAt(i,m);I.setColorAt(i,_col.set(d.col));d.I=I;d.i=i;});
-    I.castShadow=I.receiveShadow=true;scene.add(I);}}
-function kill(d){if(d.dead)return;d.dead=true;d.I.setMatrixAt(d.i,ZERO);d.I.instanceMatrix.needsUpdate=true;}
+    I.receiveShadow=true;I.castShadow=!list.small;scene.add(I);
+    if(list.near)TAM_CH.push({o:I,x:c.x,z:c.z,r:mn.distanceTo(mx)/2+4,far:280});}}
+function kill(d){if(d.dead)return;d.dead=true;d.I.setMatrixAt(d.i,ZERO);d.I.instanceMatrix.needsUpdate=true;
+  if(d.cells)for(const r of d.cells)if(r.hid&&grid.get(K(r.ix,r.iy,r.iz))===r)reveal(r);}
 
 /* ---------- транспорт: фури й легковики на дорозі, поїзд із цистернами на залізниці ---------- */
 const veh=[];
@@ -4887,64 +4900,73 @@ function mkFp1(){   // FP-1: дельта-крило, штовхаючий гв�
   g.add(fus,cap,pitot,eo,lens,wing,blend,...elv,...le,...fins,vf,intake,gps,...rings,eng,prop,...dec); g.userData.prop=prop;
   g.children.forEach(c=>{c.castShadow=true;}); g.rotation.order='YXZ'; scene.add(g); return g;
 }
+// ---------- спільні деталі для моделей: нос дивиться в -z, верх +y ----------
+function _mdl(){const g=new THREE.Group();
+  const add=(geo,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o;};
+  const cyl=(rBack,rFront,len,m,z,y=0,x=0,n=28,open=false)=>add(new THREE.CylinderGeometry(rBack,rFront,len,n,1,open).rotateX(Math.PI/2),m,x,y,z);
+  const lathe=(pts,m,n=32)=>add(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[1],-p[0])),n).rotateX(-Math.PI/2),m);   // pts: [z,r] від хвоста до носа
+  const flat=(pts,th,m,y)=>add(_stripG(pts,th),m,0,y+th/2,0);   // крило: точки [x,z]
+  const fin=(pts,th,m,rz=0)=>{const s=new THREE.Shape();pts.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));s.closePath();   // кіль: точки [z,y], rz — нахил навколо осі корпусу
+    const o=add(new THREE.ExtrudeGeometry(s,{depth:th,bevelEnabled:false}).rotateY(-Math.PI/2).translate(th/2,0,0),m);o.rotation.z=rz;return o;};
+  return{g,add,cyl,lathe,flat,fin,done:()=>{g.rotation.order='YXZ';scene.add(g);return g;}};}
 function mkGeran5(){
-  const g=new THREE.Group(), M=c=>new THREE.MeshLambertMaterial({color:c});
-  const body=M(0x343a40), wm=M(0x40484f), dk=M(0x14171a), lt=M(0xb8bdc1), el=M(0x2a3035), red=M(0xb3261e), steel=M(0x70767b);
-  const prof=[[0,-3.45],[.08,-3.45],[.17,-3.25],[.25,-2.7],[.285,-1.9],[.3,-.8],[.3,1.2],[.28,2.3],[.24,2.95],[.18,3.35],[.1,3.6],[.04,3.7],[0,3.74]].map(a=>new THREE.Vector2(a[0],a[1]));
-  const fus=new THREE.Mesh(new THREE.LatheGeometry(prof,32).rotateX(-Math.PI/2),body);
-  const radome=new THREE.Mesh(new THREE.SphereGeometry(.1,12,8),dk); radome.position.z=-3.66; radome.scale.set(1,1,1.5);
-  const pitot=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.7,6).rotateX(Math.PI/2),steel); pitot.position.z=-4.05;
-  const ring=(z,r,l,m)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,l,24).rotateX(Math.PI/2),m); o.position.z=z; return o;};
-  const rings=[ring(-1.5,.305,.16,lt),ring(-1.78,.3,.04,red),ring(-.4,.302,.03,wm),ring(.8,.302,.03,wm),ring(1.7,.3,.03,wm)];
-  // датчик під носом
-  const chin=new THREE.Mesh(new THREE.SphereGeometry(.13,14,10),dk); chin.position.set(0,-.24,-2.5); chin.scale.set(1,.9,1.5);
-  const lens=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),new THREE.MeshBasicMaterial({color:0x6aa9d6})); lens.position.set(0,-.3,-2.78);
-  // крило: подвійна дельта з наплавом, елерони
-  const sh=new THREE.Shape(); sh.moveTo(0,-1.9); sh.lineTo(.5,-.5); sh.lineTo(2.7,2.2); sh.lineTo(2.72,2.7); sh.lineTo(-2.72,2.7); sh.lineTo(-2.7,2.2); sh.lineTo(-.5,-.5); sh.closePath();
-  const wing=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.06,bevelEnabled:true,bevelSize:.014,bevelThickness:.014,bevelSegments:1}).rotateX(Math.PI/2),wm); wing.position.y=.04;
-  const els=[1,-1].map(s=>{const m=new THREE.Mesh(_stripG([[.35*s,2.12],[2.6*s,2.12],[2.7*s,2.7],[.35*s,2.7]],.008),el); m.position.y=.068; return m;});
-  const blend=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),body); blend.scale.set(.5,.13,1.6); blend.position.set(0,.04,.7);
-  // оперення на кінцях: звужені, з нахилом назовні, плюс малий нижній кіль
-  const fins=[]; for(const s of[1,-1]){const f=new THREE.Mesh(_finG(.82,.42,.78,.3,.04),wm); f.position.set(2.66*s,.05,2.72); f.rotation.z=-.25*s;
-    const stripe=new THREE.Mesh(new THREE.BoxGeometry(.046,.1,.3),red); stripe.position.set(2.66*s+.05*s*0,.05,2.72); fins.push(f);}
-  const keel=new THREE.Mesh(_finG(.8,.4,.28,.3,.035,1),wm); keel.position.set(0,-.2,2.9);
-  // повітрозабірник: скісний обтічник зверху + пащі
-  const scoop=new THREE.Mesh(_finG(1.5,1.0,.3,.4,.36),body); scoop.position.set(0,.27,2.55);
-  const lip=new THREE.Mesh(new THREE.BoxGeometry(.34,.06,.05),lt); lip.position.set(0,.31,1.18);
-  const mouth=new THREE.Mesh(new THREE.BoxGeometry(.26,.15,.05),dk); mouth.position.set(0,.37,1.14);
-  // сопло з пелюстками
-  const noz=new THREE.Mesh(new THREE.CylinderGeometry(.21,.28,.7,18).rotateX(Math.PI/2),dk); noz.position.z=3.45;
-  const petals=[];for(let i=0;i<12;i++){const a=i/12*Math.PI*2,p=new THREE.Mesh(new THREE.BoxGeometry(.05,.015,.3),steel);p.position.set(Math.cos(a)*.25,Math.sin(a)*.25,3.9);p.rotation.z=a+Math.PI/2;p.rotation.y=0;p.rotateX(0);petals.push(p);}
-  const glow=new THREE.Mesh(new THREE.ConeGeometry(.17,.9,12).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xff8a2a,transparent:true,opacity:.85})); glow.position.z=4.3;
-  const core=new THREE.Mesh(new THREE.ConeGeometry(.09,.55,10).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffe6a0,transparent:true,opacity:.95})); core.position.z=4.05;
-  // антени й вогні
-  const ant=new THREE.Mesh(_finG(.18,.08,.2,.05,.014),dk); ant.position.set(0,.29,-.6);
-  const strobe=new THREE.Mesh(new THREE.SphereGeometry(.03,8,6),new THREE.MeshBasicMaterial({color:0xff3b2f})); strobe.position.set(0,.3,2.0);
-  const pylons=[1,-1].map(s=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.06,.12,.6),dk); p.position.set(.9*s,-.07,1.6); return p;});
-  g.add(fus,radome,pitot,...rings,chin,lens,wing,...els,blend,...fins,keel,scoop,lip,mouth,noz,...petals,glow,core,ant,strobe,...pylons);
-  g.children.forEach(c=>{c.castShadow=true;}); g.rotation.order='YXZ'; scene.add(g); return g;
+  const {g,add,cyl,lathe,flat,fin,done}=_mdl(), M=c=>new THREE.MeshLambertMaterial({color:c});
+  const body=M(0x363b41), wm=M(0x3d434a), dk=M(0x16191c), seam=M(0x262a2f), steel=M(0x8d9094), grey=M(0x6f757a);
+  // фюзеляж з округлим тупим носом
+  lathe([[3.45,0],[3.45,.24],[3.05,.31],[2.4,.38],[1.7,.41],[-2.5,.41],[-3.0,.39],[-3.35,.33],[-3.58,.23],[-3.7,.11],[-3.73,0]],body);
+  for(const z of[-2.75,-1.0,.95,2.2])cyl(.414,.414,.022,seam,z);
+  // оптична куля під носом
+  cyl(.19,.19,.14,seam,0).geometry.rotateX(Math.PI/2).translate(0,-.4,-2.45);
+  add(new THREE.SphereGeometry(.22,18,14),grey,0,-.55,-2.45);
+  add(new THREE.SphereGeometry(.09,12,10),dk,0,-.57,-2.63);
+  add(new THREE.SphereGeometry(.045,10,8),new THREE.MeshBasicMaterial({color:0x6aa9d6}),0,-.575,-2.71);
+  // середньоплан: трапецієподібне крило з невеликою стрілоподібністю
+  for(const s of[1,-1]){
+    flat([[.3*s,-.45],[3.0*s,.4],[3.0*s,.92],[.3*s,.85]],.07,wm,.12);
+    flat([[1.1*s,.66],[2.75*s,.75],[2.75*s,.9],[1.1*s,.84]],.012,seam,.162);
+    // горизонтальне оперення
+    flat([[.2*s,2.2],[1.45*s,2.98],[1.45*s,3.32],[.2*s,3.05]],.055,wm,.02);
+    add(new THREE.SphereGeometry(.035,8,6),new THREE.MeshBasicMaterial({color:s>0?0x30ff60:0xff3030}),3.0*s,.12,.65);
+  }
+  // високий стрілоподібний кіль і нижній підфюзеляжний
+  fin([[1.85,.3],[3.15,.3],[3.62,1.68],[3.05,1.68]],.07,wm);
+  fin([[1.95,-.25],[3.1,-.25],[3.35,-1.12],[2.9,-1.12]],.06,wm);
+  // реактивне сопло: металеві кільця та темне жерло
+  cyl(.25,.27,.42,steel,3.63);
+  for(const z of[3.5,3.65,3.8])add(new THREE.TorusGeometry(.265,.028,6,24),grey,0,0,z);
+  cyl(.19,.19,.02,dk,3.85);
+  const glow=new THREE.ConeGeometry(.17,.9,12).rotateX(Math.PI/2);
+  add(glow,new THREE.MeshBasicMaterial({color:0xff8a2a,transparent:true,opacity:.85}),0,0,4.3);
+  add(new THREE.ConeGeometry(.09,.55,10).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:0xffe6a0,transparent:true,opacity:.95}),0,0,4.12);
+  // дрібні антени
+  fin([[-.85,.4],[-.6,.4],[-.55,.56],[-.68,.56]],.018,dk);
+  add(new THREE.SphereGeometry(.03,8,6),new THREE.MeshBasicMaterial({color:0xff3b2f}),0,.43,1.4);
+  return done();
 }
 function mkBander(){
-  // Бандероль — малогабаритна крилата ракета-баражуючий боєприпас: тонкий фюзеляж, складні крила, турбореактивний двигун
-  const g=new THREE.Group(), M=c=>new THREE.MeshLambertMaterial({color:c});
-  const body=M(0x8f979d), wm=M(0x4d565d), dk=M(0x15181b), st=M(0xd8a62a), gl=M(0x28506e);
-  const prof=[[0,-1.75],[.07,-1.73],[.16,-1.55],[.215,-1.15],[.24,-.5],[.24,.95],[.22,1.45],[.18,1.75],[0,1.78]].map(a=>new THREE.Vector2(a[0],a[1]));
-  const fus=new THREE.Mesh(new THREE.LatheGeometry(prof,16).rotateX(-Math.PI/2),body);
-  const dome=new THREE.Mesh(new THREE.SphereGeometry(.1,10,8),gl); dome.position.z=-1.66;
-  const band=new THREE.Mesh(new THREE.CylinderGeometry(.245,.245,.12,16).rotateX(Math.PI/2),st); band.position.z=-.85;
-  const sh=new THREE.Shape(); sh.moveTo(0,-.2); sh.lineTo(1.25,.5); sh.lineTo(1.25,.82); sh.lineTo(-1.25,.82); sh.lineTo(-1.25,.5); sh.closePath();
-  const wing=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.04,bevelEnabled:false}).rotateX(Math.PI/2),wm); wing.position.set(0,.03,.15);
-  const hs=new THREE.Shape(); hs.moveTo(0,0); hs.lineTo(.62,.35); hs.lineTo(.62,.6); hs.lineTo(-.62,.6); hs.lineTo(-.62,.35); hs.closePath();
-  const tailH=new THREE.Mesh(new THREE.ExtrudeGeometry(hs,{depth:.035,bevelEnabled:false}).rotateX(Math.PI/2),wm); tailH.position.set(0,.02,1.2);
-  const fins=[1,-1].map(s=>{const f=new THREE.Mesh(new THREE.BoxGeometry(.035,.42,.5),wm); f.position.set(0,.3*s,1.48); return f;});
-  const intake=new THREE.Mesh(new THREE.BoxGeometry(.2,.14,.75),dk); intake.position.set(0,-.27,.55);
-  const noz=new THREE.Mesh(new THREE.CylinderGeometry(.14,.17,.34,12).rotateX(Math.PI/2),dk); noz.position.z=1.85;
-  const glow=new THREE.Mesh(new THREE.ConeGeometry(.11,.6,10).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xff8a2a,transparent:true,opacity:.85})); glow.position.z=2.3;
-  const tc=document.createElement('canvas'); tc.width=256; tc.height=40; {const c=tc.getContext('2d'); c.fillStyle='#1a1d20'; c.font='bold 30px Arial,sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('БАНДЕРОЛЬ',128,21);}
-  const tm=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(tc),transparent:true,depthWrite:false});
-  const dec=[1,-1].map(s=>{const d=new THREE.Mesh(new THREE.PlaneGeometry(.8,.125),tm); d.position.set(.245*s,.02,.2); d.rotation.y=s*Math.PI/2; return d;});
-  g.add(fus,dome,band,wing,tailH,...fins,intake,noz,glow,...dec);
-  g.children.forEach(c=>{c.castShadow=true;}); g.rotation.order='YXZ'; scene.add(g); return g;
+  // Бандероль — оливковий корпус, тонке верхнє крило, Х-подібне оперення, двигун у гондолі під хвостом
+  const {g,add,cyl,lathe,flat,fin,done}=_mdl(), M=c=>new THREE.MeshLambertMaterial({color:c});
+  const body=M(0x50564a), wm=M(0x596052), dk=M(0x15181a), seam=M(0x383d34), steel=M(0x8a8d86);
+  lathe([[1.8,0],[1.8,.15],[1.45,.22],[1.0,.26],[-1.5,.26],[-1.68,.24],[-1.82,.18],[-1.9,.09],[-1.93,0]],body);
+  for(const z of[-1.45,-.55,.45,1.25])cyl(.263,.263,.022,seam,z);
+  // крило зверху фюзеляжу та вузол його кріплення
+  add(new THREE.BoxGeometry(.2,.09,.62),seam,0,.27,.08);
+  for(const s of[1,-1]){
+    flat([[.04*s,-.16],[1.85*s,.2],[1.85*s,.45],[.04*s,.2]],.038,wm,.33);
+    add(new THREE.SphereGeometry(.026,8,6),new THREE.MeshBasicMaterial({color:s>0?0x30ff60:0xff3030}),1.85*s,.33,.32);
+  }
+  // хвіст «іксом»
+  for(const a of[.25,.75,1.25,1.75])fin([[1.15,.14],[1.62,.14],[2.02,.92],[1.74,.92]],.032,wm,a*Math.PI);
+  // гондола турбореактивного двигуна
+  add(new THREE.BoxGeometry(.09,.16,.62),seam,0,-.27,.88);
+  cyl(.165,.165,.85,body,.83,-.43);cyl(.115,.165,.28,seam,1.395,-.43);
+  cyl(.165,.165,.07,steel,.375,-.43);cyl(.12,.12,.012,dk,.335,-.43);
+  cyl(.095,.095,.03,dk,1.54,-.43);
+  add(new THREE.ConeGeometry(.085,.55,10).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:0xff8a2a,transparent:true,opacity:.85}),0,-.43,1.83);
+  // штуцери й антени зверху
+  for(const z of[-.42,.62])add(new THREE.BoxGeometry(.08,.05,.11),steel,0,.275,z);
+  fin([[-1.0,.25],[-.82,.25],[-.8,.36],[-.9,.36]],.016,dk);
+  return done();
 }
 function mkKalibr(){   // «Калібр»: довга крилата ракета — оживальний ніс, прямі складні крила посередині, хвостові рулі, турбіна
   const g=new THREE.Group(),M=c=>new THREE.MeshLambertMaterial({color:c}),body=M(0xb7bcc0),dk=M(0x2a2f33),wm=M(0x8d9398),red=M(0xa8231c);
@@ -5101,21 +5123,31 @@ function mkBomb(){
 }
 
 function mkFab(){
-  const g=new THREE.Group(), olive=mat('#5f664b'), dk=mat('#1f2326'), fin=mat('#3a3f31'), yl=mat('#d2b53a'), wh=mat('#d8d8cf'), rd=mat('#a8321f');
-  const prof=[[0,-2.7],[.3,-2.65],[.58,-2.4],[.8,-1.95],[.92,-1.3],[.95,-.5],[.95,1.1],[.9,1.7],[.76,2.2],[.55,2.6],[.4,2.85],[0,2.9]].map(a=>new THREE.Vector2(a[0],a[1]));
-  const body=new THREE.Mesh(new THREE.LatheGeometry(prof,26).rotateX(-Math.PI/2),olive);
-  const nose=new THREE.Mesh(new THREE.CylinderGeometry(.14,.3,.3,12).rotateX(Math.PI/2),dk); nose.position.z=-2.78;
-  const band=new THREE.Mesh(new THREE.CylinderGeometry(.955,.955,.3,24).rotateX(Math.PI/2),yl); band.position.z=-1.1;
-  const band2=new THREE.Mesh(new THREE.CylinderGeometry(.955,.955,.1,24).rotateX(Math.PI/2),wh); band2.position.z=-.65;
-  const band3=new THREE.Mesh(new THREE.CylinderGeometry(.955,.955,.1,24).rotateX(Math.PI/2),rd); band3.position.z=.9;
-  const hub=[[.42,2.45],[.5,2.7],[.62,3.0],[.66,3.25],[.6,3.5],[.44,3.66],[.22,3.73],[0,3.75]].map(a=>new THREE.Vector2(a[0],a[1]));
-  const cone=new THREE.Mesh(new THREE.LatheGeometry(hub,24).rotateX(Math.PI/2),fin);
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,.06,8,28),fin); ring.position.z=3.55;
-  const tail=[0,Math.PI/2].map(r=>{const f=new THREE.Mesh(new THREE.BoxGeometry(2.1,.06,.9),fin); f.position.z=3.3; f.rotation.z=r; return f;});
-  const lug=[-.7,.5].map(z=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.16,.18,.4),dk); l.position.set(0,.98,z); return l;});
-  g.add(body,nose,band,band2,band3,cone,ring,...tail,...lug); g.children.forEach(c=>{c.castShadow=true;}); g.rotation.order='YXZ'; scene.add(g); return g;
+  // ФАБ-3000: товстий корпус із пласким переднім дном, два вушка підвіски, хвостове оперення з двома кільцями
+  const {g,add,cyl,fin,done}=_mdl();
+  const olive=mat('#5c624b'), seam=mat('#484d3b'), fm=mat('#535943'), steel=mat('#74756a'), rust=mat('#6b553d'), dk=mat('#24271f');
+  cyl(.95,.95,3.45,olive,-.525);                     // циліндрична частина
+  cyl(.95,.74,.45,olive,-2.475);                     // скіс до переднього дна
+  cyl(.46,.95,1.5,olive,1.95);                       // хвостовий конус
+  cyl(.4,.46,.85,olive,3.12); cyl(.2,.4,.2,seam,3.64);
+  for(const z of[-2.24,-1.92,1.2])cyl(.966,.966,.07,seam,z);
+  // переднє дно: фланець, диск і підривник з болтами
+  cyl(.6,.6,.06,seam,-2.73); cyl(.46,.46,.1,olive,-2.77);
+  cyl(.24,.24,.1,steel,-2.86); cyl(.14,.14,.12,rust,-2.94,0,0,6); cyl(.06,.06,.06,dk,-3.02);
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;cyl(.028,.028,.05,rust,-2.83,Math.sin(a)*.36,Math.cos(a)*.36,8);}
+  // вушка підвіски
+  for(const z of[-1.15,.35]){
+    add(new THREE.BoxGeometry(.3,.07,.42),seam,0,.96,z);
+    add(new THREE.TorusGeometry(.15,.045,8,18,Math.PI).rotateY(Math.PI/2),steel,0,.99,z);}
+  // чотири стабілізатори та два кільця
+  for(let i=0;i<4;i++)fin([[1.75,.55],[3.72,.3],[3.72,1.22],[2.75,1.22]],.055,fm,i*Math.PI/2);
+  const band=new THREE.MeshLambertMaterial({color:'#535943',side:THREE.DoubleSide});
+  for(const z of[3.05,3.62]){
+    cyl(1.24,1.24,.14,band,z,0,0,36,true);
+    for(const d of[-.07,.07])add(new THREE.TorusGeometry(1.24,.022,6,36),seam,0,0,z+d);}
+  for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2,o=add(new THREE.BoxGeometry(.86,.045,.1),fm,Math.cos(a)*.81,Math.sin(a)*.81,3.62);o.rotation.z=a;}
+  return done();
 }
-
 function mkMoab(){
   const g=new THREE.Group(), body=mat('#7d8471'), dk=mat('#23272a'), fin=mat('#5a6052'), yl=mat('#d2b53a');
   const prof=[[0,-3.6],[.28,-3.52],[.52,-3.2],[.68,-2.6],[.72,-1.8],[.72,2.2],[.66,2.8],[.5,3.3],[.3,3.55],[0,3.6]].map(a=>new THREE.Vector2(a[0],a[1]));
@@ -5488,7 +5520,7 @@ function hit(p,R,sc,lt,wet){
   const n=wet?0:Math.round((T.sm?(Q.lp?5:9):0)*big*(lt?.4:1));
   for(let i=0;i<n;i++)puff(p.x+(Math.random()-.5)*R*.7,Math.max(p.y,1)+Math.random()*R*.4,p.z+(Math.random()-.5)*R*.7,(Math.random()-.5)*3,3+Math.random()*7*big,(Math.random()-.5)*3,R*(.35+Math.random()*.25),.09+Math.random()*.09,5+Math.random()*4);
 }
-const NOZ={kalibr:3.7,x101:3.9,fp7:3.4,palan:1.6,bander:2.1,geran5:2.3};
+const NOZ={kalibr:3.7,x101:3.9,fp7:3.4,palan:1.6,bander:1.7,geran5:2.3},NOZY={bander:-.43};
 function engine(px,py,pz,yaw,pitch,len,sz){const c=Math.cos(pitch),x=px+Math.sin(yaw)*c*len,y=py-Math.sin(pitch)*len,z=pz+Math.cos(yaw)*c*len,f=.8+Math.random()*.25;
   GLW.put(x,y,z,1,.55,.18,sz*2.6*f,.75);GLW.put(x,y,z,1,.9,.65,sz*f,1);}
 function upd(dt){
@@ -5515,8 +5547,8 @@ function upd(dt){
   const nf=Math.min(T.gl>>1,nb);if(nf){const st=nb/nf,now=performance.now()*.012;for(let i=0;i<nf;i++){const j=(i*st)|0,e=burnList[j];if((e.x-cx)**2+(e.z-cz)**2>160000)continue;
       GLW.put(e.x,e.y+1.2,e.z,1,.42,.1,e.r*2.6+2.5,(.2+.25*night)*(.8+.2*Math.sin(now+j*7)));}}
   // сопла: ракета під керуванням, залп, F-16
-  if(flying&&bomb&&NOZ[vt])engine(B.pos.x,B.pos.y,B.pos.z,B.yaw,B.pitch,NOZ[vt],.9);
-  for(const q of CS.l)if(q.m&&NOZ[q.t])engine(q.pos.x,q.pos.y,q.pos.z,q.yaw,q.pitch,NOZ[q.t],.9);
+  if(flying&&bomb&&NOZ[vt])engine(B.pos.x,B.pos.y+(NOZY[vt]||0),B.pos.z,B.yaw,B.pitch,NOZ[vt],.9);
+  for(const q of CS.l)if(q.m&&NOZ[q.t])engine(q.pos.x,q.pos.y+(NOZY[q.t]||0),q.pos.z,q.yaw,q.pitch,NOZ[q.t],.9);
   const J=JET.J;if((J.on||J.ap)&&J.thr>.05)engine(J.x,J.y,J.z,J.yaw,J.pitch,7.3,.7+J.thr*1.1);
   GLW.flush();}
 const _dbs=new THREE.Vector2();
@@ -5748,7 +5780,8 @@ const SM=[];
  for(const x of [-4.4,4.4])c(x,-5.6,.3,6.5);}
 function inSM(o,x,z){return o.r?(x-o.x)*(x-o.x)+(z-o.z)*(z-o.z)<o.r*o.r:Math.abs(x-o.x)<o.w&&Math.abs(z-o.z)<o.d;}
 function groundH(x,z,f){let g=0;const ix=Math.floor(x/S),iz=Math.floor(z/S);
-  for(let y=0;y<3;y++)if(grid.has(K(ix,y,iz))){const t=(y+1)*S;if(t<=f+.45&&t>g)g=t;}
+  for(let y=0;y<3;y++)if(grid.has(K(ix,y,iz))){const r=TM&&grid.get(K(ix,y,iz)),t=r&&r.br&&r.br.t===0?r.p.y+r.d[1]/2:(y+1)*S;if(t<=f+.45&&t>g)g=t;}
+  if(TM)for(let y=Math.max(3,Math.floor(f/S)-2),top=Math.floor((f+.45)/S)+1;y<=top;y++){const r=grid.get(K(ix,y,iz));if(r&&r.br&&r.br.t===0){const t=r.p.y+r.d[1]/2;if(t<=f+.45&&t>g)g=t;}}   // полотно мосту на будь-якій висоті
   for(const o of SM)if(o.h<=f+.45&&o.h>g&&inSM(o,x,z))g=o.h;
   const rh=rubbleH(x,z);if(rh>g&&rh<=f+.6)g=rh;
   return g;}
@@ -5799,15 +5832,28 @@ function tpUpd(dt){const t=performance.now()/1000;
   let near=false;for(let i=0;i<TPD.length;i++){const p=TPD[i],dx=pl.x-p.x,dz=pl.z-p.z,d2=dx*dx+dz*dz;if(d2<9)near=true;
     if(!tpLock&&d2<1.7*1.7&&pl.fy<.6){tpGo=TPD[p.to];tpT=.45;$('tpf').style.opacity=1;break;}}
   if(!near&&!tpGo)tpLock=false;}
+// Тамань: вода непрохідна. Над морем тримає лише поверхня під ногами (міст, причал) не нижче ніж на 1.4 м
+function seaBlk(x,z,f,pad){
+  if(!TM||!inSea(x,z,pad))return false;
+  const ix=Math.floor(x/S),iz=Math.floor(z/S);
+  for(let y=Math.max(0,Math.floor((f-1.4)/S)-1),top=Math.floor((f+.6)/S);y<=top;y++){const r=grid.get(K(ix,y,iz));if(!r)continue;const t=r.p.y+r.d[1]/2;if(t>.05&&t>=f-1.4&&t<=f+.6)return false;}
+  return true;}
+let dryP=null;
+function toShore(){   // опинилися у воді (міст зруйновано, катапультування) — повернути на останнє сухе місце
+  if(dryP&&!seaBlk(dryP.x,dryP.z,dryP.f,0)){pl.x=dryP.x;pl.z=dryP.z;pl.fy=dryP.f;pl.vy=0;return;}
+  for(let r=2;r<9000;r+=r<60?2:20)for(let i=0,n=Math.max(16,Math.round(r/3));i<n;i++){const a=i/n*Math.PI*2,x=pl.x+Math.cos(a)*r,z=pl.z+Math.sin(a)*r;
+    if(!inSea(x,z,1)){pl.x=x;pl.z=z;pl.fy=groundH(x,z,0);pl.vy=0;return;}}}
 function walk(dt,ix,iy){
-  const wat=wetAt(pl.x,pl.z,0,pl.fy); pl.wat=wat;
+  if(TM){if(pl.vy<=0&&pl.fy<=groundH(pl.x,pl.z,pl.fy)+.02){if(seaBlk(pl.x,pl.z,pl.fy,0))toShore();else dryP={x:pl.x,z:pl.z,f:pl.fy};}}
+  const wat=!TM&&wetAt(pl.x,pl.z,0,pl.fy); pl.wat=wat;
   const sp=(keys.ShiftLeft||keys.ShiftRight||runOn?16:4.6)*dt*(wat?.5:1), sn=Math.sin(pl.yaw), cs=Math.cos(pl.yaw);
   const mx=(-sn*iy+cs*ix)*sp, mz=(-cs*iy-sn*ix)*sp;
   let f=pl.fy; const g=groundH(pl.x,pl.z,f);
   if(pl.vy>0||f>g+.002){pl.vy-=18*dt;f+=pl.vy*dt;if(f<=g){f=g;pl.vy=0;}} else {f=g;pl.vy=0;}
   const air=f>g+.02, cur=solidR(pl.x,pl.z,f); let hop=false;
-  if(mx){if(cur||!solidR(pl.x+mx,pl.z,f))pl.x+=mx; else hop=true;}
-  if(mz){if(cur||!solidR(pl.x,pl.z+mz,f))pl.z+=mz; else hop=true;}
+  const pad=seaBlk(pl.x,pl.z,f,.3)?0:.3;   // біля самої кромки запас не потрібен, щоб не застрягти
+  if(mx&&!seaBlk(pl.x+mx,pl.z,f,pad)){if(cur||!solidR(pl.x+mx,pl.z,f))pl.x+=mx; else hop=true;}
+  if(mz&&!seaBlk(pl.x,pl.z+mz,f,pad)){if(cur||!solidR(pl.x,pl.z+mz,f))pl.z+=mz; else hop=true;}
   // автоперестрибування: перешкода низька, якщо на висоті +1 м її вже немає
   if(hop&&!air&&(!mx||!solidR(pl.x+mx,pl.z,f+1))&&(!mz||!solidR(pl.x,pl.z+mz,f+1)))pl.vy=6.2;
   pl.x=clamp(pl.x,-WB.x,WB.x);pl.z=clamp(pl.z,WB.zn,WB.zp);pl.fy=f;
@@ -6344,16 +6390,10 @@ const R=new Map(),tv=new THREE.Vector3(),SK0=['#3b5b8c','#e8c4a0','#2c3a52','#2a
   const wrap=(name,fn)=>{const o=window[name];window[name]=function(){const g=o.apply(this,arguments);try{fn(g);}catch(e){console.warn(name,e);}return g;};};
   wrap('mkBomb',g=>{[-1.55,-.2,.65,1.45].forEach(z=>ring(g,z,.482,.03,dk));put(g,Bx(.05,.04,2.6),dk2,.14,.475,.1,0,0,.3);put(g,Bx(.05,.04,2.6),dk2,-.14,.475,.1,0,0,-.3);vane(g,-2.85,.24);dec(g,'КАБ-1500',1.5,.3,.485,0,.2,52,'#f2f2ec');
     for(let i=0;i<6;i++){const a=i/6*Math.PI*2;put(g,Bx(.03,.03,.1),dk,Math.cos(a)*.49,Math.sin(a)*.49,-1.9,0,0,a);}});
-  wrap('mkFab',g=>{[-1.9,0,1.5].forEach(z=>ring(g,z,.958,.04,dk));vane(g,-3.02,.46);dec(g,'ФАБ-3000',2.2,.42,.958,0,.25,56,'#f2f2ec');
-    for(let i=0;i<6;i++){const a=i/6*Math.PI*2;put(g,Bx(.03,.08,.55),dk2,Math.cos(a)*.66,Math.sin(a)*.66,3.2,0,0,a-Math.PI/2);}
-    [-.7,.5].forEach(z=>put(g,new THREE.TorusGeometry(.12,.025,6,12),stl,0,1.06,z,Math.PI/2,0,0));});
   wrap('mkSatan',g=>{[.8,3.4,-4.2].forEach(z=>ring(g,z,1.06,.05,dk));dec(g,'СС-18',2.4,.55,1.056,0,2.6,70,'#1a1d20');
     for(let i=0;i<8;i++){const a=i/8*Math.PI*2;put(g,new THREE.CylinderGeometry(.07,.07,.12,8),dk,Math.cos(a)*1.07,Math.sin(a)*1.07,-1.25,0,0,a-Math.PI/2);}
     put(g,Bx(.07,.07,6.2),dk2,0,1.09,2.0);put(g,Bx(.07,.07,6.2),dk2,0,-1.09,2.0);
     for(let i=0;i<4;i++){const a=i/4*Math.PI*2+Math.PI/4;put(g,Bx(.06,.18,.9),dk,Math.cos(a)*.96,Math.sin(a)*.96,-5.0,0,0,a-Math.PI/2);}});
-  wrap('mkBander',g=>{put(g,Sp(.03),MB(0xff3030),1.26,.03,.85);put(g,Sp(.03),MB(0x30ff60),-1.26,.03,.85);[1,-1].forEach(s=>put(g,Bx(.03,.012,.8),dk,.42*s,.04,.57));
-    [-.3,.6,1.4].forEach(z=>ring(g,z,.243,.03,dk));put(g,new THREE.CylinderGeometry(.01,.01,.45,6).rotateX(Math.PI/2),stl,0,0,-1.95);put(g,Sp(.055),dk2,0,.235,.0).scale.set(1,.5,1.3);
-    for(let i=0;i<10;i++){const a=i/10*Math.PI*2;put(g,Bx(.035,.012,.2),stl,Math.cos(a)*.15,Math.sin(a)*.15,1.98,0,0,a+Math.PI/2);}});
   wrap('mkP1',g=>{[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{put(g,new THREE.CylinderGeometry(.006,.006,.08,6),dk,sx*.07,-.05,sz*.17);put(g,Sp(.014),MB(sz<0?0x30ff60:0xff3030),sx*.24,.04,sz*.24);});
     put(g,Sp(.028),dk,0,-.05,-.17);put(g,new THREE.CylinderGeometry(.03,.03,.01,12),wht,0,.042,.17);put(g,Bx(.1,.012,.2),dk,0,.04,.0);});
   wrap('mkFpv',g=>{[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz])=>{put(g,Bx(.012,.05,.012),dk,sx*.07,-.05,sz*.12);put(g,Sp(.012),MB(sz<0?0xffffff:0xff3030),sx*.2,.05,sz*.2);});
