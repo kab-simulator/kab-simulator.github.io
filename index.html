@@ -355,7 +355,7 @@ function show(m){if(seen.has(m)||seen.size>=4)return;seen.add(m);
 addEventListener('error',e=>{if(/ResizeObserver/.test(e.message||''))return;show('⚠ '+(e.message||'помилка')+(e.lineno?' (рядок '+e.lineno+')':'')+(e.filename&&!/^(about|blob|data)/.test(e.filename)?'':''));});
 addEventListener('unhandledrejection',e=>{const r=e.reason;show('⚠ Promise: '+((r&&r.message)||r));});})();
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
 <script>
 // ---------- налаштування графіки (однакові на ПК і мобільних; обираються в меню, діють після перезапуску) ----------
 ['gesturestart','gesturechange','gestureend','dblclick','contextmenu'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
@@ -395,7 +395,7 @@ if(IOS){Q.nx=Math.min(Q.nx,16);Q.nz=Math.min(Q.nz,10);Q.S=Math.max(Q.S,1.1);Q.pc
 
 const COARSE0=false, S=Q.S, U=2/S, $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const COARSE=matchMedia('(pointer:coarse)').matches, PCAP=Q.pcap, PK=Q.pk, maxPR=Math.min(window.devicePixelRatio||1,Q.pr); let pr=maxPR;
-const renderer=new THREE.WebGLRenderer({antialias:!!Q.aa,powerPreference:'high-performance',precision:Q.lp?'mediump':'highp',stencil:false});
+const renderer=new THREE.WebGLRenderer({antialias:!!Q.aa||IOS&&['low','medium','high'].includes(QN),powerPreference:'high-performance',precision:Q.lp?'mediump':'highp',stencil:true});
 renderer.setPixelRatio(pr);
 renderer.setSize(innerWidth,innerHeight,false);
 renderer.shadowMap.enabled=Q.sm>0; renderer.shadowMap.type=QN==='low'?THREE.BasicShadowMap:THREE.PCFSoftShadowMap; renderer.toneMapping=Q.lp?THREE.NoToneMapping:THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.1;
@@ -436,7 +436,7 @@ const gt=new THREE.CanvasTexture(gc);gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.r
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(TM?16000:10000,TM?16000:10000),new THREE.MeshLambertMaterial({map:gt}));gt.repeat.multiplyScalar((TM?16000:10000)/3400);
 ground.material.defines={NOFADE:''}; ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; ground.renderOrder=-10; scene.add(ground);
 function road(x,z,w,l){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l),new THREE.MeshLambertMaterial({map:roadTex(w<l,Math.max(w,l)),depthTest:false,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(x,0.06,z);m.receiveShadow=true;m.material.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());m.renderOrder=-8+(road.n=(road.n||0)+1)*.01;scene.add(m);}
-if(TM){Q.nx=10;Q.nz=8;Q.np=Q.nm=Q.npk=0;}   // Тамань: Березовка менша — не накладається на Тамань і не переповнює пам’ять
+if(TM){Q.nx=10;Q.nz=8;Q.np=Math.max(14,Math.round(Q.np*.28));Q.nm=clamp(Math.round(Q.nm*.65),20,104);Q.npk=Math.round(Q.npk*.3);}   // Тамань: Березовка менша — не накладається на Тамань і не переповнює пам’ять
 const NX=Q.nx, NZ=Q.nz, PXS=Array.from({length:NX},(_,i)=>(i-(NX-1)/2)*56), PZS=Array.from({length:NZ},(_,i)=>-2-56*i);
 const HZ=[PZS[0]+28,...PZS.map(z=>z-28)], ROADX=[...PXS.map(x=>x-28),PXS[NX-1]+28].filter(x=>x!==0), ZB=HZ[HZ.length-1], CZ=(HZ[0]+ZB)/2, XE=PXS[NX-1]+32, BIGX=XE+150;
 const LZ=690;
@@ -496,7 +496,7 @@ function skinify(e){
     vl.push(e.l[i]);vr.push(r);vc.push(e.cl[i]);}
   e.l=vl;e.r=vr;e.cl=vc;
   if(sl.length){const SI=new THREE.InstancedMesh(tightGeo(QG,e,skr),skm(e.m),sl.length);SI.position.copy(e.o);SI.updateMatrix();SI.matrixAutoUpdate=false;
-    sl.forEach((mx,i)=>SI.setMatrixAt(i,mx));sc.forEach((c,i)=>SI.setColorAt(i,c));SI.castShadow=true;SI.receiveShadow=true;SI.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(SI);for(const r of skr)r.sI=SI;}
+    sl.forEach((mx,i)=>SI.setMatrixAt(i,mx));sc.forEach((c,i)=>SI.setColorAt(i,c));SI.castShadow=true;SI.receiveShadow=true;SI.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(SI);for(const r of skr)r.sI=SI;}else for(const r of skr)r.sk=false;
 }
 function finalize(){
   for(const [k,e] of pend){ if(e.t==='box')skinify(e); const m=e.m,l=e.l.concat(e.hl),rc=e.r.concat(e.hr),cc=e.cl.concat(e.hcl); rc.forEach((r,i)=>{r.i=i;});
@@ -537,17 +537,17 @@ const winLitTex=ctex((g,s)=>{const gr=g.createLinearGradient(0,0,0,s);gr.addColo
 const GLLM=smat(glassTexL); GLLM.emissive=new THREE.Color(0xffffff); GLLM.emissiveMap=winLitTex; GLLM.emissiveIntensity=0; const GLLMW=GLLM.clone(), GLW=new Map(); GLLMW.emissiveIntensity=0;
 const GLL=[sty('#6fa8c7',-.16,glassTexL,true),sty('#6fa8c7',0,glassTexL,true),sty('#6fa8c7',.09,glassTexL,true)];
 const BLD=[];
-function building(cx,cz,w,h,d,col,kind=0,rc=null){
+function building(cx,cz,w,h,d,col,kind=0,rc=null,sh=kind){
   w=Math.round(w*U);h=Math.round(h*U);d=Math.round(d*U);BLD.push({x:cx,z:cz,r:Math.max(w,d)*S*.5,hh:h*S,pop:3+((Math.random()*8)|0)}); const T=(kind<=4&&w>5&&d>5)?2:1, ruin=(bcount++,false), ys=(h*.6)|0;
   const ix0=Math.round(cx/S)-(w>>1), iz0=Math.round(cz/S)-(d>>1);
-  const wt=kind===3?panelTex:(kind===5||kind===6)?plasterTex:brickTex;
-  const cd=ruin?-.1:0, wall=[sty(col,-.03+cd,wt),sty(col,cd,wt),sty(col,.03+cd,wt)], wallG=[sty(col,-.12+cd,wt),sty(col,-.09+cd,wt),sty(col,-.06+cd,wt)], roof=sty(col,-.18,tileTex), glass=sty('#6fa8c7',0,glassTex2,true), gl3=[sty('#6fa8c7',-.16,glassTex2,true),glass,sty('#6fa8c7',.09,glassTex2,true)], flr=sty('#a8906a'), conc=sty('#8e8b85'), prt=sty('#d6d0c4',0,plasterTex), door=sty('#5b3a22');
+  const wt=kind===3?panelTex:(kind===5||kind===6||(TM&&kind>=7))?plasterTex:brickTex;
+  const cd=ruin?-.1:0, wall=[sty(col,-.03+cd,wt),sty(col,cd,wt),sty(col,.03+cd,wt)], wallG=[sty(col,-.12+cd,wt),sty(col,-.09+cd,wt),sty(col,-.06+cd,wt)], roof=kind>=14?sty('#4a5056'):sty(col,-.18,tileTex), glass=sty('#6fa8c7',0,glassTex2,true), gl3=[sty('#6fa8c7',-.16,glassTex2,true),glass,sty('#6fa8c7',.09,glassTex2,true)], flr=sty('#a8906a'), conc=sty('#8e8b85'), prt=sty('#d6d0c4',0,plasterTex), door=sty(TM?'#2f3a44':'#5b3a22');
   const t1=3*Math.round(h*.45/3), t2=3*Math.round(h*.75/3);
   const ins=(x,z,y)=>{if(x<0||z<0||x>=w||z>=d)return false;
-    if(kind===8){const i=y>t2?((w/4)|0):y>t1?((w/8)|0):0;if(x<i||z<i||x>=w-i||z>=d-i)return false;}
-    if(kind===9&&z>=((d*.45)|0)&&x>=((w/4)|0)&&x<w-((w/4)|0))return false;
-    if(kind===10&&((x+.5-w/2)/(w/2))**2+((z+.5-d/2)/(d/2))**2>1.02)return false;
-    if(kind===12&&x>=((w*.3)|0)&&x<w-((w*.3)|0)&&(z<((d*.28)|0)||z>=d-((d*.28)|0)))return false;if(kind===1&&x>=(w>>1)&&z>=(d>>1))return false;if(kind===2&&y>=ys&&(x<2||z<2||x>=w-2||z>=d-2))return false;if(kind===4&&x>=((w/3)|0)&&x<w-((w/3)|0)&&z>=(d>>1))return false;return true;};
+    if(sh===8){const i=y>t2?((w/4)|0):y>t1?((w/8)|0):0;if(x<i||z<i||x>=w-i||z>=d-i)return false;}
+    if(sh===9&&z>=((d*.45)|0)&&x>=((w/4)|0)&&x<w-((w/4)|0))return false;
+    if(sh===10&&((x+.5-w/2)/(w/2))**2+((z+.5-d/2)/(d/2))**2>1.02)return false;
+    if(sh===12&&x>=((w*.3)|0)&&x<w-((w*.3)|0)&&(z<((d*.28)|0)||z>=d-((d*.28)|0)))return false;if(sh===1&&x>=(w>>1)&&z>=(d>>1))return false;if(sh===2&&y>=ys&&(x<2||z<2||x>=w-2||z>=d-2))return false;if(sh===4&&x>=((w/3)|0)&&x<w-((w/3)|0)&&z>=(d>>1))return false;return true;};
   const dw=ins(w>>1,d-1,0)?(w>>1):(w>>2), dxs=kind===3?[8,22,36].filter(v=>v+1<w-2):[Math.max(2,dw-1)];
   const rh=new Int16Array(w*d), holes=[];   // зруйновані будівлі: нерівна верхівка, пробоїни, завали
   if(ruin){const a=Math.random()*9,b=Math.random()*9;for(let x=0;x<w;x++)for(let z=0;z<d;z++)rh[x*d+z]=Math.max(1,Math.floor(h*(.25+.6*(.5+.5*Math.sin(x*.5+a)*Math.cos(z*.45+b)))+Math.random()*2));
@@ -564,7 +564,7 @@ function building(cx,cz,w,h,d,col,kind=0,rc=null){
     else if(edge){
       const corner=!(ins(x-1,z,y)&&ins(x+1,z,y))&&!(ins(x,z-1,y)&&ins(x,z+1,y));
       const win=kind===5?((y<=1&&(x+z)%3!==0)||(y===3&&(x+z)%2===0)):kind===3?(y%2===1&&(x+z)%2===0):(y%3===1&&(x+z)%2===1);
-      const gw=kind===7||kind===10?(y%3!==0&&(x+z)%4!==0):kind===13?(y<4?(x+z)%5!==0:(y%4===2&&x%2===0)):win;
+      const gw=kind===7||kind===10?(y%3!==0&&(x+z)%4!==0):kind===13?(y<4?(x+z)%5!==0:(y%4===2&&x%2===0)):kind===14?(y%3!==0&&(x+z)%5!==0):kind===15?(y>0&&y<h-1&&(x+z)%6>1):win;
       m=(y<3&&z>=d-T&&dxs.some(v=>x===v||x===v+1))?door:(!corner&&gw)?(Math.random()<.42?GLL:gl3)[(Math.random()*3)|0]:(y===0?wallG:wall)[(Math.random()*3)|0];
     } else if(y%3===0)m=flr; else if(y>0&&((x%9===0&&z%9>=2)||(z%9===0&&x%9>=2)))m=prt;   // міжповерхові перекриття (всередині, відкриваються при руйнуванні)
     if(m){irr=!outer&&(y!==h-1||kind===6);addBlock(ix0+x,y,iz0+z,m,0,'box',0);}
@@ -577,6 +577,11 @@ function building(cx,cz,w,h,d,col,kind=0,rc=null){
   }
   if(kind===3){const bs=sty('#b9b5ab'),rl=sty('#3e4348');   // балкони на панельних будинках
     for(let y=3;y<h-2;y+=3)for(let x=3;x<w-3;x++)if(x%7>=2&&x%7<=4){addBlock(ix0+x,y,iz0+d,bs,0,'box',0,[S,S*.16,S*.95]);addBlock(ix0+x,y+1,iz0+d,rl,0,'box',0,[S,S*.45,S*.05],[0,-.615*S,.45*S]);}}
+  if(kind===14){const sl=sty('#aeb4ba'),gr=sty('#9fd0e6',0,null,true);   // суцільні балкони зі скляними перилами
+    for(let y=3;y<h-2;y+=3)for(let x=1;x<w-1;x++){if(!ins(x,d-1,y))continue;addBlock(ix0+x,y,iz0+d,sl,0,'box',0,[S,S*.16,S*.95]);addBlock(ix0+x,y+1,iz0+d,gr,0,'box',0,[S,S*.45,S*.05],[0,-.615*S,.45*S]);}}
+  if(kind===15){const pv=sty('#1f3550'),wd=sty('#a87447');   // сонячні панелі на даху та дерев'яні вставки
+    for(let x=2;x<w-2;x++)for(let z=2;z<d-2;z+=2)if(ins(x,z,h-1)&&!grid.has(K(ix0+x,h,iz0+z)))addBlock(ix0+x,h,iz0+z,pv,0,'box',0,[S*.95,S*.14,S*1.2],[0,-.43*S,0]);
+    for(let y=0;y<h-1;y++)if(!grid.has(K(ix0+1,y,iz0+d)))addBlock(ix0+1,y,iz0+d,wd,0,'box',0,[S,S,S*.18],[0,0,-.41*S]);}
   for(const v of dxs)for(let x=v;x<=v+1;x++)if(ins(x,d-1,0))addBlock(ix0+x,0,iz0+d,conc,0,'box',0,[S,S*.35,S]);  // ґанок
   if(kind===6&&!ruin){   // двосхилий дах зі сходинок, піддашшя, димар
     const rm=sty(rc||'#8a3b2e',0,tileTex), gw=wall[1], br=sty('#8a4b3a',0,brickTex);
@@ -588,7 +593,7 @@ function building(cx,cz,w,h,d,col,kind=0,rc=null){
   if(ruin){const rb=[sty('#7d776e'),sty('#5e5a54'),sty('#9a8f7f')];
     for(let i=0;i<w*d/6;i++){const X=ix0+((Math.random()*(w+8)-4)|0),Z=iz0+((Math.random()*(d+8)-4)|0);if(grid.has(K(X,0,Z)))continue;const sz=S*(.4+Math.random()*.55);
       addBlock(X,0,Z,rb[(Math.random()*3)|0],0,'box',Math.random()*3,[sz,sz*(.6+Math.random()*.6),sz*(.7+Math.random())]);}}
-  if(kind!==3&&kind!==5&&kind!==11)for(const v of dxs)for(let x=v;x<=v+1;x++)if(ins(x,d-1,3))addBlock(ix0+x,3,iz0+d,sty('#4a4f55'),0,'box',0,[S,S*.14,S*1.1]);
+  if(kind!==3&&kind!==5&&kind!==11&&kind!==14)for(const v of dxs)for(let x=v;x<=v+1;x++)if(ins(x,d-1,3))addBlock(ix0+x,3,iz0+d,sty('#4a4f55'),0,'box',0,[S,S*.14,S*1.1]);
   if(kind!==5)for(let n=0;n<(w/6|0);n++){const bx=1+((Math.random()*(w-2))|0);if(dxs.some(v=>Math.abs(bx-v-.5)<2.5))continue;const X=ix0+bx,Z=iz0+d+1;if(grid.has(K(X,0,Z)))continue;
     addBlock(X,0,Z,sty(['#3f7d3a','#4a8c42','#58a04c'][(Math.random()*3)|0]),0,'ico',0,[S*(1+Math.random()*.4),S*(.8+Math.random()*.4),S*(1+Math.random()*.4)]);}
   return{x:(ix0+w/2)*S,zf:(iz0+d)*S,w:w*S,dx:(ix0+dxs[0]+1)*S};
@@ -841,8 +846,29 @@ if(!DUEL&&!TM)(function(){const g=tgObj('Водонапірна вежа','Во�
     for(let i=0;i<46;i++){const m=new THREE.Mesh(gSph2,fxMat('w1',.7,()=>new THREE.MeshBasicMaterial({color:0x6fb3e0,transparent:true,opacity:.7,depthWrite:false})));m.position.set(cx0+(Math.random()-.5)*7,e.c.y-Math.random()*3,cz0+(Math.random()-.5)*7);m.scale.setScalar(.9+Math.random()*1.4);scene.add(m);fx.push({m,t:0,d:1.4+Math.random()*1.8,k:'s',v:new THREE.Vector3((Math.random()-.5)*7,-10-Math.random()*6,(Math.random()-.5)*7),s0:m.scale.x});}
     later(1.1,()=>{const pm=new THREE.Mesh(new THREE.CircleGeometry(1,28).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x4f8fb5,transparent:true,opacity:.78,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,depthWrite:false}));pm.position.set(cx0,.09,cz0);pm.scale.set(.1,1,.1);scene.add(pm);floods.push({m:pm,r:.1,R:13});});},g);
 })();
+// тіні мостів на воді: стрічки-балки проєктуються на воду вздовж променів сонця (працюють і без shadow map)
+// parts: [[x,y,z],[x,y,z],ширина,живий()]
+function waterShadow(parts,waterY,zLim){
+  let max=0;for(const [a,b] of parts)max+=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/3));
+  const pos=new Float32Array(max*18),geo=new THREE.BufferGeometry(),at=new THREE.BufferAttribute(pos,3);at.setUsage(THREE.DynamicDrawUsage);geo.setAttribute('position',at);
+  const mt=new THREE.MeshBasicMaterial({color:0x031622,transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
+    stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc,stencilZPass:THREE.ReplaceStencilOp});   // перетини не темнішають двічі
+  mt.defines={NOFADE:''};
+  const build=()=>{let kx=sunOff.x/sunOff.y,kz=sunOff.z/sunOff.y;const c=Math.min(1,1.6/(Math.hypot(kx,kz)||1));kx*=c;kz*=c;let n=0;
+    const clip=z=>zLim?Math.max(zLim[0],Math.min(zLim[1],z)):z;
+    for(const [a,b,w,alive] of parts){if(!alive())continue;
+      const ax=a[0]-kx*a[1],az=a[2]-kz*a[1],bx=b[0]-kx*b[1],bz=b[2]-kz*b[1],l=Math.hypot(bx-ax,bz-az)||1,ox=-(bz-az)/l*w/2,oz=(bx-ax)/l*w/2,
+        m=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/3));
+      for(let i=0;i<m;i++){const x0=ax+(bx-ax)*i/m,z0=az+(bz-az)*i/m,x1=ax+(bx-ax)*(i+1)/m,z1=az+(bz-az)*(i+1)/m;
+        if(!inRiv((x0+x1)/2,clip((z0+z1)/2),0))continue;
+        for(const [x,z] of [[x0+ox,z0+oz],[x1+ox,z1+oz],[x1-ox,z1-oz],[x0+ox,z0+oz],[x1-ox,z1-oz],[x0-ox,z0-oz]]){pos[n++]=x;pos[n++]=waterY;pos[n++]=clip(z);}}}
+    geo.setDrawRange(0,n/3);at.needsUpdate=true;};
+  const mesh=new THREE.Mesh(geo,mt);mesh.frustumCulled=false;mesh.renderOrder=-1;mesh.userData.noBusy=true;let next=0;
+  mesh.onBeforeRender=()=>{const t=performance.now()/1000;mt.opacity=.45*Math.max(.3,Math.min(1,sun.intensity));if(t>next){next=t+.3;build();}};
+  build();scene.add(mesh);
+}
 // 5. річка й міст
-const wTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#3f7ea6';g.fillRect(0,0,128,128);for(let i=0;i<46;i++){g.strokeStyle='rgba('+(i%3?'160,205,228':'30,80,120')+','+(.12+Math.random()*.2)+')';g.lineWidth=1+Math.random()*2;const x=Math.random()*110,y=Math.random()*128,l=8+Math.random()*22;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+l/2,y-3,x+l,y);g.stroke();}
+const wTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#1c465f';g.fillRect(0,0,128,128);for(let i=0;i<10;i++){g.strokeStyle='rgba('+(i%3?'70,120,150':'14,42,64')+','+(.12+Math.random()*.08)+')';g.lineWidth=1+Math.random()*2;const x=Math.random()*110,y=Math.random()*128,l=8+Math.random()*22;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+l/2,y-3,x+l,y);g.stroke();}
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,1);t.anisotropy=4;return t;})();
 const wTexV=(()=>{const t=wTex.clone();t.needsUpdate=true;return t;})();
 function rvPlane(x,z,w,l,y,po,col,map,ru,rv){const g=new THREE.PlaneGeometry(w,l).rotateX(-Math.PI/2);if(map){const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*ru,uv.getY(i)*rv);}
@@ -858,6 +884,14 @@ if(!TM)(function(){const sand=0x9c9068,XL=XR+RW/2,len=2*XL,vl=RZ-ZN-RW;
     for(let k=0;k<posts.length-1;k++){const a=posts[k],b=posts[k+1];if(k%2===0)tgLine(T,[x,1,a],[x,H,b],st2);else tgLine(T,[x,H,a],[x,1,b],st2);}}
   posts.forEach((z,k)=>{if(k%2===0||k===posts.length-1)tgLine(T,[ix-xo,H,z],[ix+xo,H,z],st2);});
   tgEnt(T,.97,new THREE.Vector3(0,3,RZ),e=>{BR.alive=false;BR.deck.visible=false;tgStep(g);for(const r of T){if(grid.get(K(r.ix,r.iy,r.iz))!==r||r.cq)continue;r.cq=1;cq.push({b:r,t:Math.abs(r.p.z-RZ)*.05+Math.random()*1.2,ex:0,ez:RZ});}},g);
+  { // тінь на воді: настил, пояси, стійки, розкоси та поперечини ферми
+    const P=[],ok=()=>BR.alive,add=(a,b,w)=>P.push([a,b,w,ok]),z0=RZ-RW/2,z1=RZ+RW/2;
+    add([0,2.6,z0-3],[0,2.6,z1+3],10.6);
+    for(const sx of [-1,1]){const x=sx*5.6;add([x,1,z0-2],[x,1,z1+2],.7);add([x,6,z0-2],[x,6,z1+2],1);
+      for(let z=z0-2,k=0;z<=z1+2;z+=4,k++){add([x,0,z],[x,6,z],.8);if(z<z1)add([x,k%2?6:1,z],[x,k%2?1:6,z+4],.7);}}
+    for(let z=z0-2;z<=z1+2;z+=8)add([-5.6,6,z],[5.6,6,z],.7);
+    waterShadow(P,.08,[z0,z1]);
+  }
 })();
 // ---------- додаткова інфраструктура: телевежа, завод, вітряки, АЗС, ЛЕП ----------
 function tgFall(T,g,cx,cz,sl){tgStep(g);for(const r of T){if(grid.get(K(r.ix,r.iy,r.iz))!==r||r.cq)continue;r.cq=1;cq.push({b:r,t:(sl||0)*r.p.y*.05+Math.random()*1.2,ex:cx,ez:cz});}}
@@ -1927,7 +1961,7 @@ function ghost(ix,iy,iz,br,col){const k=K(ix,iy,iz);let r=grid.get(k);if(r)retur
   r={ix,iy,iz,p:new THREE.Vector3((ix+.5)*S,(iy+.5)*S,(iz+.5)*S),d:[S,S,S],c:col,t:'box',br,gh:true,ck:'kb',i:0};grid.set(k,r);return k;}
 
 /* ---------- полотно з блоків ---------- */
-for(let wi=0;wi<2;wi++){const W=ways[wi],col=W.rail?'#776b60':'#53575f',st=[sty(col,-.012),sty(col),sty(col,.012)];
+for(let wi=0;wi<2;wi++){const W=ways[wi],col=W.rail?'#776b60':'#53575f',st=[sty(col),sty(col),sty(col)];
   W.cols=new Map();W.bins=[];
   const bin=i=>W.bins[i]||(W.bins[i]={n:0,lost:0,list:[]});W.bin=bin;
   for(let s=0;s<=LEN;s+=S*.55){const q=at(s);
@@ -2021,11 +2055,16 @@ for(let wi=0;wi<2;wi++){const W=ways[wi],hw=W.w/2,a=ARC-HALF,b=ARC+HALF,N=44,ds=
 
 /* ---------- збирання декору в InstancedMesh ---------- */
 const bmat=new THREE.MeshLambertMaterial({color:0xffffff}), _col=new THREE.Color();
-{const tiles=new Map();for(const d of items){const k=(d.cyl?'c':'b')+Math.floor(d.p.x/256)+'_'+Math.floor(d.p.z/256);let t=tiles.get(k);if(!t)tiles.set(k,t=[]);t.push(d);}
+// дрібні деталі (шпали, рейки, розмітка): удалині плавно зливаються з кольором полотна, щоб не рябіли
+const fineM=['#53575f','#776b60'].map(base=>{const m=new THREE.MeshLambertMaterial({color:0xffffff,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4});
+  m.onBeforeCompile=sh=>{sh.uniforms.uBase={value:new THREE.Color(base)};sh.fragmentShader='uniform vec3 uBase;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,uBase,0.85*smoothstep(50.0,240.0,1.0/gl_FragCoord.w));');};
+  m.customProgramCacheKey=()=>'bfine';return m;});
+{const tiles=new Map();for(const d of items){const e=d.m.elements,fine=!d.cyl&&!d.pier&&Math.min(Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10]))<.25,T=256,
+    k=(d.cyl?'c':'b')+(fine?'f'+d.w:'')+Math.floor(d.p.x/T)+'_'+Math.floor(d.p.z/T);let t=tiles.get(k);if(!t){tiles.set(k,t=[]);t.fine=fine;t.w=d.w;}t.push(d);}
   for(const list of tiles.values()){const base=list[0].cyl?cylG:boxG,g=new THREE.BufferGeometry();g.index=base.index;g.attributes=base.attributes;
     const mn=new THREE.Vector3(1e9,1e9,1e9),mx=new THREE.Vector3(-1e9,-1e9,-1e9);for(const d of list){mn.min(d.p);mx.max(d.p);}
     const c=mn.clone().add(mx).multiplyScalar(.5);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),mn.distanceTo(mx)/2+40);
-    const I=new THREE.InstancedMesh(g,bmat,list.length);I.position.copy(c);I.updateMatrix();I.matrixAutoUpdate=false;
+    const I=new THREE.InstancedMesh(g,list.fine?fineM[list.w]:bmat,list.length);I.position.copy(c);I.updateMatrix();I.matrixAutoUpdate=false;
     list.forEach((d,i)=>{const m=d.m.clone();m.elements[12]-=c.x;m.elements[13]-=c.y;m.elements[14]-=c.z;I.setMatrixAt(i,m);I.setColorAt(i,_col.set(d.col));d.I=I;d.i=i;});
     I.castShadow=I.receiveShadow=true;scene.add(I);}}
 function kill(d){if(d.dead)return;d.dead=true;d.I.setMatrixAt(d.i,ZERO);d.I.instanceMatrix.needsUpdate=true;}
@@ -2038,9 +2077,6 @@ const veh=[];
   const tank=c=>[[0,1.05,0,2.4,.35,11.6,'#2b2e33'],[0,2.55,0,2.7,2.7,10.4,c],[0,3.98,0,1,.35,1.2,'#2b2e33'],[0,.55,4.1,2.2,.75,2.4,'#17191c'],[0,.55,-4.1,2.2,.75,2.4,'#17191c']];
   const loco=[[0,2.35,0,3,3,15.5,'#b73a2e'],[0,3.2,7.8,2.7,.9,.12,'#1f2b36'],[0,3.2,-7.8,2.7,.9,.12,'#1f2b36'],[0,1.6,0,3.08,.35,15.6,'#e6e2d8'],[0,4.05,0,2.6,.4,13,'#70767c'],[0,.6,4.8,2.3,.9,4,'#17191c'],[0,.6,-4.8,2.3,.9,4,'#17191c']];
   const colors=['#d8dbde','#20242a','#b8322c','#2f5f9e','#8b9198','#e6e2d8','#356b4a','#d9a32b'];
-  const lanes=[[-4.4,-1,16],[-2.1,-1,23],[2.1,1,23],[4.4,1,16]];
-  lanes.forEach(([lat,dir,v],li)=>{const n=few?5:13,slow=v<20;for(let j=0;j<n;j++){const s=(j+.2+((j*37+li*53)%17)/26)*LEN/n,isT=slow&&(j+li)%3!==0;
-    veh.push({w:0,lat,dir,v,s,len:isT?13:4.5,lane:li,parts:isT?truck(colors[(j*3+li)%8],['#e8e8e4','#3d6f9a','#a4453a','#5d7360'][(j+li)%4]):car(colors[(j*5+li*3)%8])});}});
   const trainS=ARC-640;veh.push({w:1,lat:-1.65,dir:1,v:13,s:trainS,len:16,lane:4,parts:loco});
   for(let j=1;j<=(few?8:18);j++)veh.push({w:1,lat:-1.65,dir:1,v:13,s:trainS-2.4-12.6*j,len:12,lane:4,parts:tank(j%5===0?'#8d6a3a':'#3b4148')});
 }
@@ -2122,6 +2158,587 @@ function blast(p,R){for(const v of veh){if(v.dead)continue;const q=pos(v.s,ways[
   for(let k=0;k<10;k++)psAdd(SP,q.x,q.y,q.z,(Math.random()-.5)*14,Math.random()*9,(Math.random()-.5)*14,1.2,2+Math.random()*2,.25);}}}
 return{lost,upd,blast,at,hAt,pos,ways,falling,veh,LEN,ARC};
 }
+/* ===== Тамань: вулиці, тротуари, світлофори й маршрути транспорту (місто ⇄ міст ⇄ село) ===== */
+let TC=null;
+function buildTamTown(){
+const X0=-260,Z0=-495,ST=65,XS=Array.from({length:12},(_,i)=>X0+i*ST),ZS=Array.from({length:7},(_,j)=>Z0+j*ST);
+const hwX=x=>Math.abs(x)<1?9:4, hwZ=z=>Math.abs(z+300)<1?9:4;   // півширина вулиці (бульвари — 18 м)
+const DW=TAM_DW, VZ=-950+DW[1], VX0=-1740+DW[0], VX1=-1174+DW[0];
+/* ---------- полотно: асфальт, тротуари, розмітка (по одному мешу на шар) ---------- */
+const tex=(draw,n)=>{const c=document.createElement('canvas');c.width=c.height=n;draw(c.getContext('2d'),n);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;};
+let h=11;const R=()=>(h=(h*16807)%2147483647)/2147483647;
+const asT=tex((g,n)=>{g.fillStyle='#4b4e54';g.fillRect(0,0,n,n);for(let i=0;i<5200;i++){g.fillStyle='rgba('+(R()<.5?'255,255,255':'0,0,0')+','+R()*.11+')';g.fillRect(R()*n,R()*n,2,2);}
+  for(let i=0;i<9;i++){g.fillStyle='rgba(0,0,0,'+(.04+R()*.06)+')';g.fillRect(R()*n*.8,R()*n*.8,14+R()*40,8+R()*26);}
+  g.strokeStyle='rgba(20,20,22,.45)';g.lineWidth=1;for(let i=0;i<7;i++){let x=R()*n,y=R()*n;g.beginPath();g.moveTo(x,y);for(let k=0;k<6;k++){x+=R()*18-9;y+=R()*18-9;g.lineTo(x,y);}g.stroke();}},256);
+const swT=tex((g,n)=>{g.fillStyle='#b9b4aa';g.fillRect(0,0,n,n);for(let r=0;r<8;r++)for(let x=-(r%2)*16;x<n;x+=32){const v=(R()*26)|0;g.fillStyle='rgb('+(170+v)+','+(165+v)+','+(155+v)+')';g.fillRect(x+1,r*16+1,30,14);}},128);
+const layer=(map,color,order)=>({p:[],uv:[],map,color,order});
+const groups=[0,1].map(()=>({sw:layer(swT,0xffffff,-8.6),grass:layer(null,0x5c8a41,-8.45),as:layer(asT,0xffffff,-8.5),white:layer(null,0xe9ebe6,-8.4),yellow:layer(null,0xe0b53a,-8.4),curb:layer(null,0x8f8b84,-8.35)}));
+let G=groups[0];
+const quad=(L,a,b,c,d,us=8)=>{for(const q of[a,c,b,a,d,c]){L.p.push(q[0],0,q[1]);L.uv.push(q[0]/us,q[1]/us);}};   // a-b-c-d за годинниковою стрілкою на плані
+const rect=(L,x0,z0,x1,z1,us)=>quad(L,[x0,z0],[x1,z0],[x1,z1],[x0,z1],us);
+// пряма ділянка вулиці між перехрестями: ax=0 — уздовж X, ax=1 — уздовж Z
+const R2=(L,ax,c,a,b,o0,o1,us)=>ax?rect(L,c+o0,a,c+o1,b,us):rect(L,a,c+o0,b,c+o1,us);
+function marks(ax,c,a,b,hw){if(b-a<9)return;const m=(o0,o1,L=G.white,s0=a,s1=b)=>R2(L,ax,c,s0,s1,o0,o1);
+  if(hw>5){m(-1.1,1.1,G.grass);for(const e of[-1,1]){m(e*1.1-.12,e*1.1+.12,G.curb);m(e*1.4-.08,e*1.4+.08,G.yellow);m(e*(hw-.55)-.08,e*(hw-.55)+.08);for(let s=a+1;s<b-3;s+=7)m(e*5-.07,e*5+.07,G.white,s,s+3);}}
+  else{for(let s=a+1;s<b-2.5;s+=6)m(-.07,.07,G.white,s,s+3);for(const e of[-1,1])m(e*(hw-.35)-.07,e*(hw-.35)+.07);}}
+// перехід-зебра й стоп-лінія: at — відстань уздовж вулиці, dir — куди їде транспорт цієї смуги
+function zebra(ax,c,hw,at,dir){for(let o=-hw+.5;o<hw-.6;o+=1.1)R2(G.white,ax,c,at-1.4,at+1.4,o,o+.55);
+  const side=(ax?-dir:dir);R2(G.white,ax,c,at-dir*2.05-.18,at-dir*2.05+.18,side>0?(hw>5?1.3:.1):-hw+.3,side>0?hw-.3:(hw>5?-1.3:-.1));}
+// асфальт
+for(const x of XS)R2(G.as,1,x,Z0-hwZ(Z0),ZS[6]+4,-hwX(x),hwX(x));
+for(const z of ZS)R2(G.as,0,z,X0-4,XS[11]+4,-hwZ(z),hwZ(z));
+R2(G.as,0,-300,264,490,-9,9);R2(G.as,1,0,-101,750,-9,9);
+// розмітка, переходи
+for(const x of XS)for(let j=0;j<6;j++){const hw=hwX(x),a=ZS[j]+hwZ(ZS[j]),b=ZS[j+1]-hwZ(ZS[j+1]);marks(1,x,a+4,b-4,hw);zebra(1,x,hw,a+1.6,-1);zebra(1,x,hw,b-1.6,1);}
+for(const z of ZS)for(let i=0;i<11;i++){const hw=hwZ(z),a=XS[i]+hwX(XS[i]),b=XS[i+1]-hwX(XS[i+1]);marks(0,z,a+4,b-4,hw);zebra(0,z,hw,a+1.6,-1);zebra(0,z,hw,b-1.6,1);}
+marks(0,-300,467,484,9);marks(1,0,-92,642,9);marks(1,0,658,744,9);
+// тротуари з бордюром уздовж кожного боку кварталу
+for(let i=0;i<11;i++)for(let j=0;j<6;j++){const x0=XS[i]+hwX(XS[i]),x1=XS[i+1]-hwX(XS[i+1]),z0=ZS[j]+hwZ(ZS[j]),z1=ZS[j+1]-hwZ(ZS[j+1]),w=3;
+  for(const[a,b,c,d]of[[x0,z0,x1,z0+w],[x0,z1-w,x1,z1],[x0,z0+w,x0+w,z1-w],[x1-w,z0+w,x1,z1-w]])rect(G.sw,a,b,c,d,4);
+  for(const[a,b,c,d]of[[x0,z0,x1,z0+.22],[x0,z1-.22,x1,z1],[x0,z0,x0+.22,z1],[x1-.22,z0,x1,z1]])rect(G.curb,a,b,c,d);}
+for(const[x0,z0,x1,z1]of[[X0-7,Z0-7,462,Z0-4],[459,Z0-4,462,-309],[459,-291,462,-102],[X0-7,Z0-4,X0-4,-379],[X0-7,-358,X0-4,-102],[X0-7,-101,-9,-98],[9,-101,462,-98],[459,-312,490,-309],[459,-291,490,-288],[-12,-98,-9,750],[9,-98,12,646.5],[9,653.5,12,750]])rect(G.sw,x0,z0,x1,z1,4);
+// плавний з’їзд із мосту в місто
+const bend=[];{const p0=KB.at(KB.LEN),q0=[p0.x,p0.z],q3=[X0,-365],q1=[p0.x+p0.ux*16,p0.z+p0.uz*16],q2=[X0-18,-365];
+  for(let k=0;k<=16;k++){const t=k/16,u=1-t;bend.push([0,1].map(n=>u*u*u*q0[n]+3*u*u*t*q1[n]+3*u*t*t*q2[n]+t*t*t*q3[n]));}
+  const edge=(k,o)=>{const a=bend[Math.max(0,k-1)],b=bend[Math.min(16,k+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);return[bend[k][0]-dz/l*o,bend[k][1]+dx/l*o];};
+  const W=k=>6-2*k/16;
+  for(let k=0;k<16;k++){quad(G.as,edge(k,-W(k)),edge(k+1,-W(k+1)),edge(k+1,W(k+1)),edge(k,W(k)));
+    for(const e of[-1,1])quad(G.white,edge(k,e*(W(k)-.4)-.07),edge(k+1,e*(W(k+1)-.4)-.07),edge(k+1,e*(W(k+1)-.4)+.07),edge(k,e*(W(k)-.4)+.07));
+    if(k%3<2)quad(G.yellow,edge(k,-.08),edge(k+1,-.08),edge(k+1,.08),edge(k,.08));}}
+// село: головна вулиця й бічні
+G=groups[1];
+R2(G.as,0,VZ,VX0,VX1+2,-3.6,3.6);for(let s=VX0+3;s<VX1-4;s+=6)R2(G.white,0,VZ,s,s+3,-.07,.07);
+for(const e of[-1,1]){R2(G.white,0,VZ,VX0,VX1,e*3.25-.07,e*3.25+.07);R2(G.sw,0,VZ,VX0,VX1,e*5.6-1,e*5.6+1,4);}
+for(const g of groups)for(const L of Object.values(g)){if(!L.p.length)continue;const geo=new THREE.BufferGeometry(),n=new Float32Array(L.p.length);for(let i=1;i<n.length;i+=3)n[i]=1;
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(L.p,3));geo.setAttribute('normal',new THREE.BufferAttribute(n,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(L.uv,2));
+  const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:L.color,map:L.map,depthTest:false,depthWrite:false,side:THREE.DoubleSide}));m.renderOrder=L.order;m.receiveShadow=true;scene.add(m);}
+
+/* ---------- тротуарні маршрути перехожих (переходять вулиці по зебрах) ---------- */
+for(const x of XS)for(const e of[-1,1]){const o=x+e*(hwX(x)+1.6);PW.push([o,Z0+5,o,ZS[6]-5]);}
+for(const z of ZS)for(const e of[-1,1]){const o=z+e*(hwZ(z)+1.6);PW.push([X0+5,o,XS[11]-5,o]);}
+for(const e of[-1,1]){PW.push([e*10.4,-96,e*10.4,200]);PW.push([461,-300+e*10.4,480,-300+e*10.4]);PW.push([VX0+10,VZ+e*5.6,VX1-30,VZ+e*5.6]);}
+// алеї в парках, бульварна смуга й сільські стежки
+for(let i=0;i<11;i++)for(let j=0;j<6;j++)if((i*7+j*3)%11===0){const x=X0+32.5+i*ST,z=Z0+32.5+j*ST;for(const o of[-8,8]){PWM.push([x-21,z+o,x+21,z+o],[x+o,z-21,x+o,z+21]);}bench(x-8,z-3);bench(x+8,z+3);}
+for(let j=0;j<6;j++)for(const o of[-21.5,21.5])PWM.push([o,ZS[j]+hwZ(ZS[j])+3,o,ZS[j+1]-hwZ(ZS[j+1])-3]);
+
+/* ---------- світлофори на бульварах (стовп руйнується, лампи зникають разом із ним) ---------- */
+const nodes=[],nodeAt=new Map(),TH=[];
+XS.forEach((x,i)=>ZS.forEach((z,j)=>{const n={x,z,hx:hwX(x),hz:hwZ(z),lights:(i===4&&j>0&&j<6)||(j===3&&i>0&&i<11),ph:(i+j)%2*12,occ:[0,0]};nodes.push(n);nodeAt.set(x+','+z,n);
+  if(!n.lights)return;for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const hwAlong=dx?n.hx:n.hz,hwRoad=dx?n.hz:n.hx;
+    const px=x-dx*(hwAlong+5)-dz*(hwRoad+.9),pz=z-dz*(hwAlong+5)+dx*(hwRoad+.9),ix=Math.round(px/S),iz=Math.round(pz/S);
+    if(grid.has(K(ix,0,iz)))continue;const nb=Math.round(4.6/S);for(let y=0;y<nb;y++)addBlock(ix,y,iz,IRON,0,'cyl',0,[.18,S*1.02,.18],[0,0,0]);
+    addBlock(ix,nb,iz,IRON,0,'box',0,[.46,1.35,.46],[0,.6-S/2,0]);
+    TH.push({n,ax:dx?0:1,key:K(ix,nb,iz),x:(ix+.5)*S-dx*.27,z:(iz+.5)*S-dz*.27,y:nb*S+.6,yaw:dx?Math.PI/2:0});}}));
+const lampI=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xffffff}),Math.max(1,TH.length*3));lampI.frustumCulled=false;scene.add(lampI);
+const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_p=new THREE.Vector3(),_s=new THREE.Vector3(),_c=new THREE.Color(),UP=new THREE.Vector3(0,1,0);
+TH.forEach((t,k)=>{_q.setFromAxisAngle(UP,t.yaw);for(let l=0;l<3;l++){lampI.setMatrixAt(k*3+l,_m.compose(_p.set(t.x,t.y+.4-l*.4,t.z),_q,_s.set(.28,.28,.08)));lampI.setColorAt(k*3+l,_c.set('#222'));}t.st=-1;});
+let time=0;
+const light=(n,ax)=>{const t=(time+n.ph+(ax?12:0))%24;return t<9?2:t<11?1:0;};   // 2 — зелений, 1 — жовтий, 0 — червоний
+function lamps(){let dirty=false;TH.forEach((t,k)=>{const st=grid.has(t.key)?light(t.n,t.ax):3;if(st===t.st)return;t.st=st;dirty=true;
+  if(st===3){for(let l=0;l<3;l++)lampI.setMatrixAt(k*3+l,ZERO);lampI.instanceMatrix.needsUpdate=true;return;}
+  lampI.setColorAt(k*3,_c.set(st===0?'#ff3b2f':'#3a1310'));lampI.setColorAt(k*3+1,_c.set(st===1?'#ffc421':'#33290c'));lampI.setColorAt(k*3+2,_c.set(st===2?'#35e06a':'#0d2c17'));});
+  if(dirty&&lampI.instanceColor)lampI.instanceColor.needsUpdate=true;}
+// зупинки автобусів
+const STOPS=[[-97,-300,0,1],[97,-300,0,-1],[0,-205,1,-1],[0,-400,1,1]].map(([x,z,ax,d])=>{const hw=9,sx=ax?x-d*(hw+2.6):x,sz=ax?z:z+d*(hw+2.6);
+  const ix=Math.round(sx/S),iz=Math.round(sz/S),P2=sty('#2f6fb0'),GL=sty('#9fc4d8');
+  for(let a=-3;a<=3;a++){const bx=ax?ix:ix+a,bz=ax?iz+a:iz;if(Math.abs(a)===3)for(let y=0;y<3;y++)addBlock(bx,y,bz,IRON,0,'box',0,[.2,S,.2],[0,0,0]);addBlock(bx,3,bz,P2,0,'box',0,ax?[1.8,.16,S]:[S,.16,1.8],[0,0,0]);}
+  return[x,z];});
+
+/* ---------- маршрути: замкнені ламані правою смугою, із заокругленими поворотами ---------- */
+function route(C,closed,truck){
+  const n=C.length,out=[],seg=(a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;return[dx/l,dz/l];};
+  const offs=(o,d)=>typeof o==='object'?(truck?o.t:o.c):o;
+  const push=(x,z,p,dir,off,slow)=>out.push({x,z,bs:p&&p.bs!==undefined?p.bs:null,blat:p&&p.bs!==undefined?dir*off:0,fast:p&&p.bs!==undefined?1:0,slow:!!slow});
+  function side(pts,dir,isClosed){const m=pts.length;
+    for(let k=0;k<m;k++){const p=pts[k],prev=k>0?pts[k-1]:isClosed?pts[m-1]:null,next=k<m-1?pts[k+1]:isClosed?pts[0]:null;
+      const d1=prev?seg(prev,p):seg(p,next),d2=next?seg(p,next):d1,o2=offs(dir>0?p.off:(prev||p).off),o1=offs(dir>0?(prev||p).off:p.off),cr=d1[0]*d2[1]-d1[1]*d2[0];
+      const a=[p.x-d1[1]*o1,p.z+d1[0]*o1],b=[p.x-d2[1]*o2,p.z+d2[0]*o2];
+      if(Math.abs(cr)<.3){push((a[0]+b[0])/2,(a[1]+b[1])/2,p,dir,(o1+o2)/2);continue;}
+      const t=((b[0]-a[0])*d2[1]-(b[1]-a[1])*d2[0])/cr,I=[a[0]+d1[0]*t,a[1]+d1[1]*t],r=5,A=[I[0]-d1[0]*r,I[1]-d1[1]*r],B=[I[0]+d2[0]*r,I[1]+d2[1]*r];
+      for(let j=0;j<=6;j++){const u=j/6,v=1-u;push(v*v*A[0]+2*u*v*I[0]+u*u*B[0],v*v*A[1]+2*u*v*I[1]+u*u*B[1],p,dir,o1,true);}}}
+  if(closed)side(C,1,true);
+  else{const back=C.slice().reverse();
+    const uturn=(end,d,o,dir)=>{for(let k=1;k<8;k++){const a=k/8*Math.PI,c=Math.cos(a),s=Math.sin(a);push(end.x-d[1]*o*c+d[0]*o*s,end.z+d[0]*o*c+d[1]*o*s,end,c>0?dir:-dir,o*Math.abs(c),true);}};
+    side(C,1,false);uturn(C[n-1],seg(C[n-2],C[n-1]),offs(C[n-2].off),1);side(back,-1,false);uturn(C[0],seg(C[1],C[0]),offs(C[0].off),-1);}
+  let len=0;for(let i=0;i<out.length;i++){out[i].s=len;const q=out[(i+1)%out.length];len+=Math.hypot(q.x-out[i].x,q.z-out[i].z);}
+  const rt={v:out,len,zones:[],truck};
+  // перехрестя на маршруті
+  const pos={};for(const nd of nodes){let in0=null;for(let s=0;s<=len;s+=1){at(rt,s,pos);const ins=pos.bs===null&&Math.abs(pos.x-nd.x)<nd.hx+1&&Math.abs(pos.z-nd.z)<nd.hz+1;
+      if(ins&&in0===null)in0=s;else if(!ins&&in0!==null){at(rt,(in0-4+len)%len,pos);rt.zones.push({s0:in0,s1:s,n:nd,ax:Math.abs(pos.ux)>Math.abs(pos.uz)?0:1});in0=null;}}}
+  rt.zones.sort((a,b)=>a.s0-b.s0);return rt;}
+function at(rt,s,o){const v=rt.v;let l=0,r=v.length;while(r-l>1){const m=(l+r)>>1;if(v[m].s<=s)l=m;else r=m;}
+  const a=v[l],b=v[(l+1)%v.length],d=((l+1)<v.length?b.s:rt.len)-a.s||1,t=clamp((s-a.s)/d,0,1),dx=b.x-a.x,dz=b.z-a.z,ln=Math.hypot(dx,dz)||1;
+  o.x=a.x+dx*t;o.z=a.z+dz*t;o.ux=dx/ln;o.uz=dz/ln;o.slow=a.slow||b.slow;
+  if(a.bs!==null&&b.bs!==null){o.bs=a.bs+(b.bs-a.bs)*t;o.blat=a.blat+(b.blat-a.blat)*t;o.h=KB.hAt(o.bs);}else{o.bs=null;o.h=0;}
+  return o;}
+const P=(x,z,off)=>({x,z,off:off===undefined?2:off});
+// місто → міст → село і назад
+const village=[P(VX0+8,VZ,1.8),P(VX1,VZ,1.8)];
+const bridge=[];for(let s=6;s<KB.LEN-2;s+=12){const q=KB.at(s);bridge.push({x:q.x,z:q.z,bs:s,off:{c:2.1,t:4.4}});}
+const down=bend.slice(1,-1).filter((_,i)=>i%3===0).map(q=>P(q[0],q[1],2));
+const head=[...village,...bridge,...down,P(X0,-365,2)];
+const through=[
+  [...head,P(-65,-365,2),P(-65,-300,2.9),P(0,-300,2.9),P(0,520,2.9)],
+  [...head,P(195,-365,2),P(195,-300,2.9),P(470,-300,2.9)],
+  [...head,P(-130,-365,2),P(-130,-235,2),P(65,-235,2),P(65,-430,2),P(260,-430,2)],
+  [...head,P(X0,-170,2),P(130,-170,2),P(130,-105,2),P(250,-105,2)]];
+const loops=[[[260,-495],[455,-495],[455,-105],[260,-105]],[[-195,-430],[130,-430],[130,-170],[-195,-170]],[[-260,-495],[260,-495],[260,-105],[-260,-105]],[[-65,-495],[195,-495],[195,-235],[-65,-235]],[[-195,-365],[65,-365],[65,-105],[-195,-105]]];
+const busLoop=[[-195,-300],[195,-300],[195,-430],[0,-430],[0,-170],[-195,-170]];
+const laneOf=(C,i)=>{const nxt=C[(i+1)%C.length],c=C[i];return(Math.abs(c[0])<1&&Math.abs(nxt[0])<1)||(Math.abs(c[1]+300)<1&&Math.abs(nxt[1]+300)<1)?2.9:2;};
+const loopRoute=(C,rev)=>{const c=rev?C.slice().reverse():C;return route(c.map((p,i)=>P(p[0],p[1],laneOf(c,i))),true);};
+const TR=through.map(c=>route(c,false)),TK=[through[0],through[1]].map(c=>route(c,false,true)),
+  LP=loops.flatMap(c=>[loopRoute(c,false),loopRoute(c,true)]),BS=[loopRoute(busLoop,false),loopRoute(busLoop,true)];
+const lane=(rt,extra)=>Object.assign({path:rt,v:10,len:rt.len,a:0,sg:1,ax:0,c:0},extra||{});
+
+/* ---------- водії ---------- */
+let fleet=[];const _o={},_a={};
+function place(c){const o=at(c.l.path,c.s,_o);c.x=o.x-o.uz*c.sw;c.z=o.z+o.ux*c.sw;c.h=o.h;c.bs=o.bs;c.blat=o.blat+c.sw;c.yaw=Math.atan2(o.ux,o.uz);c.fx=o.ux;c.fz=o.uz;
+  c.pitch=o.bs===null?0:-Math.atan((KB.hAt(o.bs+2)-KB.hAt(o.bs-2))/4)*(o.blat>0?1:-1);}
+const lenOf=c=>[4.3,3.7,4.9,9.8,12.6][c.kd];   // довжини, як у KD
+function makeCars(mk,nm,npk){
+  const few=nm<30,nTr=Math.round(nm*.5),nTk=Math.round(nm*.11),nBus=few?1:4,nLp=nm-nTr-nTk-nBus;
+  const add=(rt,s,kd,extra)=>{mk(lane(rt,extra),s);const c=cars[cars.length-1];if(kd!==undefined)c.kd=kd;c.sw=0;c.v=8;c.t=0;fleet.push(c);return c;};
+  const spread=(list,count,kd,extra)=>{for(let i=0;i<count;i++){const rt=list[i%list.length];add(rt,((i+Math.random()*.5)/count)*rt.len%rt.len,kd,extra);}};
+  spread(TR,nTr);spread(TK,nTk,4);spread(LP,nLp);spread(BS,nBus,3,{bus:true});
+  // не стартують одна в одній
+  for(let pass=0;pass<12;pass++){for(const c of fleet)place(c);let moved=false;
+    for(let i=0;i<fleet.length;i++)for(let j=0;j<i;j++){const a=fleet[i],b=fleet[j];if(Math.hypot(a.x-b.x,a.z-b.z)<(lenOf(a)+lenOf(b))/2+2){a.s=(a.s+19+Math.random()*30)%a.l.len;place(a);moved=true;}}if(!moved)break;}
+  // припарковані вздовж узбіччя
+  const rows={};for(let i=0,t=0;i<npk&&t<npk*10;t++){const ax=Math.random()<.5?1:0,road=ax?XS[(Math.random()*12)|0]:ZS[(Math.random()*7)|0];if((ax?hwX(road):hwZ(road))>5)continue;
+    const k=(Math.random()*(ax?6:11))|0,p=(ax?ZS[k]:XS[k])+14+Math.random()*37,sg=Math.random()<.5?1:-1,c=road+(ax?-sg:sg)*3.75,key=ax+':'+c,row=rows[key]||(rows[key]=[]);
+    if(row.some(q=>Math.abs(q-p)<6.5))continue;row.push(p);mk({ax,c,a:p,b:p+sg*10,len:10,v:0,sg},0);i++;}
+  cars.forEach(c=>{if(!c.l.path){c.h=0;const q=c.l.a;c.x=c.l.ax?c.l.c:q;c.z=c.l.ax?q:c.l.c;}});}
+function respawn(c){for(let t=0;t<12;t++){c.s=Math.random()*c.l.len;c.sw=0;place(c);
+    if(Math.hypot(c.x-camera.position.x,c.z-camera.position.z)<110)continue;
+    if(c.bs!==null&&!under(c,c.bs,c.blat))continue;
+    if(fleet.some(o=>o!==c&&!o.gone&&Math.hypot(o.x-c.x,o.z-c.z)<18))continue;
+    c.jam=false;c.gone=c.wreck=c.hop=c.z0=c.init=c.stop=c.tp=c.tr=c.dy=c.hp=0;c.fall=null;c.v=0;c.wt=0;if(c.col){cB.setColorAt(c.i,c.col);cB.instanceColor.needsUpdate=true;}return;}
+  c.wt=5;}
+const under=(c,bs,lat)=>{if(bs<4||bs>KB.LEN-4)return true;const k=KB.ways[0].under(bs,lat);return k!==null&&grid.has(k);};
+function drive(c,dt){
+  const rt=c.l.path,len=lenOf(c);
+  if(c.gone){if((c.wt-=dt)<=0)respawn(c);return;}
+  if(c.fall){c.fall.vy+=14*dt;c.h-=c.fall.vy*dt;c.x+=c.fx*c.fall.v*dt;c.z+=c.fz*c.fall.v*dt;c.pitch=Math.min(1.1,c.pitch+dt*.9);
+    if(c.h<=.2){waterSplash({x:c.x,y:0,z:c.z},9);c.gone=1;c.wt=25;hide(c);}return;}
+  if(c.bs!==null&&c.h>1&&!under(c,c.bs,c.blat)){c.fall={vy:0,v:c.wreck?0:c.v*.5};return;}
+  if(c.wreck){if((c.wt=(c.wt||0)+dt)>45&&Math.hypot(c.x-camera.position.x,c.z-camera.position.z)>60)respawn(c);return;}
+  c.stop=Math.max(0,c.stop-dt);c.ghost=Math.max(0,(c.ghost||0)-dt);
+  const fast=c.bs!==null&&c.bs<KB.LEN-60,o=at(rt,(c.s+len/2+6)%rt.len,_a);
+  let vmax=fast?(c.kd===4?16:22+(c.i%5)):(c.kd===4||c.kd===3?9.5:11+(c.i%5)*.6);if(o.slow)vmax=Math.min(vmax,7);
+  let free=1e9,why=0,lead=null;const lim=(d,w,q)=>{if(d<free){free=d;why=w;lead=q||null;}};   // free — скільки метрів можна ще проїхати
+  if(c.stop>0)lim(0,1);
+  // машини попереду
+  if(!c.ghost)for(const q of cars){if(q===c||q.gone||q.fall||(!q.l.path&&!q.wreck))continue;const dx=q.x-c.x,dz=q.z-c.z,al=dx*c.fx+dz*c.fz;if(al<=0||al>70||Math.abs((q.h||0)-c.h)>2.5)continue;
+    if(Math.abs(dx*c.fz-dz*c.fx)>1.7||(q.fx!==undefined&&!q.wreck&&q.fx*c.fx+q.fz*c.fz<-.4))continue;const dot=q.fx!==undefined?q.fx*c.fx+q.fz*c.fz:1;
+    if(!q.wreck&&Math.abs(dot)<.6&&c.i<q.i&&-(dx*q.fx+dz*q.fz)>0&&Math.abs(dx*q.fz-dz*q.fx)<1.7)continue;
+    lim(al-(len+lenOf(q))/2-2,q.wreck||(q.kd===3&&q.stop>0&&c.kd!==3)?3:2,q);}
+  // перехожі на дорозі
+  if(c.h<.5&&!c.ghost)for(const p of peds){if(p.st!==0)continue;const dx=p.x-c.x,dz=p.z-c.z,al=dx*c.fx+dz*c.fz;if(al<len/2-1||al>len/2+16||Math.abs(dx*c.fz-dz*c.fx)>1.5)continue;lim(al-len/2-1.6,4);}
+  // перехрестя та світлофори
+  const front=c.s+len/2,Z=rt.zones;for(const z of Z){let d=z.s0-2.6-front;if(d<-rt.len/2)d+=rt.len;if(d<-.6||d>45)continue;
+    const n=z.n,busy=n.occ[1-z.ax]>0,lt=n.lights?light(n,z.ax):2;
+    if(busy||lt===0||(lt===1&&d>c.v*c.v/14))lim(Math.max(0,d),busy?2:5);break;}
+  // пролом у мосту чи завал попереду
+  if(c.bs!==null){const dir=c.blat-c.sw>0?1:-1,far=len/2+c.v*c.v/12+8;for(let d=len/2+2;d<=far;d+=4)if(!under(c,c.bs+dir*d,c.blat)){lim(Math.max(0,d-len/2-6),6);break;}}
+  else if(RH.size&&rubbleH(c.x+c.fx*(len/2+3),c.z+c.fz*(len/2+3))>.8)lim(0,3);
+  const target=free<1e8?Math.min(vmax,Math.sqrt(2*7*Math.max(0,free))):vmax;
+  c.v+=clamp(target-c.v,-22*dt,3.5*dt);if(c.v<0)c.v=0;
+  c.why=why;c.jam=why===6||(why===2&&!!lead&&!!lead.jam);   // jam — черга перед проломом: крізь неї не проїжджають
+  if(c.v<.4&&why){c.t+=dt;}else c.t=0;
+  // затор: аварію чи завал об’їжджають зустрічною смугою, взаємне блокування — по черзі
+  if(why===3&&c.t>4){c.swT=-3.4;c.ghost=5;c.t=0;}else if(c.t>22&&!c.jam&&(why===2||why===4)){c.ghost=3;c.t=0;}
+  if(c.swT){c.sw+=clamp(c.swT-c.sw,-2.5*dt,2.5*dt);if(!c.ghost){c.swT=0;}}else if(c.sw)c.sw+=clamp(-c.sw,-1.8*dt,1.8*dt);
+  if(c.bs!==null&&c.kd===4)c.swT=0;
+  c.s=(c.s+Math.min(c.v*dt,Math.max(0,free)))%rt.len;
+  // автобус на зупинці
+  if(c.kd===3){let near=null;for(const s of STOPS)if(Math.hypot(c.x-s[0],c.z-s[1])<5){near=s;break;}if(near&&c.ls!==near){c.ls=near;c.stop=4+Math.random()*3;}else if(!near)c.ls=null;}
+  place(c);}
+function hide(c){const i=c.i;for(const[I,n]of[[cB,1],[cG,1],[cC,1],[cRf,1],[cS,1],[cBp,2],[cW,4],[cLi,4],[cRm,4],[cX,5]])for(let k=0;k<n;k++)I.setMatrixAt(i*n+k,ZERO);
+  if(c.bi!==undefined&&c.kd===3){bP.setMatrixAt(c.bi,ZERO);bD.setMatrixAt(c.bi,ZERO);}if(c.ti!==undefined)for(let k=0;k<8;k++)tkI.setMatrixAt(c.ti*8+k,ZERO);}
+/* ---------- фури ---------- */
+let tkI=null;
+function initModels(){const tk=cars.filter(c=>c.kd===4);tk.forEach((c,i)=>c.ti=i);
+  tkI=imesh(bx1,Math.max(1,tk.length*8),false);const TCOL=['#e8e8e4','#3d6f9a','#a4453a','#5d7360','#c9a23a'];
+  tk.forEach((c,i)=>{_cl.fromArray(cB.instanceColor.array,c.i*3);tkI.setColorAt(i*8,_cl);tkI.setColorAt(i*8+1,_c.set('#2c3a48'));tkI.setColorAt(i*8+2,_c.set(TCOL[i%5]));tkI.setColorAt(i*8+3,_c.set('#33373c'));for(let k=4;k<8;k++)tkI.setColorAt(i*8+k,_c.set('#17191c'));});
+  if(!tk.length)tkI.setMatrixAt(0,ZERO);
+  cars.forEach(c=>{c.col=new THREE.Color().fromArray(cB.instanceColor.array,c.i*3);});}
+const TPARTS=[[0,1.95,4.9,2.45,2.6,2.3],[0,2.45,6.07,2.2,.85,.08],[0,2.3,-1.6,2.5,2.75,10.2],[0,.82,0,2,.4,12.4],[0,.55,4.9,2.6,1.05,1.05],[0,.55,-3.4,2.6,1.05,1.05],[0,.55,-4.6,2.6,1.05,1.05],[0,.55,-5.8,2.6,1.05,1.05]];
+function drawTruck(i,c,x,z,yaw){const cs=Math.cos(yaw),sn=Math.sin(yaw),w=c.wreck;
+  TPARTS.forEach((a,k)=>pm(tkI,c.ti*8+k,x+a[0]*cs+a[2]*sn,a[1]*(w?.75:1),z-a[0]*sn+a[2]*cs,yaw+(w?c.dy*.3:0),0,a[3],a[4],a[5]));
+  if(w){tkI.setColorAt(c.ti*8,_c.set('#1c1c1c'));tkI.setColorAt(c.ti*8+2,_c.set('#2a2624'));}else{tkI.setColorAt(c.ti*8,c.col);tkI.setColorAt(c.ti*8+2,_c.set(['#e8e8e4','#3d6f9a','#a4453a','#5d7360','#c9a23a'][c.ti%5]));}tkI.instanceColor.needsUpdate=true;
+  for(const[I,n]of[[cB,1],[cG,1],[cC,1],[cRf,1],[cBp,2],[cW,4],[cLi,4],[cRm,4],[cX,5]])for(let k=0;k<n;k++)zero(I,i*n+k);}
+// машина на мосту: підняти всі її деталі на висоту полотна й нахилити за ухилом
+const _L=new THREE.Matrix4(),_T=new THREE.Matrix4(),_ax=new THREE.Vector3();
+function lift(i,c){if(!c.l.path||!(c.h>.02||c.fall))return;
+  _L.makeTranslation(c.x,c.h,c.z).multiply(_T.makeRotationAxis(_ax.set(c.fz,0,-c.fx),c.pitch||0)).multiply(_T.makeTranslation(-c.x,0,-c.z));
+  const go=(I,j)=>{I.getMatrixAt(j,_T);I.setMatrixAt(j,_T.premultiply(_L));};
+  for(const[I,n]of[[cS,1],[cB,1],[cG,1],[cC,1],[cRf,1],[cBp,2],[cW,4],[cLi,4],[cRm,4],[cX,5]])for(let k=0;k<n;k++)go(I,i*n+k);
+  if(c.kd===3){go(bP,c.bi);go(bD,c.bi);}if(c.kd===4)for(let k=0;k<8;k++)go(tkI,c.ti*8+k);}
+function upd(dt){dt=Math.min(dt,.1);time+=dt;lamps();
+  for(const n of nodes)n.occ[0]=n.occ[1]=0;
+  for(const c of fleet){if(c.gone||c.fall||c.wreck)continue;const len=lenOf(c),front=c.s+len/2,rear=c.s-len/2;for(const z of c.l.path.zones)if(front>z.s0-1.5&&rear<z.s1){z.n.occ[z.ax]++;break;}}
+  for(const c of fleet)drive(c,dt);
+  // міст перебито: у черзі лишається кілька машин, решта (подалі від камери) повертається в міський потік
+  let q=0;for(const c of fleet)if(c.jam&&!c.gone&&!c.wreck&&++q>8&&c.t>20&&Math.hypot(c.x-camera.position.x,c.z-camera.position.z)>130){c.l=lane(LP[c.i%LP.length],c.kd===3?{bus:true}:null);c.gone=1;c.wt=1;c.jam=false;hide(c);}
+  if(tkI)tkI.instanceMatrix.needsUpdate=true;}
+return{makeCars,initModels,upd,drawTruck,lift,hide,light,nodes,get fleet(){return fleet;},get tkI(){return tkI;}};
+}
+/* ===== Береги Тамані: природна берегова лінія, мілководдя, пляжі, прибій, каміння, причали, набережна й маяк ===== */
+let TCOAST=null;
+const cHash=(n,s)=>{let h=Math.imul(n|0,374761393)^Math.imul(s|0,668265263);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296;};
+const cNoise=(t,s)=>{const i=Math.floor(t),f=t-i,u=f*f*(3-2*f);return cHash(i,s)*(1-u)+cHash(i+1,s)*u;};
+const cBridgeD=(x,z)=>{const a=tamPt(tamFar([540,735])),b=tamPt([1215,1180]);return Math.min(Math.hypot(x-a[0],z-a[1]),Math.hypot(x-b[0],z-b[1]));};
+const cFocusD=(x,z)=>Math.min(Math.hypot(x+320,z+300),Math.hypot(x+320,z-150),Math.hypot(x-(-1550+TAM_DW[0]),z-(-800+TAM_DW[1])),cBridgeD(x,z));
+
+// ламану з плану перетворюємо на плавну звивисту лінію берега (біля кінців мосту лишається як була)
+function coastify(pts,seed,closed,amp=1){
+  const P=[],n=pts.length,segs=closed?n:n-1;let s=0;
+  for(let i=0;i<segs;i++){const a=pts[i],b=pts[(i+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1]);let t=0;
+    while(t<l){const x=a[0]+(b[0]-a[0])*t/l,z=a[1]+(b[1]-a[1])*t/l,d=cFocusD(x,z);P.push([x,z,s+t,d<1100?5:d<2600?12:40]);t+=d<1100?5:d<2600?12:40;}
+    s+=l;}
+  if(!closed)P.push([pts[n-1][0],pts[n-1][1],s,40]);
+  const m=P.length,at=i=>closed?P[(i+m)%m]:P[clamp(i,0,m-1)];
+  const mask=P.map(p=>clamp((cBridgeD(p[0],p[1])-50)/110,0,1));
+  for(let it=0;it<10;it++){const q=P.map((p,i)=>{if(!closed&&(i===0||i===m-1))return p;const a=at(i-1),b=at(i+1),k=.5*mask[i]*(p[3]<20?1:.3);
+      return[p[0]+((a[0]+b[0])/2-p[0])*k,p[1]+((a[1]+b[1])/2-p[1])*k,p[2],p[3]];});for(let i=0;i<m;i++)P[i]=q[i];}
+  return P.map((p,i)=>{if(!closed&&(i===0||i===m-1))return[p[0],p[1]];
+    const R=p[3]<8?5:p[3]<20?2:1,a=at(i-R),b=at(i+R),tx=b[0]-a[0],tz=b[1]-a[1],l=Math.hypot(tx,tz)||1;
+    const d=((cNoise(p[2]/150,seed)-.5)*28+(cNoise(p[2]/47,seed+1)-.5)*11+(p[3]<8?(cNoise(p[2]/14,seed+2)-.5)*3.2:0))*mask[i]*amp;
+    return[p[0]-tz/l*d,p[1]+tx/l*d];});
+}
+
+/* Тамань: статичні InstancedMesh ділимо на ділянки — те, що поза кадром або далеко, не малюється */
+const TAM_CH=[];
+function tamSplit(I,cell,far){
+  const M=new THREE.Matrix4(),C=new THREE.Color(),by=new Map(),ref=[];
+  for(let i=0;i<I.count;i++){I.getMatrixAt(i,M);const e=M.elements,k=Math.floor(e[12]/cell)+','+Math.floor(e[14]/cell);(by.get(k)||by.set(k,[]).get(k)).push(i);}
+  I.geometry.computeBoundingSphere();const gs=I.geometry.boundingSphere,gr=gs.radius+gs.center.length();
+  for(const [k,ids] of by){const [a,b]=k.split(',').map(Number),cx=(a+.5)*cell,cz=(b+.5)*cell,g=I.geometry.clone(),m=new THREE.InstancedMesh(g,I.material,ids.length);
+    let r=0;ids.forEach((i,n)=>{I.getMatrixAt(i,M);const e=M.elements;e[12]-=cx;e[14]-=cz;r=Math.max(r,Math.hypot(e[12],e[13],e[14])+gr*M.getMaxScaleOnAxis());m.setMatrixAt(n,M);if(I.instanceColor){I.getColorAt(i,C);m.setColorAt(n,C);}ref[i]=[m,n,cx,cz];});
+    g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),r);m.position.set(cx,0,cz);m.updateMatrix();m.matrixAutoUpdate=false;
+    m.castShadow=I.castShadow;m.receiveShadow=I.receiveShadow;m.renderOrder=I.renderOrder;Object.assign(m.userData,I.userData);
+    scene.add(m);TAM_CH.push({o:m,x:cx,z:cz,r,far});}
+  scene.remove(I);
+  return{setMatrixAt(i,mx){const q=ref[i];if(!q)return;M.copy(mx);M.elements[12]-=q[2];M.elements[14]-=q[3];q[0].setMatrixAt(q[1],M);q[0].instanceMatrix.needsUpdate=true;},instanceMatrix:{set needsUpdate(v){}}};
+}
+setInterval(()=>{const p=camera.position,z=Math.max(1,65/camera.fov);for(const c of TAM_CH){const v=!c.o.userData.dead&&Math.hypot(p.x-c.x,p.y,p.z-c.z)-c.r<c.far*z;if(c.o.visible!==v)c.o.visible=v;}
+  if(TM)for(const t of AAT)t.g.visible=Math.hypot(p.x-t.x,p.y,p.z-t.z)<(scene.fog.far*1.6+360)*z;},250);
+function buildTamCoast(seaM){
+  const K_=({potato:.35,low:.55,medium:.8,high:1,ultra:1.25})[QN]||.8;
+  let sd=4711;const R=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+  const cv=(w,fn)=>{const c=document.createElement('canvas');c.width=c.height=w;fn(c.getContext('2d'),w);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;};
+  // м'які плями кольору води та зерно піску
+  const seaTex=cv(256,(g,w)=>{g.fillStyle='rgb(238,240,242)';g.fillRect(0,0,w,w);let q=977;const r=()=>(q=(q*16807)%2147483647)/2147483647;
+    for(let i=0;i<150;i++){const x=r()*w,y=r()*w,rad=10+r()*34,c=r()<.5?'255,255,255':'196,212,224';
+      for(const ox of[-w,0,w])for(const oy of[-w,0,w]){const gr=g.createRadialGradient(x+ox,y+oy,0,x+ox,y+oy,rad);gr.addColorStop(0,'rgba('+c+',.32)');gr.addColorStop(1,'rgba('+c+',0)');g.fillStyle=gr;g.fillRect(x+ox-rad,y+oy-rad,rad*2,rad*2);}}});
+  for(let i=0;i<7280;i++)R();   // щоб каміння, човни й парасолі лишилися на тих самих місцях
+  seaTex.repeat.set(1/170,1/170);
+  // карта хвиль: R,G — нахил поверхні, B — висота; безшовна, з mip-рівнями, щоб удалині не рябіло
+  const waveTex=(()=>{const N=256,L=1024,H=new Float32Array(N*N),X=new Float32Array(N*N),Y=new Float32Array(N*N);let q=8123;const r=()=>(q=(q*16807)%2147483647)/2147483647;
+    const lh=new Float32Array(L),ld=new Float32Array(L);for(let i=0;i<L;i++){const a=i/L*6.2832,u=.5+.5*Math.sin(a);lh[i]=Math.pow(u,1.7);ld[i]=1.7*Math.pow(u,.7)*.5*Math.cos(a);}   // гострі гребені, пологі западини
+    for(let n=0;n<48;){const a=.6+(r()-.5)*3.4,k=3+r()*r()*19,kx=Math.round(Math.cos(a)*k),ky=Math.round(Math.sin(a)*k);if(!kx&&!ky)continue;n++;
+      const A=Math.pow(Math.hypot(kx,ky),-1.6),ph=(r()*L)|0;
+      for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x,j=((kx*x+ky*y)*(L/N)+ph)&(L-1);H[i]+=A*lh[j];X[i]+=A*kx*ld[j];Y[i]+=A*ky*ld[j];}}
+    let lo=1e9,hi=-1e9,m=0;for(let i=0;i<N*N;i++){lo=Math.min(lo,H[i]);hi=Math.max(hi,H[i]);m+=X[i]*X[i]+Y[i]*Y[i];}
+    const k=52/Math.sqrt(m/(2*N*N)),d=new Uint8Array(N*N*4);
+    for(let i=0;i<N*N;i++){d[i*4]=clamp(128+X[i]*k,0,255);d[i*4+1]=clamp(128+Y[i]*k,0,255);d[i*4+2]=(H[i]-lo)/(hi-lo)*255;d[i*4+3]=255;}
+    const t=new THREE.DataTexture(d,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t;})();
+  const sandTex=cv(128,(g,w)=>{g.fillStyle='rgb(242,242,242)';g.fillRect(0,0,w,w);for(let i=0;i<2600;i++){const v=R()<.5?255:196+R()*30;g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(R()*w,R()*w,1+R()*1.6,1+R()*1.6);}
+    for(let i=0;i<40;i++){g.fillStyle='rgba(120,110,95,.5)';g.beginPath();g.ellipse(R()*w,R()*w,1+R()*2,1+R()*1.5,R()*3,0,6.3);g.fill();}});
+  const tileT=cv(128,(g,w)=>{g.fillStyle='#b9b0a2';g.fillRect(0,0,w,w);for(let y=0;y<8;y++)for(let x=0;x<8;x++){const v=(R()*26|0)-13,off=(y%2)*8;g.fillStyle='rgb('+(188+v)+','+(178+v)+','+(162+v)+')';g.fillRect(x*16+off+1,y*16+1,14,14);if(x===7)g.fillRect(off-15,y*16+1,14,14);}});
+  const flatMat=(o)=>{const m=new THREE.MeshLambertMaterial(Object.assign({depthTest:false,depthWrite:false,side:THREE.DoubleSide},o));m.defines={NOFADE:''};return m;};
+  seaM.material.map=seaTex;seaM.material.needsUpdate=true;const uSea={value:0};
+  seaM.onBeforeRender=()=>{const t=performance.now()/1000;seaTex.offset.set(t*.006%1,t*.0035%1);uSea.value=t%1000;};
+  // хвилі кількох масштабів, відбиття справжнього неба, сонячна й місячна доріжки, рідкі баранці
+  const water=m=>{m.onBeforeCompile=sh=>{const D=dome.material.uniforms;sh.uniforms.uSea=uSea;sh.uniforms.uWave={value:waveTex};
+    for(const k of['uSd','uHor','uZen','uNight','uGlow','uOver'])sh.uniforms[k]=D[k];
+    sh.vertexShader='varying highp vec3 vSea;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvSea=(modelMatrix*vec4(transformed,1.0)).xyz;');
+    sh.fragmentShader='uniform highp float uSea;uniform sampler2D uWave;uniform vec3 uSd,uHor,uZen;uniform float uNight,uGlow,uOver;varying highp vec3 vSea;\n'+sh.fragmentShader.replace('#include <fog_fragment>',`{highp vec2 p=vSea.xz;highp float t=uSea;vec3 ev=cameraPosition-vSea;float dist=length(ev);vec3 vw=ev/dist;
+float near=1.0-smoothstep(120.0,550.0,dist);mat2 m1=mat2(0.8,0.6,-0.6,0.8);
+vec4 a=texture2D(uWave,p/190.0+t*vec2(0.008,0.005)),b=texture2D(uWave,m1*p/71.0+t*vec2(-0.015,0.021));
+vec2 sl=(a.rg*2.0-1.0)*0.09+((b.rg*2.0-1.0)*m1)*0.06*near;
+vec3 nw=normalize(vec3(-sl.x,1.0,-sl.y)),rf=reflect(-vw,nw);rf.y=abs(rf.y);
+vec3 sky=mix(mix(uHor,uZen,sqrt(clamp(rf.y,0.0,1.0))),vec3(0.55,0.58,0.63)*(1.0-0.8*uNight),uOver*0.75);
+float fr=0.02+0.98*pow(1.0-max(dot(nw,vw),0.0),5.0);
+vec3 col=gl_FragColor.rgb*vec3(0.58,0.72,0.82);
+col*=0.99-dot(sl,uSd.xz)*0.5+(a.b-0.45)*0.1*(0.4+0.6*near);
+col=mix(col,sky,clamp(fr*0.45,0.0,0.3));
+col+=mix(vec3(1.0,0.93,0.76),vec3(1.0,0.56,0.22),uGlow)*pow(max(dot(rf,uSd),0.0),90.0)*0.18*smoothstep(-0.03,0.12,uSd.y)*(1.0-uOver);
+gl_FragColor.rgb=col;}\n#include <fog_fragment>`);};
+    m.customProgramCacheKey=()=>'sea';m.needsUpdate=true;};
+  water(seaM.material);
+
+  const faceUp=L=>{const a=L.pts[0],b=L.pts[1];return(b.z-a.z)*a.nx-(b.x-a.x)*a.nz>0;};   // щоб грані дивилися вгору (інакше темні)
+  // стрічка вздовж берега: rows(i) → [[зсув углиб суші, колір], …]
+  function ribbon(line,rows,mat,order,noBusy,uvk){
+    const m=line.pts.length,CH_=50,up=faceUp(line);
+    for(let c0=0;c0<m-1;c0+=CH_){const pos=[],col=[],uv=[],nor=[],idx=[];let W=0,cnt=0;
+      for(let i=c0;i<=Math.min(m-1,c0+CH_);i++){const p=line.pts[i],r=rows(p,i);W=r.length;cnt++;
+        for(const[d,c]of r){const x=p.x+p.nx*d,z=p.z+p.nz*d;pos.push(x,.02,z);col.push(c[0],c[1],c[2]);uv.push(x*uvk,-z*uvk);nor.push(0,1,0);}}
+      for(let i=0;i<cnt-1;i++)for(let k=0;k<W-1;k++){const a=i*W+k,b=a+W;if(up)idx.push(a,b,a+1,b,b+1,a+1);else idx.push(a,a+1,b,b,a+1,b+1);}
+      const g=new THREE.BufferGeometry();g.setIndex(idx);g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+      g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeBoundingSphere();
+      const me=new THREE.Mesh(g,mat);me.renderOrder=order;me.receiveShadow=true;me.userData.noBusy=noBusy;scene.add(me);}
+  }
+
+  /* ---- точки берега з нормаллю в бік суші та типом (пляж/скелі) ---- */
+  const townFront=(x,z)=>x>-430&&x<-250&&z>-540&&z<140;
+  const VB=[-1560+TAM_DW[0],-1000+TAM_DW[1]];   // північний берег біля села
+  function prep(poly,closed,seed){
+    const src=closed?poly.concat([poly[0]]):poly,m=src.length;let s=0;
+    const pts=src.map((q,i)=>{const a=src[Math.max(0,i-2)],b=src[Math.min(m-1,i+2)],tx=b[0]-a[0],tz=b[1]-a[1],l=Math.hypot(tx,tz)||1;
+      if(i)s+=Math.hypot(q[0]-src[i-1][0],q[1]-src[i-1][1]);return{x:q[0],z:q[1],nx:-tz/l,nz:tx/l,s};});
+    let vote=0;for(let i=2;i<m-2;i+=7){const p=pts[i];if(Math.abs(p.x)>7900||Math.abs(p.z)>7900)continue;vote+=(wetPt(p.x+p.nx*3,p.z+p.nz*3)?-1:1);}
+    if(vote<0)for(const p of pts){p.nx=-p.nx;p.nz=-p.nz;}
+    for(const p of pts){const tf=townFront(p.x,p.z),vf=Math.hypot(p.x-VB[0],p.z-VB[1])<260,bd=cBridgeD(p.x,p.z);
+      let beach=clamp((cNoise(p.s/230,seed)-.32)*3.2,0,1);if(tf||vf)beach=1;p.b=beach;p.fd=cFocusD(p.x,p.z);
+      let B=2.6+beach*(13+cNoise(p.s/90,seed+5)*11);if(tf)B=20+cNoise(p.s/60,seed+7)*3;if(bd<90)B=Math.min(B,9+bd*.12);
+      while(B>1.5&&wetPt(p.x+p.nx*(B+5),p.z+p.nz*(B+5)))B*=.7;p.B=B;
+      let W=26+cNoise(p.s/110,seed+9)*24;while(W>6&&!wetPt(p.x-p.nx*W,p.z-p.nz*W))W*=.7;p.W=W;
+      p.tf=tf;}
+    return{pts,closed};
+  }
+  const lines=[prep(TAM_W,false,101),prep(TAM_E,false,202),prep(TAM_ISLE,true,303)];
+
+  /* ---- мілководдя: від глибокої води до світлої біля берега ---- */
+  const SEA=[47,127,181],rat=(r,g,b)=>[r/SEA[0],g/SEA[1],b/SEA[2]];
+  const shMat=flatMat({color:0x2f7fb5,map:seaTex,vertexColors:true});water(shMat);
+  const hx=h=>[(h>>16&255)/255,(h>>8&255)/255,(h&255)/255],mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+  for(const L of lines)ribbon(L,p=>{const W=p.W,s=p.b;return[[-W,[1,1,1]],[-W*.55,rat(58,146,188)],[-Math.min(9,W*.3),mix(rat(70,160,176),rat(80,174,184),s)],[-3,mix(rat(92,160,160),rat(128,194,184),s)],[.6,mix(rat(104,150,140),rat(160,196,168),s)]];},shMat,-9.69,true,1);
+
+  /* ---- мокрий і сухий пісок (або галька) з нерівним переходом у траву ---- */
+  const sandMat=flatMat({color:0xffffff,map:sandTex,vertexColors:true});
+  const k=1/.94,hk=h=>hx(h).map(v=>v*k);
+  for(const L of lines){const isle=L===lines[2];ribbon(L,p=>{const b=p.b,B=p.B,j=(cNoise(p.s/11,5)-.5)*4,j2=(cNoise(p.s/6,9)-.5)*5;
+    const wet=mix(hk(0x6e6a5e),hk(0x9d8660),b),damp=mix(hk(0x7f7b6d),hk(0xbca473),b),dry=mix(hk(0x948f81),hk(0xdfc996),b),dry2=mix(hk(0x86846f),hk(0xd3bd85),b);
+    const sh=isle?hk(0xb8aa78):hk(0x8f9552),gr=isle?hk(0xb8aa78):hk(0x678d41);
+    return[[-.3,wet],[Math.min(2.6,B*.45),damp],[Math.min(3.8,B*.65),dry],[B,dry2],[Math.max(B+.5,B+2.4+j),sh],[Math.max(B+1,B+5.5+j+j2),gr]];},sandMat,-9.66,false,1/7);}
+
+  /* ---- прибій: смуги піни, що набігають на берег (зсув вершин у шейдері) ---- */
+  const uT={value:0};
+  function foamMat(color,amp,speed){const m=flatMat({color,vertexColors:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor});   // transparent лишається false, щоб порядок шарів на землі не зламався
+    m.onBeforeCompile=sh=>{sh.uniforms.uT=uT;sh.uniforms.uWave={value:waveTex};
+      sh.vertexShader='attribute vec3 wave;attribute float edge;uniform highp float uT;varying float vE,vW;varying highp vec2 vF;\n'+sh.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n{float w=sin(uT*'+speed.toFixed(2)+'+wave.z);transformed.x+=wave.x*w*'+amp.toFixed(2)+';transformed.z+=wave.y*w*'+amp.toFixed(2)+';vE=edge;vW=0.72+0.28*sin(uT*'+speed.toFixed(2)+'+wave.z+1.1);vF=transformed.xz;}');
+      sh.fragmentShader='uniform highp float uT;uniform sampler2D uWave;varying float vE,vW;varying highp vec2 vF;\n'+sh.fragmentShader.replace('#include <fog_fragment>',`{float n=texture2D(uWave,vF/11.0+uT*vec2(0.021,-0.017)).b*0.5+texture2D(uWave,vF.yx/3.7-uT*vec2(0.047,0.031)).b*0.5;
+float tail=smoothstep(0.0,0.65,vE),lip=1.0-smoothstep(0.84,1.0,vE);
+float al=tail*lip*smoothstep(0.56-0.32*vE,0.74-0.32*vE,n)+smoothstep(0.62,0.8,vE)*lip*0.45;
+gl_FragColor.a=clamp(al*vW,0.0,0.95);}\n#include <fog_fragment>`);};
+    m.customProgramCacheKey=()=>'foam'+amp+speed;return m;}
+  function foam(L,off,width,mat,order,sparse,seed){
+    const m=L.pts.length,up=faceUp(L);
+    for(let c0=0;c0<m-1;c0+=50){const pos=[],wave=[],edge=[],nor=[],idx=[];let cnt=0;
+      for(let i=c0;i<=Math.min(m-1,c0+50);i++){const p=L.pts[i],n=cNoise(p.s/9,seed),w=p.fd>2600?0:width*1.8*Math.max(0,n-sparse)/(1-sparse)*(.6+cNoise(p.s/31,seed+1));
+        for(const[d,e]of[[off-w,0],[off+w*.6,1]]){pos.push(p.x+p.nx*d,.02,p.z+p.nz*d);edge.push(e);wave.push(p.nx,p.nz,cNoise(p.s/55,seed+2)*11);nor.push(0,1,0);}cnt++;}
+      for(let i=0;i<cnt-1;i++){const a=i*2;if(up)idx.push(a,a+2,a+1,a+2,a+3,a+1);else idx.push(a,a+1,a+2,a+2,a+1,a+3);}
+      const g=new THREE.BufferGeometry();g.setIndex(idx);g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('wave',new THREE.Float32BufferAttribute(wave,3));g.setAttribute('edge',new THREE.Float32BufferAttribute(edge,1));g.computeBoundingSphere();g.boundingSphere.radius+=4;
+      const me=new THREE.Mesh(g,mat);me.renderOrder=order;me.userData.noBusy=true;me.onBeforeRender=()=>{uT.value=performance.now()/1000;};scene.add(me);}
+  }
+  const f1=foamMat(0xf4fbfd,.9,1.25),f2=foamMat(0xbfe3e6,2.2,.8);
+  for(const L of lines){foam(L,-.3,1.25,f1,-9.64,.18,31);foam(L,-6.5,.8,f2,-9.65,.45,57);if(!Q.lp)foam(L,-13,.55,f2,-9.652,.6,83);}
+
+  /* ---- каміння та очерет (InstancedMesh: зникають від вибухів) ---- */
+  const rocks=[],reeds=[];
+  for(const L of lines)for(let i=1;i<L.pts.length;i++){const p=L.pts[i],a=L.pts[i-1],d=Math.hypot(p.x-a.x,p.z-a.z);if(p.fd>1700||cBridgeD(p.x,p.z)<40)continue;
+    if(p.b<.35){const big=cNoise(p.s/40,7);for(let n=R()*d*.55*K_*(1-p.b*2);n>0;n-=1){const t=R(),o=-4+R()*R()*9,sc=.35+R()*R()*1.9*(.5+big);
+          rocks.push({x:a.x+(p.x-a.x)*t+p.nx*o,z:a.z+(p.z-a.z)*t+p.nz*o,sc,y:sc*.22,c:R()});}}
+    else if(p.b<.8&&!p.tf&&cNoise(p.s/33,13)>.62){for(let n=0;n<d*1.1*K_;n++){const t=R(),o=-3.5+R()*5;reeds.push({x:a.x+(p.x-a.x)*t+p.nx*o,z:a.z+(p.z-a.z)*t+p.nz*o,h:1+R()*1.3,c:R()});}}
+    else if(R()<.05*K_&&!p.tf)rocks.push({x:p.x+p.nx*(R()*6-2),z:p.z+p.nz*(R()*6-2),sc:.25+R()*.6,y:.08,c:R()});}
+  for(const[px,pz,r]of TAM_PONDS)for(let i=0;i<260*K_;i++){const a=R()*6.283,o=r+(R()-.4)*3;reeds.push({x:px+Math.cos(a)*o,z:pz+Math.sin(a)*o,h:.8+R()*1.1,c:R()});}
+  // хвилерізи перед набережною
+  const east=lines[1].pts,nearZ=z=>east.reduce((b,p)=>p.x<-200&&Math.abs(p.z-z)<Math.abs(b.z-z)?p:b,{z:1e9,x:0});
+  for(const z of[-462,-322,-150,-66,40]){const p=nearZ(z);if(p.z>1e8)continue;for(let d=1;d<30;d+=1.25)for(let n=0;n<2;n++){const sc=(n?.8:1.35)*(.8+R()*.5);
+        rocks.push({x:p.x-p.nx*d+(R()-.5)*(n?3.4:1),z:p.z-p.nz*d+(R()-.5)*(n?3.4:1),sc,y:sc*(n?.15:.45),c:R()});}}
+  const M=new THREE.Matrix4(),Qt=new THREE.Quaternion(),E=new THREE.Euler(),V=new THREE.Vector3(),Sc=new THREE.Vector3(),C=new THREE.Color(),Z0_=new THREE.Matrix4().makeScale(0,0,0);
+  function inst(geo,mat,list,fn){const I=new THREE.InstancedMesh(geo,mat,Math.max(1,list.length));I.frustumCulled=false;I.receiveShadow=true;I.userData.noBusy=true;
+    list.forEach((o,i)=>{fn(o);I.setMatrixAt(i,M);I.setColorAt(i,C);});if(!list.length)I.setMatrixAt(0,Z0_);scene.add(I);return I;}
+  const RCOL=['#8d877b','#777268','#9a9284','#6c6962','#a39a88'];
+  const rockI=tamSplit(inst(new THREE.IcosahedronGeometry(1,0),new THREE.MeshLambertMaterial({color:0xffffff}),rocks,o=>{
+    M.compose(V.set(o.x,o.y,o.z),Qt.setFromEuler(E.set(o.c*6,o.c*17,o.c*3)),Sc.set(o.sc*(1+o.c*.5),o.sc*.7,o.sc));C.set(RCOL[(o.c*5)|0]);}),220,900);
+  const blade=new THREE.ConeGeometry(.09,1,3).translate(0,.5,0),RD=['#7d8f3e','#94a04a','#a89a55','#6d8236','#b3a66a'];
+  const reedI=tamSplit(inst(blade,new THREE.MeshLambertMaterial({color:0xffffff}),reeds,o=>{M.compose(V.set(o.x,0,o.z),Qt.setFromEuler(E.set((o.c-.5)*.45,o.c*9,(o.h-1.6)*.3)),Sc.set(1,o.h,1));C.set(RD[(o.c*5)|0]);}),220,400);
+
+  /* ---- набережна в місті, пірси, човни, парасолі, маяк ---- */
+  const cell=v=>Math.floor(v/S);
+  const put=(x,y,z,st,t,dd,oo)=>{const ix=cell(x),iz=cell(z);if(grid.has(K(ix,y,iz)))return false;addBlock(ix,y,iz,st,0,t||'box',0,dd||[S,S,S],oo||[0,0,0]);return true;};
+  const free=(x,z,r,h=4)=>{for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)for(let y=0;y<h;y++)if(grid.has(K(cell(x)+a,y,cell(z)+b)))return false;return true;};
+  const paveM=flatMat({color:0xffffff,map:tileT,vertexColors:true});
+  const front=east.filter(p=>p.tf&&p.z>-505&&p.z<118&&p.x<-255);
+  if(front.length>4){const W1=[1,1,1],curb=[.72,.72,.72];
+    ribbon({pts:front},p=>[[p.B+4.2,curb],[p.B+4.6,curb],[p.B+4.6,W1],[p.B+11,W1],[p.B+11,curb],[p.B+11.4,curb]],paveM,-9.62,false,1/6);
+    const at=z=>front.reduce((b,p)=>Math.abs(p.z-z)<Math.abs(b.z-z)?p:b,front[0]);
+    // доріжки від набережної до вулиць
+    for(const z of[-430,-300,-235,-170,-105]){const p=at(z),x0=p.x+p.nx*(p.B+11),x1=-262;if(x1-x0<4||Math.abs(p.z-z)>12)continue;
+      const g=new THREE.PlaneGeometry(x1-x0,5).rotateX(-Math.PI/2),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*(x1-x0)/6,u.getY(i)*5/6);
+      const me=new THREE.Mesh(g,flatMat({color:0xffffff,map:tileT}));me.position.set((x0+x1)/2,.02,z);me.renderOrder=-9.61;me.receiveShadow=true;scene.add(me);}
+    const gap=z=>z>-398&&z<-345;   // тут виходить міст
+    for(let z=-495;z<112;z+=22){const p=at(z);if(gap(z)||Math.abs(p.z-z)>9)continue;const x=p.x+p.nx*(p.B+5.6);if(free(x,p.z,1,6))lamp(x,p.z);
+      const x2=p.x+p.nx*(p.B+14.5);if(x2<-266&&free(x2,z+11,2,8))tree(x2,z+11);
+      const bz=z+11,q=at(bz),bx=q.x+q.nx*(q.B+6);if(!gap(bz)&&free(bx,bz,2))for(let i=-1;i<=1;i++){put(bx,0,bz+i*S,IRON,'box',[S*.55,S*.3,S*.9]);put(bx,1,bz+i*S,WOOD,'box',[S*.75,S*.12,S],[0,-1.14*S,0]);put(bx,2,bz+i*S,WOOD,'box',[S*.1,S*.38,S],[.3*S,-1.75*S,0]);}
+      // стежка для перехожих уздовж набережної
+      const a=at(z),b=at(z+22);if(!gap(z)&&!gap(z+22))PWM.push([a.x+a.nx*(a.B+8.6),a.z,b.x+b.nx*(b.B+8.6),b.z]);}
+    // пляж: парасолі й лежаки
+    const UC=['#d8483b','#2f7fc4','#f0b62c','#3da46b','#e8e2d4','#8a5ac0'],pole=sty('#d9d6cc'),bed=sty('#e9e3d2');
+    for(let z=-486;z<100;z+=9.5){if(gap(z)||R()<.3)continue;const p=at(z),o=7+R()*(p.B-10),x=p.x+p.nx*o,zz=z+(R()-.5)*3;if(Math.abs(p.z-z)>7||!free(x,zz,2)||wetPt(x,zz))continue;
+      const uc=sty(UC[(R()*UC.length)|0]);for(let y=0;y<3;y++)put(x,y,zz,pole,'cyl',[.12,S,.12]);put(x,3,zz,uc,'cone',[2.6,.7,2.6],[0,-S*.15,0]);
+      for(const s of[-1,1]){const bz=zz+s*1.6;if(R()<.75){put(x-.4,0,bz,bed,'box',[1.7,.22,.7],[0,-.1,0]);}}}
+  }
+  // дерев'яний пірс із човнами: від берега в море вздовж осі x або z
+  const deck=sty('#8a6239'),deck2=sty('#9a7144'),post=sty('#4d3825'),rail=sty('#6b4a2f');
+  function boat(x,z,ax,col){const hull=sty(col),low=sty(col,-.2),white=sty('#f1ede2'),wood=sty('#a87c4f'),wood2=sty('#8c633d'),dk=sty('#2b2f33'),glass=sty('#7fc0dc'),red=sty('#c4392f');
+    // u — уздовж (ніс +), w — упоперек; y0,h — низ і висота в клітинках
+    const P_=(u,w,y,st,len,wid,h,off=0,y0=0,t,du=0)=>put(x+(ax?w:u)*S,y,z+(ax?u:w)*S,st,t,ax?[S*wid,S*h,S*len]:[S*len,S*h,S*wid],[S*(ax?off:du),S*(y0+h/2-.5),S*(ax?du:off)]);
+    for(let u=-5;u<=5;u++){const hw=u>0?2.3*Math.sqrt(1-(u/5.6)**2):u<-3?2.3-(-3-u)*.22:2.3,m=Math.max(0,Math.round(hw-.3));
+      if(!m){P_(u,0,0,low,1,hw*1.4,1);P_(u,0,1,white,1,hw*1.8,.22);continue;}
+      for(const e of[-1,1]){P_(u,e*m,0,hull,1,.5,1,e*(hw-m-.4));P_(u,e*m,1,white,1.04,.34,.26,e*(hw-m-.17));}
+      for(let w=-m+1;w<m;w++)P_(u,w,0,(w+u)&1?wood:wood2,1,1,.35,0,0);}
+    for(let w=-1;w<=1;w++)P_(-5,w,0,low,.5,1,1);
+    // рубка з вікнами та дахом
+    for(let u=-3;u<=-1;u++)for(let w=-1;w<=1;w++){if(u===-2&&w===0)continue;P_(u,w,1,white,1,1,1,0,-.6);P_(u,w,2,u===-1||w?glass:white,.9,.9,.7,0,-.6);P_(u,w,3,red,1.25,1.25,.25,0,-.9);}
+    // щогла з прапорцем, лава та підвісний мотор
+    for(let y=1;y<6;y++)P_(2,0,y,wood2,.18,.18,y===1?1.6:1,0,y===1?-.6:0,'box');P_(1,0,5,red,.8,.06,.5,0,.2,'box',.1);
+    for(let w=-1;w<=1;w++)P_(0,w,1,wood,.45,1,.16,0,-.55);
+    P_(-6,0,0,dk,.6,.7,.8,0,.2,'box',.2);}
+  function pier(p,len){
+    const ax=Math.abs(p.nz)>Math.abs(p.nx)?1:0,dx=ax?0:-Math.sign(p.nx),dz=ax?-Math.sign(p.nz):0,x0=p.x-dx*6,z0=p.z-dz*6;
+    const W=(t,w)=>[x0+dx*t+(ax?w*S:0),z0+dz*t+(ax?0:w*S)];
+    const n=Math.round((len+6)/S);
+    for(let i=0;i<=n;i++){const head=i>n-7,hw=head?5:2;
+      for(let w=-hw;w<=hw;w++){const[x,z]=W(i*S,w);put(x,1,z,(i%2)?deck:deck2,'box',[S,S*.3,S],[0,-S*.35,0]);
+        if((i%5===0||i===n)&&Math.abs(w)===hw){put(x,0,z,post,'cyl',[.34,S,.34]);}
+        if(Math.abs(w)===hw&&i%3===0&&i>8)put(x,2,z,rail,'box',[.14,S*.9,.14],[0,-S*.55,0]);}
+      if(i<3)for(let w=-2;w<=2;w++){const[x,z]=W((i-1)*S,w);put(x,0,z,post,'box',[S,S*.5,S],[0,-S*.25,0]);}}
+    const BC=['#2f6fb0','#b9453a','#e6e2d8','#2e8b6a','#d28a2a'];let bi=(R()*5)|0;
+    for(const[t,w]of[[len*.45,6.4],[len*.45,-6.4],[len*.75,6.4],[len*.62,-6.4]]){const[x,z]=W(t+6,w);if(wetPt(x,z)&&free(x,z,3,3))boat(x,z,ax,BC[bi++%5]);}
+    const[lx,lz]=W(n*S,0);if(free(lx,lz,0,3)){}
+    return{x:x0,z:z0,dx,dz};
+  }
+  const piers=[];
+  {const p=nearZ(-205);if(p.z<1e8)piers.push(pier(p,48));}
+  {const p=lines[0].pts.reduce((b,q)=>Math.hypot(q.x-VB[0],q.z-VB[1])<Math.hypot(b.x-VB[0],b.z-VB[1])?q:b);piers.push(pier(p,40));
+    // стежка з села до пристані й витягнуті на пісок човни
+    const vz=-950+TAM_DW[1],z1=p.z+p.nz*(p.B+1),x=p.x+p.nx*(p.B+1);
+    const dist=Math.hypot(x-p.x,vz-z1),g=new THREE.PlaneGeometry(3.2,dist).rotateX(-Math.PI/2),me=new THREE.Mesh(g,flatMat({color:0xa89368,map:sandTex}));
+    me.position.set((x+p.x)/2,.02,(vz+z1)/2);me.rotation.y=Math.atan2(x-p.x,vz-z1);me.renderOrder=-9.61;me.receiveShadow=true;scene.add(me);
+    for(const off of[-38,-22,26]){const q=lines[0].pts.reduce((b,a)=>Math.abs(a.x-(p.x+off))+Math.abs(a.z-p.z)*.3<Math.abs(b.x-(p.x+off))+Math.abs(b.z-p.z)*.3?a:b);
+      const bx=q.x+q.nx*Math.min(9,q.B*.6),bz=q.z+q.nz*Math.min(9,q.B*.6);if(free(bx,bz,5,3)&&!wetPt(bx,bz))boat(bx,bz,1,['#3d78a8','#a8503f','#d9d3c3'][(R()*3)|0]);}}
+  // дерева й кущі над берегом біля села
+  {const west=lines[0].pts.filter(p=>Math.abs(p.x-VB[0])<330&&Math.abs(p.z-VB[1])<330),pathX=piers[1]?piers[1].x:1e9,vz=-950+TAM_DW[1];
+    for(let i=0,made=0;i<260&&made<34*K_&&west.length;i++){const p=west[(R()*west.length)|0],o=p.B+9+R()*R()*42,x=p.x+p.nx*o+(R()-.5)*8,z=p.z+p.nz*o+(R()-.5)*8;
+      if(Math.abs(x-pathX)<14||Math.abs(z-vz)<14||wetPt(x,z)||!free(x,z,3,9))continue;tree(x,z);made++;}}
+  // маяк на північному кінці міського пляжу
+  let lh=null;
+  {const p=nearZ(-512);if(p.z<1e8){let o=Math.min(p.B*.55,11);const x=p.x+p.nx*o,z=p.z+p.nz*o;
+    if(!wetPt(x,z)&&free(x,z,4,6)){lh=[x,z];const red=sty('#c23b30'),white=sty('#ece9e2'),stone=sty('#8d877b'),H=24,ix=cell(x),iz=cell(z);
+      const disc=(y,r0,r1,st,dd,oo)=>{for(let a=-5;a<=5;a++)for(let b=-5;b<=5;b++){const r=Math.hypot(a,b);if(r<=r1&&r>r0&&!grid.has(K(ix+a,y,iz+b)))addBlock(ix+a,y,iz+b,st,0,'box',0,dd||[S,S,S],oo||[0,0,0]);}};
+      disc(0,-1,4.3,stone);disc(1,-1,3.6,stone);
+      for(let y=2;y<H;y++){const r=y<9?3.2:y<17?2.7:2.3;disc(y,r-1.35,r,((y-2)/4|0)%2?white:red);if(y===8||y===16||y%6===0)disc(y,-1,r-1.35,stone);}
+      disc(H,-1,3.4,stone);disc(H+1,2.6,3.4,IRON,[S*.2,S*.7,S*.2],[0,-S*.15,0]);
+      for(let y=H+1;y<H+4;y++)disc(y,.6,1.9,sty('#8fd0e8',0,glassTex2,true));
+      for(let y=H+1;y<H+4;y++)disc(y,-1,.6,LAMPH);
+      disc(H+4,-1,2.3,red);disc(H+5,-1,1.5,red);disc(H+6,-1,.5,IRON,[.14,S*2,.14],[0,S*.5,0]);}}}
+
+  /* ---- острів: трава, рибальське селище з дорогою й пристанями, вежа, намети, гаї ---- */
+  {const br=[];for(let t=0;t<KB.LEN;t+=15){const q=KB.at(t);br.push(q);}
+    const land=(x,z,r)=>{if(!inPoly(TAM_ISLE,x,z))return false;for(let a=0;a<8;a++)if(!inPoly(TAM_ISLE,x+Math.cos(a*.785)*r,z+Math.sin(a*.785)*r))return false;return true;};
+    const clearB=(x,z)=>br.every(q=>(q.x-x)**2+(q.z-z)**2>900);
+    const xs=TAM_ISLE.map(q=>q[0]),zs=TAM_ISLE.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
+    const flatGeo=(tri,color,order)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(tri,3));g.computeVertexNormals();
+      const m=new THREE.Mesh(g,flatMat({color}));m.renderOrder=order;m.receiveShadow=true;m.userData.noBusy=true;scene.add(m);};
+    // найширше місце під селище
+    const inner=[];let C0=null,cr=0;
+    for(let x=x0;x<=x1;x+=22)for(let z=z0;z<=z1;z+=22){if(!land(x,z,30))continue;inner.push([x,z]);
+      let c=30;while(c<200&&land(x,z,c+10))c+=10;if(c>cr&&clearB(x,z)){cr=c;C0=[x,z];}}
+    const FL=[],inF=(x,z,m)=>FL.some(f=>x>f[0]-m&&x<f[2]+m&&z>f[1]-m&&z<f[3]+m);
+    if(C0){const[cx,cz]=C0,glass=sty('#8fd0e8',0,glassTex2,true),wood=sty('#8a6a45'),dark=sty('#5f4a33');
+      const road=(ax,az,bx,bz)=>{const l=Math.hypot(bx-ax,bz-az)||1,ox=-(bz-az)/l*2,oz=(bx-ax)/l*2;flatGeo([ax+ox,.02,az+oz,bx+ox,.02,bz+oz,bx-ox,.02,bz-oz,ax+ox,.02,az+oz,bx-ox,.02,bz-oz,ax-ox,.02,az-oz],0xa89368,-9.62);};
+      // хати обабіч дороги (ті самі моделі, що й у селі), колодязь і скирти
+      const V=window.TAMK,pk=a=>a[(R()*a.length)|0];
+      for(let i=-3;i<=3;i++)for(const e of[-1,1]){const x=cx+i*18+(R()-.5)*2,z=cz+e*(15+R()*2);
+        if(!land(x,z,12)||!clearB(x,z)||!free(x,z,8,10))continue;const w=11+((R()*3)|0),[col,tex]=pk(V.WALLS);
+        V.cottage(x,z,e<0?0:2,{w,d:9,h:5,col,tex,roof:pk(V.ROOFS),trim:pk(V.TRIMS),door:pk(['#6b4226','#3d5f7a','#4f6b3a']),du:(w>>1)-1,porch:R()<.7,front:R()<.4});}
+      if(land(cx+9,cz+5,6)&&free(cx+9,cz+5,3,6))V.well(cx+9,cz+5);
+      for(const o of[[-45,32],[-20,34],[30,-33]])if(land(cx+o[0],cz+o[1],8)&&free(cx+o[0],cz+o[1],4,5))V.haystack(cx+o[0],cz+o[1]);
+      road(cx-62,cz,cx+74,cz);
+      // пристані (ближня з дорогою від селища та дальня) і човни на піску
+      const pts=lines[2].pts,d2=(q,x,z)=>(q.x-x)**2+(q.z-z)**2;
+      const near=pts.reduce((b,q)=>d2(q,cx,cz)<d2(b,cx,cz)&&clearB(q.x,q.z)?q:b),far=pts.reduce((b,q)=>d2(q,cx,cz)>d2(b,cx,cz)&&clearB(q.x,q.z)?q:b);
+      for(const q of[near,far]){pier(q,40);const k=pts.indexOf(q);for(const o of[-9,-5,6,10]){const w=pts[(k+o+pts.length)%pts.length],bx=w.x+w.nx*4,bz=w.z+w.nz*4;if(!wetPt(bx,bz)&&free(bx,bz,5,3))boat(bx,bz,Math.abs(w.nx)>Math.abs(w.nz)?1:0,['#3d78a8','#a8503f','#d9d3c3','#2e8b6a'][(R()*4)|0]);}}
+      road(cx,cz,near.x,near.z);
+      // поля: смуги пшениці, зелені та ріллі, огорожа й скирти
+      {const CR=[['#d8bc55','#c4a63f'],['#86a83e','#6b8c30'],['#8a6440','#6e4e32']],W2=32,D2=42,post=sty('#8a6a44');
+        for(let i=0;i<500&&FL.length<9&&inner.length;i++){const[x,z]=inner[(R()*inner.length)|0];
+          if(Math.abs(x-cx)<120&&Math.abs(z-cz)<95)continue;
+          if(![[-W2,-D2],[W2,-D2],[W2,D2],[-W2,D2],[0,0],[0,-D2],[0,D2]].every(o=>land(x+o[0],z+o[1],10)&&clearB(x+o[0],z+o[1])&&free(x+o[0],z+o[1],3,6)))continue;
+          if(FL.some(f=>x+W2+6>f[0]&&x-W2-6<f[2]&&z+D2+6>f[1]&&z-D2-6<f[3]))continue;
+          const cr=CR[FL.length%3];FL.push([x-W2,z-D2,x+W2,z+D2]);
+          for(let k=0;k<16;k++){const a=x-W2+k*4,b=a+4;flatGeo([a,.018,z-D2,a,.018,z+D2,b,.018,z+D2,a,.018,z-D2,b,.018,z+D2,b,.018,z-D2],cr[k%2],-9.64);}
+          for(let a=-W2;a<=W2;a+=4)for(const e of[-D2-1,D2+1])put(x+a,0,z+e,post,'box',[S*.3,S,S*.3]);
+          for(let a=-D2;a<=D2;a+=4)for(const e of[-W2-1,W2+1])put(x+e,0,z+a,post,'box',[S*.3,S,S*.3]);
+          if(FL.length%3===1)for(const o of[[-14,-20],[10,4],[-4,24]])if(free(x+o[0],z+o[1],3,4))V.haystack(x+o[0],z+o[1]);}}
+      // дозорна вежа на кінці дороги
+      {const x=cx+80,z=cz;if(land(x,z,10)&&free(x,z,5,22)){const P_=(a,y,b,st)=>put(x+a*S,y,z+b*S,st);
+        for(let y=0;y<16;y++)for(const a of[-2,2])for(const b of[-2,2])P_(a,y,b,dark);
+        for(const y of[5,10])for(let a=-1;a<=1;a++)for(const e of[-2,2]){P_(a,y,e,wood);P_(e,y,a,wood);}
+        for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){P_(a,16,b,wood);if(Math.max(Math.abs(a),Math.abs(b))===3)P_(a,17,b,dark);}
+        for(let y=17;y<20;y++)for(const a of[-2,2])for(const b of[-2,2])P_(a,y,b,dark);
+        for(let k=0;k<3;k++)for(let a=-3+k;a<=3-k;a++)for(let b=-3+k;b<=3-k;b++)P_(a,20+k,b,sty('#a8483a'));}}
+      // намети туристів біля дальньої пристані
+      for(let i=0,made=0;i<60&&made<6;i++){const x=far.x+far.nx*(24+R()*30)+(R()-.5)*50,z=far.z+far.nz*(24+R()*30)+(R()-.5)*50;if(!land(x,z,8)||inF(x,z,5)||!clearB(x,z)||!free(x,z,5,5))continue;made++;
+        const c=sty(['#d9632e','#2f7bb8','#e0b030','#3c9a5a'][(R()*4)|0]);for(let y=0;y<3;y++){const r=2-y;for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)if(Math.max(Math.abs(a),Math.abs(b))===r&&!(y===0&&a===0&&b===r))put(x+a*S,y,z+b*S,c);}}}
+    // гаї по всьому острову (не на дорозі, не під мостом)
+    for(let i=0,made=0;i<900&&made<110*K_&&inner.length;i++){const q=inner[(R()*inner.length)|0],x=q[0]+(R()-.5)*26,z=q[1]+(R()-.5)*26;
+      if(!land(x,z,12)||inF(x,z,6)||!clearB(x,z)||cNoise(x/70+z/55,41)<.4||C0&&Math.abs(x-C0[0])<95&&Math.abs(z-C0[1])<30||!free(x,z,3,9))continue;tree(x,z);made++;}
+  }
+
+  function blast(p,Rb){if(p.y>14)return;const r2=(Rb*.85)**2;
+    for(const[I,list]of[[rockI,rocks],[reedI,reeds]]){let dirty=false;for(let i=0;i<list.length;i++){const o=list[i];if(!o.gone&&(o.x-p.x)**2+(o.z-p.z)**2<r2){o.gone=1;I.setMatrixAt(i,Z0_);dirty=true;}}if(dirty)I.instanceMatrix.needsUpdate=true;}}
+  return{blast,lines,rocks,reeds,piers,lh,front};
+}
+
+/* ===== Тамань: в'їзні щити міста й села (падають від вибухів, як щит Берёзовки) ===== */
+function tamSigns(){
+  const W=2048,H=512;
+  function art(name,sub,c0,c1,deco){const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+    const rr=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();};
+    const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,c0);bg.addColorStop(1,c1);g.fillStyle=bg;g.fillRect(0,0,W,H);
+    deco(g);
+    g.strokeStyle='#f6f8f4';g.lineWidth=16;rr(20,20,W-40,H-40,40);g.stroke();g.strokeStyle='rgba(255,255,255,.4)';g.lineWidth=3;rr(50,50,W-100,H-100,24);g.stroke();
+    g.textAlign='center';g.textBaseline='middle';g.fillStyle='rgba(255,255,255,.88)';g.font='600 58px Arial,sans-serif';g.fillText(sub,W/2,120);
+    let fs=220;g.font='bold '+fs+'px Arial,sans-serif';while(g.measureText(name).width>1140&&fs>110){fs-=6;g.font='bold '+fs+'px Arial,sans-serif';}
+    g.save();g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=12;g.shadowOffsetY=7;g.fillStyle='#fff';g.fillText(name,W/2,295);g.restore();
+    const t=new THREE.CanvasTexture(c);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;}
+  // море: хвилі внизу, маяк ліворуч, вітрильник праворуч
+  const sea=g=>{for(const[y,col]of[[405,'rgba(255,255,255,.22)'],[438,'rgba(120,200,230,.55)']]){g.fillStyle=col;g.beginPath();g.moveTo(0,H);g.lineTo(0,y);for(let x=0;x<W;x+=128)g.quadraticCurveTo(x+64,y-34,x+128,y);g.lineTo(W,H);g.fill();}
+    g.fillStyle='#f4f1e8';g.beginPath();g.moveTo(208,420);g.lineTo(232,170);g.lineTo(288,170);g.lineTo(312,420);g.fill();
+    g.fillStyle='#d2463a';for(const y of[215,315])g.fillRect(226-(y-170)*.09,y,68+(y-170)*.18,45);g.fillRect(222,150,76,22);
+    g.fillStyle='#ffe27a';g.fillRect(238,115,44,36);g.fillStyle='#d2463a';g.beginPath();g.moveTo(228,115);g.lineTo(260,80);g.lineTo(292,115);g.fill();
+    g.fillStyle='#f4f1e8';g.beginPath();g.moveTo(1790,130);g.lineTo(1790,355);g.lineTo(1660,355);g.fill();g.beginPath();g.moveTo(1808,170);g.lineTo(1808,355);g.lineTo(1900,355);g.fill();
+    g.fillStyle='#d2463a';g.beginPath();g.moveTo(1640,372);g.lineTo(1920,372);g.lineTo(1872,418);g.lineTo(1690,418);g.fill();};
+  // поле: соняшники з боків і смуга ріллі
+  const field=g=>{g.fillStyle='rgba(255,214,110,.35)';g.fillRect(0,430,W,H-430);
+    const flower=(x,y,k)=>{g.save();g.translate(x,y);g.scale(k,k);g.strokeStyle='#4f8a34';g.lineWidth=14;g.beginPath();g.moveTo(0,0);g.lineTo(0,190);g.stroke();
+      g.fillStyle='#5f9c3c';for(const e of[-1,1]){g.beginPath();g.ellipse(e*40,110+e*18,44,18,e*-.5,0,6.3);g.fill();}
+      g.fillStyle='#ffcc2e';for(let i=0;i<16;i++){g.save();g.rotate(i*Math.PI/8);g.beginPath();g.ellipse(0,-58,15,34,0,0,6.3);g.fill();g.restore();}
+      g.fillStyle='#5a3416';g.beginPath();g.arc(0,0,38,0,6.3);g.fill();g.restore();};
+    for(const e of[0,1]){const m=x=>e?W-x:x;flower(m(215),215,1.3);flower(m(355),320,.85);flower(m(110),340,.7);}};
+  const town=art('Тамань','ДОБРО ПОЖАЛОВАТЬ','#1f74b8','#0c3f72',sea), vil=art('Приморское','ДОБРО ПОЖАЛОВАТЬ В СЕЛО','#b0602c','#6f3414',field);
+  const frame=new THREE.MeshLambertMaterial({color:0xdfe3e6}),pst=mat('#4b5560'),bs=mat('#9b9b95');
+  // вільне місце поруч із заданою точкою: без блоків (будинки, дерева, ліхтарі) і не в морі
+  const clear=(x,z,ux,uz,w)=>{for(let t=-w/2;t<=w/2+.1;t+=S){const a=x+ux*t,b=z+uz*t;if(inSea(a,b,3))return false;for(let y=0;y<7;y++)for(let d=-1;d<=1;d++)if(grid.has(K(Math.floor(a/S)+(uz?d:0),y,Math.floor(b/S)+(ux?d:0))))return false;}return true;};
+  function put(tex,x,z,ry,w){const ux=Math.round(Math.cos(ry)),uz=-Math.round(Math.sin(ry)),h=w/4,y=h/2+3;   // (ux,uz) — уздовж щита
+    find:for(let r=0;r<=24;r+=2)for(const[a,b]of[[0,r],[0,-r],[r,0],[-r,0]]){const px=x+a*uz+b*ux,pz=z+a*ux+b*uz;if(clear(px,pz,ux,uz,w)){x=px;z=pz;break find;}}
+    const face=new THREE.MeshBasicMaterial({map:tex}),bd=new THREE.Mesh(new THREE.BoxGeometry(w,h,.18),[frame,frame,frame,frame,face,face]);bd.position.set(x,y,z);bd.rotation.y=ry;bd.castShadow=true;scene.add(bd);const ms=[bd];
+    for(const e of[-1,1]){const px=x+ux*e*w*.4,pz=z+uz*e*w*.4,nx=Math.sin(ry)*.2,nz=Math.cos(ry)*.2,p=new THREE.Mesh(new THREE.BoxGeometry(.22,y+1.4,.22),pst);p.position.set(px-nx,(y+1.4)/2,pz-nz);p.castShadow=true;scene.add(p);ms.push(p);
+      const f=new THREE.Mesh(new THREE.BoxGeometry(.8,.32,.8),bs);f.position.set(px-nx,.16,pz-nz);f.receiveShadow=true;scene.add(f);}
+    SGN.push({ms,c:new THREE.Vector3(x,y*.7,z),alive:true});}
+  const [DX,DZ]=TAM_DW,VZ=-950+DZ;
+  put(town,21,-72,0,11);              // з боку спавну
+  put(town,-275,-350,-Math.PI/2,9);   // з боку мосту
+  put(vil,-1370+DX,VZ-12,Math.PI/2,9);    // в'їзд у село від мосту
+  put(vil,-1736+DX,VZ+12,-Math.PI/2,9);   // західний край села
+}
+
 /* ===== Карта «Тамань» (за схемою: 1 px ≈ 1.3 м) ===== */
 // Тамань за планом карти: море і два материки (західний — із селом, східний — з містом Тамань); координати — пікселі плану
 const tamPt=p=>[1.3*p[0]-1876,1.3*p[1]-1907];
@@ -2129,17 +2746,229 @@ const TAM_K=4;   // у скільки разів збільшено відста
 const tamFar=p=>[1215+TAM_K*(p[0]-1215),1180+TAM_K*(p[1]-1180)];   // міст і острів — розтяг від східного кінця мосту
 const TAM_DW=[1.3*(TAM_K-1)*(540-1215),1.3*(TAM_K-1)*(735-1180)];   // зсув західного материка із селом, м
 const tamW=p=>{const q=tamPt(p);return [q[0]+TAM_DW[0],q[1]+TAM_DW[1]];};
+/* ===== Тамань: село — звивисті провулки, двори з парканами, різні хати ===== */
+// провулки: опорні точки в метрах відносно TAM_DW; w — півширина, hard — асфальт
+const TVIL=(()=>{
+  const L=[
+    {w:2.4,p:[[-1650,-950],[-1655,-896],[-1678,-844],[-1668,-784],[-1628,-742],[-1572,-738],[-1522,-716]]},
+    {w:2.6,hard:1,p:[[-1558,-950],[-1548,-896],[-1568,-838],[-1553,-778],[-1522,-716],[-1516,-664]]},
+    {w:2.2,p:[[-1426,-950],[-1438,-888],[-1416,-828],[-1430,-764],[-1468,-724],[-1522,-716]]},
+    {w:1.8,p:[[-1672,-830],[-1618,-842],[-1562,-822],[-1494,-838],[-1416,-828]]},
+    {w:2,p:[[-1704,-950],[-1690,-996],[-1636,-1020],[-1570,-1010],[-1524,-986],[-1508,-950]]}];
+  for(const l of L){const P=l.p,o=[];   // плавна крива (Catmull-Rom), крок близько 3 м
+    for(let i=0;i<P.length-1;i++){const a=P[Math.max(0,i-1)],b=P[i],c=P[i+1],d=P[Math.min(P.length-1,i+2)],n=Math.ceil(Math.hypot(c[0]-b[0],c[1]-b[1])/3);
+      for(let k=0;k<n;k++){const t=k/n,f=j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t);o.push([f(0),f(1)]);}}
+    o.push(P[P.length-1]);l.s=o;}
+  return{lanes:L};
+})();
+function buildTamVillage(){
+  const [DX,DZ]=TAM_DW; let sd=4711;
+  const R=()=>(sd=(sd*16807)%2147483647)/2147483647, pick=a=>a[(R()*a.length)|0], rr=(a,b)=>a+R()*(b-a), c=v=>Math.round(v/S);
+  const lean=QN==='lite'||QN==='potato', MAXLOT=lean?28:QN==='low'?48:90;
+  const roads=TVIL.lanes.map(l=>({hw:l.w,s:l.s.map(p=>[p[0]+DX,p[1]+DZ])}));
+  const main={hw:6.8,s:[]};for(let x=-1722;x<=-1392;x+=3)main.s.push([x+DX,-950+DZ]);
+  const all=[main,...roads], taken=[];   // taken — зайняті ділянки [x0,z0,x1,z1]
+  const roadFree=(r,m)=>all.every(q=>q.s.every(p=>p[0]<r[0]-q.hw-m||p[0]>r[2]+q.hw+m||p[1]<r[1]-q.hw-m||p[1]>r[3]+q.hw+m));
+  const boxFree=r=>taken.every(t=>r[2]<=t[0]||r[0]>=t[2]||r[3]<=t[1]||r[1]>=t[3]);
+  const dry=r=>{for(let x=r[0];;x+=4){for(let z=r[1];;z+=4){if(inSea(Math.min(x,r[2]),Math.min(z,r[3]),5))return false;if(z>=r[3])break;}if(x>=r[2])break;}return true;};
+  const inside=r=>r[0]>=-1748+DX&&r[2]<=-1376+DX&&r[1]>=-1066+DZ&&r[3]<=-564+DZ;
+
+  /* ---- пласкі шари на землі: дороги, стежки, двори, городи ---- */
+  const noise=(base,n)=>{const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d');g.fillStyle=base;g.fillRect(0,0,128,128);
+    for(let i=0;i<n;i++){g.fillStyle='rgba('+(R()<.5?'255,240,210':'40,25,10')+','+R()*.18+')';g.fillRect(R()*128,R()*128,1+R()*3,1+R()*3);}
+    const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;};
+  const earth=noise('#ffffff',2600);
+  const layer=(color,order)=>({p:[],uv:[],color,order});
+  const LY={yard:layer(0x84895a,-8.58),soil:layer(0x6e5138,-8.57),green:layer(0x55803a,-8.565),square:layer(0xb3a27e,-8.56),
+    dirt:layer(0xa58b62,-8.55),rut:layer(0x8a7150,-8.545),asph:layer(0x6a6c70,-8.548),path:layer(0xbda67c,-8.54)};
+  const tri=(L,a,b,d)=>{if((b[1]-a[1])*(d[0]-a[0])-(b[0]-a[0])*(d[1]-a[1])<0){const t=b;b=d;d=t;}for(const q of[a,b,d]){L.p.push(q[0],0,q[1]);L.uv.push(q[0]/9,q[1]/9);}};
+  const quadP=(L,a,b,d,e)=>{tri(L,a,b,d);tri(L,a,d,e);};
+  const rect=(L,x0,z0,x1,z1)=>quadP(L,[x0,z0],[x1,z0],[x1,z1],[x0,z1]);
+  const strip=(L,pts,w,off=0,wob=0)=>{const e=pts.map((p,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l,nz=(b[0]-a[0])/l,q=w+(R()-.5)*wob;
+      return[[p[0]+nx*(off+q),p[1]+nz*(off+q)],[p[0]+nx*(off-q),p[1]+nz*(off-q)]];});
+    for(let i=1;i<e.length;i++)quadP(L,e[i-1][0],e[i][0],e[i][1],e[i-1][1]);};
+  TVIL.lanes.forEach((l,i)=>{const s=roads[i].s;
+    if(l.hard)strip(LY.asph,s,l.w);else{strip(LY.dirt,s,l.w,0,.7);for(const e of[-1,1])strip(LY.rut,s,.32,e*l.w*.45,.2);}
+    const o=l.w-.5;for(let k=0;k<s.length-1;k+=8){const a=s[k],b=s[Math.min(s.length-1,k+8)],n=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/n*o,nz=(b[0]-a[0])/n*o;PWM.push([a[0]+nx,a[1]+nz,b[0]+nx,b[1]+nz]);}});
+
+  /* ---- блокові деталі ---- */
+  const put=(X,y,Z,m,t,dd,oo)=>{if(!grid.has(K(X,y,Z)))addBlock(X,y,Z,m,0,t||'box',0,dd||null,oo||null);};
+  const F=[[0,1],[1,0],[0,-1],[-1,0]];   // куди дивиться фасад: +z, +x, -z, -x
+  const frame=(cx,cz,w,d,face)=>{const W=face&1?d:w,D=face&1?w:d,ix=c(cx)-(W>>1),iz=c(cz)-(D>>1);
+    const at=(u,v)=>face===0?[ix+u,iz+v]:face===2?[ix+w-1-u,iz+d-1-v]:face===1?[ix+v,iz+w-1-u]:[ix+d-1-v,iz+u];
+    return{at,f:F[face],w,d};};
+  const cube=(fr,u,y,v,m)=>{const [X,Z]=fr.at(u,v);put(X,y,Z,m);};
+  // тонка деталь, повернута разом із фасадом: a — уздовж стіни, h — висота, t — товщина, out — зсув від стіни
+  const part=(fr,u,y,v,m,a,h,t,out=0,oy=-(1-h)/2)=>{const [X,Z]=fr.at(u,v),sd_=fr.f[0]!==0;put(X,y,Z,m,'box',sd_?[S*t,S*h,S*a]:[S*a,S*h,S*t],[fr.f[0]*out*S,oy*S,fr.f[1]*out*S]);};
+  // двосхилий дах; front — фронтоном до вулиці
+  const roof=(fr,y0,rm,gm,front)=>{const A=front?fr.d:fr.w,B=front?fr.w:fr.d;let top=y0;
+    for(let k=0;;k++){const a=2*k-1,b=B-2*k;if(a>b)break;top=y0+k;
+      for(let j=a;j<=b;j++)for(let i=0;i<A;i++){const sl=j-a<2||b-j<2,gb=i===0||i===A-1;irr=!sl&&!gb;cube(fr,front?j:i,y0+k,front?i:j,sl?rm:gm);}}
+    irr=false;return top;};
+  const WALLS=[['#efeadd',plasterTex],['#e8d7a2',plasterTex],['#cbdbe2',plasterTex],['#cfe0c6',plasterTex],['#e9c7ab',plasterTex],['#b0603f',brickTex],['#c48a5a',brickTex],['#efeadd',plasterTex]];
+  const ROOFS=['#8a3b2e','#a4492f','#5a6b4a','#6b7076','#6b4a3a','#3d6680','#7c2f33'], TRIMS=['#2f6fb0','#3a7a45','#7a4a2a','#f4f1e8','#2f8a8a'];
+  const glass=sty('#6fa8c7',0,glassTex2,true), floor=sty('#a8906a'), white=sty('#f4f1e8'), stone=sty('#8e8b85'), brick=sty('#8a4b3a',0,brickTex), wood=sty('#7a5a38'), log=sty('#9a6e43');
+
+  function cottage(cx,cz,face,o){
+    const {w,d,h}=o, fr=frame(cx,cz,w,d,face), wl=[-.03,0,.03].map(k=>sty(o.col,k,o.tex)), base=sty('#8a857c',0,brickTex), door=sty(o.door), trim=sty(o.trim);
+    const du=o.du, wins=[];for(let u=2;u<=w-3;u+=4)if(u<du-2||u>du+3)wins.push(u);
+    for(let y=0;y<h;y++)for(let u=0;u<w;u++)for(let v=0;v<d;v++){
+      const edge=u===0||u===w-1||v===0||v===d-1;
+      if(!edge){if(y===h-1){irr=true;cube(fr,u,y,v,floor);irr=false;}continue;}
+      const mid=y===1||y===2; let m=y===0?base:wl[(R()*3)|0];
+      if(v===d-1&&(u===du||u===du+1)&&y<h-1)m=door;
+      else if(mid&&((v===d-1&&wins.includes(u))||(v===0&&u%4===2&&u<w-1)||((u===0||u===w-1)&&(v===2||v===d-3))))m=glass;
+      cube(fr,u,y,v,m);}
+    for(const u of wins){part(fr,u,0,d,white,1,.2,.35,-.33,.4);for(const s of[-1,1])for(const y of[1,2])part(fr,u+s,y,d,trim,.55,1,.14,-.43);
+      part(fr,u,3,d,trim,1,.25,.2,-.4,-.37);}
+    const top=roof(fr,h,sty(o.roof,0,tileTex),wl[1],o.front);
+    for(let y=h;y<=top+2;y++){const [X,Z]=fr.at(w-3,d>>1);put(X,y,Z,brick);}
+    // ґанок із навісом
+    for(const u of[du,du+1])part(fr,u,0,d,stone,1,.3,.9);
+    if(o.porch){const rm=sty(o.roof,-.06,tileTex);for(const u of[du-1,du+2])for(let y=0;y<h-1;y++)part(fr,u,y,d+1,trim,.2,1,.2);
+      for(let u=du-1;u<=du+2;u++)for(const v of[d,d+1])part(fr,u,h-1,v,rm,1,.22,1,0,-.3);}
+    BLD.push({x:cx,z:cz,r:Math.max(w,d)*S*.5,hh:(top+1)*S,pop:2+((R()*4)|0)});
+    return fr;}
+  // прибудова-веранда збоку
+  function annex(fr,aw,o){const {w,d,h}=o,wm=sty(o.col,-.05,o.tex),rm=sty(o.roof,-.05,tileTex),trim=sty(o.trim);
+    for(let u=w;u<w+aw;u++)for(let v=1;v<d-1;v++){const end=u===w+aw-1,front=v===d-2,back=v===1;
+      if(end||front||back)for(let y=0;y<h-1;y++)cube(fr,u,y,v,y===0?wm:(front||end)&&(u+v)%3?glass:(y===1||y===2?trim:wm));
+      cube(fr,u,h-1,v,rm);}}
+  // сарай або літня кухня з односхилим дахом
+  function shed(cx,cz,face){const w=5+((R()*3)|0),d=5,h=3,fr=frame(cx,cz,w,d,face),m=pick([sty('#8a6a45'),sty('#6e5436'),sty('#d8d0bd',0,plasterTex),brick]),dr=sty('#4a3624'),rm=sty(pick(['#6d7378','#7a5a48','#5d6b5a']),0,tileTex);
+    for(let y=0;y<h;y++)for(let u=0;u<w;u++)for(let v=0;v<d;v++)if(u===0||u===w-1||v===0||v===d-1)cube(fr,u,y,v,v===d-1&&u===2&&y<2?dr:m);
+    for(let u=0;u<w;u++)for(let v=0;v<d;v++){irr=u>0&&u<w-1&&v>0&&v<d-1;cube(fr,u,h,v,rm);}irr=false;}
+
+  /* ---- дворові дрібниці ---- */
+  const well=(x,z)=>{const X=c(x),Z=c(z),r=sty('#8a3b2e',0,tileTex);put(X,0,Z,stone,'cyl',[S*1.5,S*1.1,S*1.5],[0,.05*S,0]);
+    for(const s of[-1,1])for(let y=0;y<3;y++)put(X+s,y,Z,wood,'box',[S*.2,S,S*.2],[0,0,0]);for(let i=-1;i<=1;i++)put(X+i,3,Z,r,'box',[S,S*.3,S*2],[0,-.3*S,0]);put(X,4,Z,r,'box',[S*2.6,S*.3,S],[0,-.6*S,0]);};
+  const haystack=(x,z)=>{const X=c(x),Z=c(z),m=sty('#c9a94a');put(X,0,Z,m,'cyl',[S*3.2,S*1.6,S*3.2],[0,.3*S,0]);put(X,1,Z,m,'cone',[S*3.6,S*2.6,S*3.6],[0,.9*S,0]);};
+  window.TAMK={cottage,well,haystack,WALLS,ROOFS,TRIMS};
+  const woodpile=(x,z)=>{const X=c(x),Z=c(z);for(let i=0;i<4;i++)for(let y=0;y<(i%3?3:2);y++)put(X+i,y,Z,(i+y)%2?log:wood,'box',[S*.95,S*.9,S*1.1],[0,y?-.1*S*y:-.05*S,0]);};
+  const sunflower=(X,Z)=>{const st=sty('#4a7a32'),hd=sty('#f2c230');put(X,0,Z,st,'cyl',[S*.12,S,S*.12],[0,0,0]);put(X,1,Z,st,'cyl',[S*.12,S,S*.12],[0,0,0]);put(X,2,Z,hd,'ico',[S*.75,S*.75,S*.4],[0,-.3*S,0]);};
+  const flower=(x,z)=>{put(c(x),0,c(z),sty(pick(['#d8456f','#f2c230','#8e4fc0','#f4f1e8','#c0392b'])),'ico',[S*.5,S*.45,S*.5],[0,-.3*S,0]);};
+  const fruitTree=(x,z)=>{const X=c(x),Z=c(z);for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)for(let y=0;y<6;y++)if(grid.has(K(X+a,y,Z+b)))return;
+    const green=pick(['#3f7d3a','#4a8c42','#58a04c','#6aa84f']),fruit=sty(pick(['#c0392b','#e8b02e','#e88b2e','#7a3a7a'])),tk=sty('#6b4a2f');
+    for(let y=0;y<3;y++)put(X,y,Z,tk,'cyl',[S*.4,S,S*.4],[0,0,0]);
+    for(let y=3;y<6;y++)for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const q=a*a+b*b+(y-4)*(y-4)*2;if(q>(y===4?5:4))continue;put(X+a,y,Z+b,q>1&&R()<.14?fruit:sty(green,((R()*3)|0)*.045-.045));}};
+  const FENCE=[   // паркан: дерев'яний штахетник, фарбований, тин, низький мур
+    {m:sty('#8a6a44'),p:[[1,.3,.14,0,-.15],[.3,1,.12,0,0],[.3,.55,.12,1,-.22]]},
+    {m:sty('#3f7a5a'),p:[[.45,1,.12,0,0],[.45,.6,.12,1,-.2],[1,.18,.1,0,.15]]},
+    {m:sty('#7a5a34'),p:[[1,.95,.3,0,-.02],[.25,.45,.25,1,-.28]]},
+    {m:sty('#a8785a',0,brickTex),p:[[1,.95,.45,0,-.02]]},
+    {m:sty('#cfd8dc'),p:[[.3,1,.12,0,0],[.3,.5,.12,1,-.25],[1,.16,.1,0,.2]]}];
+  const onRoad=(x,z,m)=>all.some(q=>q.s.some(p=>(p[0]-x)**2+(p[1]-z)**2<(q.hw+m)**2));
+  function fence(r,face,gate){const st=pick(FENCE),x0=c(r[0]+.4),x1=c(r[2]-.4),z0=c(r[1]+.4),z1=c(r[3]-.4);
+    const cell=(X,Z,alongX,front)=>{const x=(X+.5)*S,z=(Z+.5)*S;if(front&&Math.abs((alongX?x:z)-gate)<1.6)return;if(onRoad(x,z,.2)||inSea(x,z,1))return;
+      // кілька елементів в одній клітинці: верхні — поверхом вище
+      for(const [a,h,t,y,oy] of st.p){if(grid.has(K(X,y,Z)))continue;addBlock(X,y,Z,st.m,0,'box',0,alongX?[S*a,S*h,S*t]:[S*t,S*h,S*a],[0,oy*S,0]);}};
+    for(let X=x0;X<=x1;X++){cell(X,z0,true,face===2);cell(X,z1,true,face===0);}
+    for(let Z=z0+1;Z<z1;Z++){cell(x0,Z,false,face===3);cell(x1,Z,false,face===1);}}
+
+  /* ---- майдан: церква з дзвіницею, магазин, криниця ---- */
+  const sq=[-1524+DX,-942+DZ,-1452+DX,-872+DZ];taken.push(sq);
+  rect(LY.green,sq[0]+1,sq[1]+1,sq[2]-1,sq[3]-1);
+  const pav=(x0,z0,x1,z1)=>rect(LY.square,x0+DX,z0+DZ,x1+DX,z1+DZ);
+  pav(-1511,-942,-1503,-930);pav(-1516,-930,-1498,-922);pav(-1503,-928,-1456,-924);pav(-1481,-942,-1477,-924);pav(-1472,-924,-1454,-908);pav(-1470,-908,-1466,-888);
+  {const wl=sty('#f2efe6',0,plasterTex),rm=sty('#3f7a5a',0,tileTex),gold=sty('#e0b23a'),door=sty('#5b3a22');
+    const cx=-1507+DX,cz=-895+DZ,w=13,d=21,h=7,fr=frame(cx,cz,w,d,2);
+    for(let y=0;y<h;y++)for(let u=0;u<w;u++)for(let v=0;v<d;v++)if(u===0||u===w-1||v===0||v===d-1)cube(fr,u,y,v,(u===0||u===w-1)&&v%4===2&&y>1&&y<6?glass:wl);
+    const ridge=roof(fr,h,rm,wl,true);
+    // дзвіниця перед входом: вища за дах, з прорізами для дзвонів і шатровим верхом
+    const tw=7,th=18,tf=frame(cx,cz-(d+tw)*S/2,tw,tw,2);
+    for(let y=0;y<th;y++)for(let u=0;u<tw;u++)for(let v=0;v<tw;v++){const edge=u===0||u===tw-1||v===0||v===tw-1;if(!edge&&y!==th-1&&y!==11)continue;
+      if(edge&&y>=13&&y<=15&&(u===3||v===3))continue;cube(tf,u,y,v,edge&&v===tw-1&&u>=2&&u<=4&&y<4?door:wl);}
+    for(let k=0;k<4;k++)for(let u=k;u<tw-k;u++)for(let v=k;v<tw-k;v++)cube(tf,u,th+k,v,rm);
+    const [X,Z]=tf.at(3,3),top=th+4;
+    put(X,top,Z,gold,'ico',[S*3,S*3.6,S*3],[0,1.2*S,0]);
+    for(let y=top+1;y<=top+6;y++)put(X,y,Z,gold,'box',[S*.22,S,S*.22],[0,0,0]);
+    for(const s of[-1,1]){const [A,B]=tf.at(3+s,3);put(A,top+5,B,gold,'box',[S,S*.22,S*.22],[0,0,0]);}
+    BLD.push({x:cx,z:cz,r:d*S*.5,hh:(Math.max(ridge,top+6)+1)*S,pop:8});}
+  {const b=building(-1463+DX,-916+DZ,5,2.5,4,'#e8c9a0',6,'#8a3b2e');shopSign(b,'МАГАЗИН','#2a7d4f','#ffffff','🛒',4.4);}
+  well(-1468+DX,-885+DZ);
+  for(const x of[-1494,-1484,-1466])bench(x+DX,-921+DZ);
+  for(const [x,z] of[[-1520,-936],[-1493,-936],[-1464,-936],[-1456,-936],[-1488,-910],[-1488,-894],[-1488,-878],[-1478,-902],[-1478,-882],[-1456,-898],[-1457,-878],[-1520,-878]])tree(x+DX,z+DZ);
+  for(let x=-1494;x<=-1482;x+=1.5)for(const z of[-930,-916])flower(x+DX,z+DZ);
+  lamp(-1474+DX,-929+DZ);lamp(-1497+DX,-920+DZ);
+  for(let x=-1716;x<=-1396;x+=38)for(const e of[-1,1])if(Math.abs(x+1480)>12&&Math.abs(x+1507)>8&&all.slice(1).every(q=>q.s.every(p=>Math.hypot(p[0]-x-DX,p[1]-DZ+950-e*6.3)>q.hw+2)))lamp(x+DX,-950+e*6.3+DZ);
+
+  /* ---- двори вздовж вулиць ---- */
+  const lots=[];
+  const tryLot=(p,n,hw)=>{const face=Math.abs(n[0])>Math.abs(n[1])?(n[0]<0?1:3):(n[1]<0?0:2), big=rr(.9,1.12);
+    for(const k of[1,.85,.74]){const front=rr(16,21)*big*k, depth=rr(20,27)*k, W=face&1?depth:front, D=face&1?front:depth;
+      if(front<13)continue;
+      for(let off=hw+.6;off<hw+9;off+=1.2){
+        const cx=p[0]+(face&1?(face===1?-1:1)*(off+W/2):n[0]*off), cz=p[1]+(face&1?n[1]*off:(face===0?-1:1)*(off+D/2));
+        const r=[cx-W/2,cz-D/2,cx+W/2,cz+D/2];
+        if(inside(r)&&boxFree(r)&&roadFree(r,.4)&&dry(r))return{r,face,cx,cz,front,depth};}}
+    return null;};
+  const queue=[];for(const q of[main,...roads])for(const side of[-1,1])queue.push({q,side,i:1,acc:0,s:rr(2,8)});
+  for(let busy=true;busy&&lots.length<MAXLOT;){busy=false;
+    for(const w of queue){const q=w.q;
+      while(w.i<q.s.length&&lots.length<MAXLOT){const a=q.s[w.i-1],b=q.s[w.i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);w.i++;w.acc+=l;if(w.acc<w.s)continue;
+        const L=tryLot(b,[-(b[1]-a[1])/l*w.side,(b[0]-a[0])/l*w.side],q.hw);
+        if(L){lots.push(L);taken.push(L.r);w.s=w.acc+L.front*.9+rr(0,3);busy=true;break;}w.s=w.acc+3;}}}
+  lots.forEach((L,n)=>{const {r,face,cx,cz}=L, f=F[face], t=[f[1],-f[0]];   // t — уздовж фасаду, f — до вулиці
+    const P=(a,b)=>[cx+t[0]*a+f[0]*b,cz+t[1]*a+f[1]*b];   // a — вздовж вулиці, b — до вулиці (від центру двору)
+    const hf=L.front/2, hd=L.depth/2, col=pick(WALLS);
+    const o={w:Math.min(c(rr(8,11.5)),c(L.front-5)),d:c(rr(6,7.5)),h:4,col:col[0],tex:col[1],roof:pick(ROOFS),trim:pick(TRIMS),door:pick(['#5b3a22','#2f4a6a','#3a5a3a','#6b2f2a']),front:R()<.35,porch:R()<.7};
+    o.du=R()<.5?2+((R()*2)|0):o.w-5;
+    const side=R()<.5?-1:1, hw_=o.w*S/2, hdp=o.d*S/2, a=side*Math.max(0,hf-hw_-2.6), b=hd-hdp-rr(3.4,Math.max(3.5,L.depth*.26));
+    rect(LY.yard,r[0]+.4,r[1]+.4,r[2]-.4,r[3]-.4);
+    const [hx,hz]=P(a,b), fr=cottage(hx,hz,face,o);
+    // двері в координатах двору
+    const [dX,dZ]=fr.at(o.du,o.d), door=[(dX+.5)*S+(fr.at(o.du+1,o.d)[0]-dX)*S/2,(dZ+.5)*S+(fr.at(o.du+1,o.d)[1]-dZ)*S/2];
+    const da=(door[0]-cx)*t[0]+(door[1]-cz)*t[1], gate=P(da,hd);
+    strip(LY.path,[door,P(da,(b+hd)/2+.8),gate],.65,0,.2);
+    {const e=P(da,hd+7);strip(LY.path,[gate,e],.65,0,.2);}
+    if(o.w*S+4.2<L.front&&R()<.3&&a*(-1)>=0)annex(fr,4,o);
+    // сарай у дальньому кутку
+    if(L.depth>18&&R()<.85){const [x,z]=P(-side*(hf-3.4),-hd+3.4);shed(x,z,face);}
+    // город: грядки позаду хати
+    {const ga=side*hf*.08-hf*.0, x0=side>0?-hf*.18:-hf+1.6, x1=side>0?hf-1.6:hf*.18, b0=-hd+1.8, b1=b-hdp-2;
+      if(b1-b0>3.5){const p0=P(x0,b0),p1=P(x1,b1);rect(LY.soil,Math.min(p0[0],p1[0]),Math.min(p0[1],p1[1]),Math.max(p0[0],p1[0]),Math.max(p0[1],p1[1]));
+        for(let v=b0+.8,row=0;v<b1-.4;v+=1.5,row++){const q0=P(x0+.5,v),q1=P(x1-.5,v);strip(LY.green,[q0,q1],.32);
+          if(!lean&&row%2===0){const tall=row===0&&R()<.5;for(let u=x0+1;u<x1-.8;u+=tall?1.6:1.5){const [x,z]=P(u,v);if(tall)sunflower(c(x),c(z));else put(c(x),0,c(z),sty(pick(['#4a8c42','#58a04c','#6aa84f'])),'ico',[S*.8,S*.6,S*.8],[0,-.25*S,0]);}}}}}
+    fence(r,face,face&1?gate[1]:gate[0]);
+    // дрібниці
+    const k=R(); if(k<.22){const [x,z]=P(-side*(hf-3),hd-3.4);well(x,z);}else if(k<.4){const [x,z]=P(-side*(hf-3.6),b-hdp-.5);haystack(x,z);}else if(k<.62){const [x,z]=P(-side*(hf-2.6),b-1);woodpile(x,z);}
+    if(!lean)for(let i=0,m=3+((R()*5)|0);i<m;i++){const u=da+(i%2?1:-1)*(1.4+(i>>1)*.9);if(Math.abs(u)<hf-1){const [x,z]=P(u,hd-1.3);flower(x,z);}}
+    if((face===0||face===2)&&R()<.3){const [x,z]=P(da+3,hd-2.2);bench(x,z);}
+    // садок
+    for(let i=0,m=2+((R()*3)|0);i<m;i++){const [x,z]=P((i%2?side:-side)*rr(hf*.45,hf-2.4),rr(-hd+3,hd-3.5));if(i)fruitTree(x,z);else tree(x,z);}
+    for(let i=0;i<4;i++){const [x,z]=P(rr(-hf+2.2,hf-2.2),rr(-hd+2.5,hd-3));fruitTree(x,z);}});
+
+  /* ---- вільні місця: дерева, копиці, смужки городів ---- */
+  for(let i=0,n=0,N=lean?25:70;i<900&&n<N;i++){const x=rr(-1726,-1390)+DX,z=rr(-1046,-650)+DZ,q=[x-3,z-3,x+3,z+3];
+    if(!boxFree(q)||!roadFree(q,1)||!dry(q))continue;n++;taken.push(q);
+    if(n%9===0)haystack(x,z);else tree(x,z);}
+  for(let i=0,n=0;i<600&&n<14;i++){const x=rr(-1712,-1396)+DX,z=rr(-1036,-664)+DZ,w=rr(12,20),d=rr(10,18),q=[x-w/2,z-d/2,x+w/2,z+d/2];
+    if(!boxFree(q)||!roadFree(q,1)||!dry(q)||!inside(q))continue;n++;taken.push(q);
+    const hay=R()<.4;rect(hay?LY.yard:LY.soil,q[0],q[1],q[2],q[3]);if(!hay)for(let v=q[1]+1;v<q[3]-.5;v+=1.8)rect(LY.green,q[0]+.6,v,q[2]-.6,v+.7);}
+
+  for(let i=0,n=0;i<900&&n<(lean?3:9);i++){const x=rr(-1700,-1400)+DX,z=rr(-1000,-690)+DZ,q=[x-11,z-9,x+11,z+9];
+    if(!boxFree(q)||!roadFree(q,1)||!dry(q)||!inside(q))continue;n++;taken.push(q);for(let a=-8;a<=8;a+=5.3)for(let b=-6;b<=6;b+=6)fruitTree(x+a+(R()-.5),z+b+(R()-.5));}
+  for(const L of Object.values(LY)){if(!L.p.length)continue;const g=new THREE.BufferGeometry(),nr=new Float32Array(L.p.length);for(let i=1;i<nr.length;i+=3)nr[i]=1;
+    g.setAttribute('position',new THREE.Float32BufferAttribute(L.p,3));g.setAttribute('normal',new THREE.BufferAttribute(nr,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(L.uv,2));
+    const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:L.color,map:earth,depthTest:false,depthWrite:false}));m.renderOrder=L.order;m.receiveShadow=true;scene.add(m);}
+  return{lots:lots.length};
+}
 const TAM_W=[[-2403,60],[-1500,200],[-800,330],[-300,470],[0,537],[60,560],[200,620],[360,680],[470,680],[560,750],[607,830],[607,920],[580,965],[510,967],[440,1065],[340,1120],[60,1140],[0,1143],[-300,1180],[-800,1330],[-1500,1420],[-2403,1550]].map(tamW);   // із заходу на схід північним берегом і назад південним
 TAM_W[0][0]=TAM_W[TAM_W.length-1][0]=-8000;
 const TAM_E=[[7597,300],[5289,420],[4200,560],[3200,760],[2500,940],[1932,1030],[1800,1030],[1700,1012],[1640,1003],[1550,1003],[1420,1010],[1330,1030],[1240,1050],[1200,1090],[1190,1190],[1180,1350],[1170,1530],[1230,1850],[1140,2350],[1220,3100],[1150,4000],[1200,5313],[1180,6500],[1210,7621]].map(tamPt);   // від східного краю до південного
 const TAM_ISLE=[[762,752],[760,820],[790,870],[845,935],[900,955],[955,1012],[925,895],[865,795],[805,752]].map(p=>tamPt(tamFar(p)));
 const TAM_PONDS=[[1700,1110,22],[1735,1160,15]].map(([x,y,r])=>[...tamPt([x,y]),r]);
+if(TM){for(const[a,seed,closed,amp]of[[TAM_W,11,false,1],[TAM_E,23,false,1],[TAM_ISLE,37,true,.5]]){const r=coastify(a,seed,closed,amp);a.length=0;for(const q of r)a.push(q);}}
 const TAM_EAST=TAM_E.concat([[8000,8000]]), TAM_SEA=[[-8000,-8000],[8000,-8000],...TAM_E,[-8000,8000],...TAM_W.slice().reverse()];
-function inPoly(q,x,z){let c=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if((a[1]>z)!==(b[1]>z)&&x<a[0]+(b[0]-a[0])*(z-a[1])/(b[1]-a[1]))c=!c;}return c;}
+function inPoly(q,x,z){let c=false;
+  if(q.length>64){let B=q._b;if(!B){B=q._b=new Map();for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];for(let k=Math.floor(Math.min(a[1],b[1])/48);k<=Math.floor(Math.max(a[1],b[1])/48);k++)(B.get(k)||(B.set(k,[]),B.get(k))).push(a,b);}}   // довга берегова лінія: ребра по смугах
+    const E=B.get(Math.floor(z/48));if(E)for(let i=0;i<E.length;i+=2){const a=E[i],b=E[i+1];if((a[1]>z)!==(b[1]>z)&&x<a[0]+(b[0]-a[0])*(z-a[1])/(b[1]-a[1]))c=!c;}return c;}
+  for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if((a[1]>z)!==(b[1]>z)&&x<a[0]+(b[0]-a[0])*(z-a[1])/(b[1]-a[1]))c=!c;}return c;}
 function wetPt(x,z){if(Math.abs(x)>8000||Math.abs(z)>8000)return false;
   for(const [px,pz,r] of TAM_PONDS)if((x-px)**2+(z-pz)**2<r*r)return true;
   return !(inPoly(TAM_W,x,z)||inPoly(TAM_EAST,x,z)||inPoly(TAM_ISLE,x,z));}
 function inSea(x,z,m){if(wetPt(x,z))return true;if(m>0)for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)if((i||j)&&wetPt(x+i*m,z+j*m))return true;return false;}
+const TROADS=[];
 if(TM)(function(){
 const X=p=>1.3*p-1876, Z=p=>1.3*p-1907;
 // пласкі шари на землі (без тесту глибини, щоб не мерехтіли вдалині): море, потім острів і ставки
@@ -2147,35 +2976,416 @@ function decal(geo,col,order){const m=new THREE.Mesh(geo,new THREE.MeshLambertMa
   m.material.defines={NOFADE:''};m.renderOrder=order;m.receiveShadow=true;m.userData.noBusy=order<-9.75;scene.add(m);return m;}
 function shape(pts){const sh=new THREE.Shape();pts.forEach((p,i)=>sh[i?'lineTo':'moveTo'](p[0],-p[1]));return new THREE.ShapeGeometry(sh).rotateX(-Math.PI/2);}
 const flat=(x,z,w,l,col)=>rvPlane(x,z,w,l,.09,-4,col);
-decal(shape(TAM_SEA),0x2f7fb5,-9.8);   // береги — звичайна трава, як біля Березовки
+const seaM=decal(shape(TAM_SEA),0x194b72,-9.8);   // береги — звичайна трава, як біля Березовки
 // село, місто Тамань, острів під мостом, ставки
-decal(shape(TAM_ISLE),0xb8aa78,-9.7).position.y=.01;
-for(const [x,z,r] of TAM_PONDS)decal(new THREE.CircleGeometry(r,24).rotateX(-Math.PI/2),0x3b8f9e,-9.7).position.set(x,.01,z);
+{const m=decal(shape(TAM_ISLE),0xffffff,-9.7),t=gt.clone();t.repeat.set(1/8,1/8);t.needsUpdate=true;m.position.y=.01;
+  m.material.map=t;m.material.color=ground.material.color;m.material.emissive=ground.material.emissive;}
+for(const [x,z,r] of TAM_PONDS)decal(new THREE.CircleGeometry(r,24).rotateX(-Math.PI/2),0x20525e,-9.7).position.set(x,.01,z);
 
 // Кримський міст
 const P=[[540,735],[660,726],[800,724],[870,752],[930,800],[975,870],[1010,960],[1060,1048],[1120,1125],[1215,1180]].map(p=>tamPt(tamFar(p)));
 KB=buildBridge(P);
+{ // тінь Кримського моста на морі: настил, арки, опори (зникає там, де міст зруйновано)
+  const Q_=[],{ARC,LEN,at:axis,hAt,ways}=KB,pt=(s,lat,y)=>{const q=axis(s);return [q.x-q.uz*lat,y,q.z+q.ux*lat];};
+  for(const W of ways){const hw=W.w/2;
+    for(let s=0;s<LEN;s+=6){const e=Math.min(LEN,s+6),m=(s+e)/2;Q_.push([pt(s,W.c,hAt(s)),pt(e,W.c,hAt(e)),W.w,()=>{const k=W.under(m,0);return k!==null&&grid.has(k);}]);}
+    const y=s=>{const t=(s-ARC+85)/170;return hAt(s)-.6+144*t*(1-t);};
+    W.rib.forEach((side,i)=>side.forEach((rb,j)=>{const s0=ARC-85+j*170/side.length,s1=s0+170/side.length,lat=W.c+(i?1:-1)*(hw+.35);
+      Q_.push([pt(s0,lat,y(s0)),pt(s1,lat,y(s1)),1.7,()=>rb.keys.some(k=>grid.has(k))]);}));
+    for(const sp of W.sup)if(sp.pier)Q_.push([pt(sp.s,W.c,0),pt(sp.s,W.c,hAt(sp.s)-1),W.rail?4:7,()=>!sp.broken]);
+  }
+  waterShadow(Q_,.05);
+}
 
 // сучасне місто: сітка кварталів із бульваром
-const cols=['#e8ebee','#9fb7c9','#d8c7ae','#c9ccd1','#b5704f','#7f98ab'];
+const cols=['#d9b38c','#8fa9c0','#c9785d','#e0c675','#8fae8b','#56646f'];
 const x0=-260,z0=-495;
-for(let i=0;i<=8;i++)flat(x0+i*65,z0+195,i===4?18:8,398,0x44484d);
-for(let j=0;j<=6;j++)flat(x0+260,z0+j*65,528,j===3?18:8,0x44484d);
-for(let i=0;i<8;i++)for(let j=0;j<6;j++){
+const TSHOPS=[['ПРОДУКТЫ','#2a7d4f','#d9b38c','🍞','crates'],['АПТЕКА','#1c8f5a','#a9c4a0','✚'],['КАФЕ','#6b3fa0','#e0c675','☕','tables'],['РЫБНАЯ ЛАВКА','#14639e','#8fa9c0','🐟','crates'],
+  ['ВИНА ТАМАНИ','#7a1f3d','#c9785d','🍇','crates'],['СУВЕНИРЫ','#0f8a8a','#e3b98a','🐚'],['ПЕКАРНЯ','#a8691e','#d8a25a','🥖','tables'],['ЦВЕТЫ','#c2417a','#d99aa8','🌷','flowers'],
+  ['ПОЧТА','#2f6fb0','#9bb0c4','✉','mail'],['БАНК','#1f3a5f','#7f98ab','$','atm'],['КНИГИ','#7a4a2a','#b99a72','📖'],['МОРОЖЕНОЕ','#d6577a','#e8b7a0','🍦','tables'],
+  ['ПАРИКМАХЕРСКАЯ','#3b4a9c','#b0a0c8','✂','pole'],['ЭЛЕКТРОНИКА','#25303a','#8d949b','📱'],['СУПЕРМАРКЕТ','#d6322b','#e0c675','🛒','carts'],['ПИЦЦЕРИЯ','#b3262d','#d9a06a','🍕','tables']];
+let ns=0;
+for(let i=0;i<11;i++)for(let j=0;j<6;j++){
   const x=x0+32.5+i*65,z=z0+32.5+j*65,n=(i*7+j*3)%11,col=cols[(i+j*2)%6];
-  if(n===0){flat(x,z,46,46,0x5f8f45);for(let a=-16;a<=16;a+=16)for(let b=-16;b<=16;b+=16)if(a||b)tree(x+a,z+b);continue;}
-  if(n===5){const b=building(x,z,15,5,11,'#e4ded2',13);if(b)shopSign(b,'ТАМАНЬ МОЛЛ','#14639e','#ffffff','🛒',8);}
-  else if((i===3||i===4)&&(j===2||j===3))building(x,z,8,18,8,'#8fb4cc',0);   // висотки в центрі
-  else if(n%3===0){building(x-12,z,6,10,11,col,0);building(x+12,z,6,7,11,cols[(i+j)%6],0);}
-  else building(x,z,14,6+(n%4)*2,7,col,0);
-  lamp(x-24,z+24);tree(x+24,z+24);tree(x+24,z-24);
+  if(n===0){flat(x,z,49,49,0x5f8f45);for(let a=-16;a<=16;a+=16)for(let b=-16;b<=16;b+=16)if(a||b)tree(x+a,z+b);continue;}
+  if(n===5){const b=building(x,z,15,5,11,'#d8a25a',13);if(b)shopSign(b,'ТАМАНЬ МОЛЛ','#14639e','#ffffff','🛒',8);}
+  else if((i===3||i===4)&&(j===2||j===3)){const k=(i-3)*2+(j-2),th=[24,22,20,26][k];building(x,z,9,th,9,['#c7d1da','#5f7f9e','#e9eef2','#6b8f8a'][k],[10,7,8,7][k]);   // скляні хмарочоси в центрі
+    if(k===0||k===3)bSpire(x,Math.round(th*U),z,bm(7),sty('#b8bcc0'));}
+  else{const t=(i*3+j*5)%7, c2=cols[(i+j)%6];
+    if((t===1||t===2||t===6)&&(i+j)%2===0){                                                               // торговий квартал: 4 крамниці
+      for(const dz of[-10,10])for(const dx of[-11,11]){const q=TSHOPS[ns++%TSHOPS.length],b=building(x+dx,z+dz,8,5,7,q[2],5);
+        shopSign(b,q[0],q[1],'#ffffff',q[3],4.4);if(q[4])SEXT[q[4]](b);}}
+    else if(t===0)building(x,z,18,14+(i%3)*2,7,['#c2ab8a','#93aabd','#cf9273'][j%3],3);                         // панельна багатоповерхівка
+    else if(t===1)building(x,z,16,8+(j%3)*2,14,col,14,null,1);                                             // Г-подібний
+    else if(t===2)building(x,z,18,7+(i%2)*2,13,col,14,null,4);                                             // П-подібний
+    else if(t===3){let k=0;for(const dx of[-11,11])for(const dz of[-10,10]){                               // звичайні будинки з двосхилим дахом
+        building(x+dx,z+dz,8,3+((i+k)%2),6,['#e3d3a8','#d6e0c2','#e8c9b0','#cfd8dc'][(j+k)%4],6,['#8a3b2e','#4d5560','#6b3d2a','#3f5a46'][(i+k)%4]);k++;}}
+    else if(t===4)building(x,z,13,16,13,'#7fa3bd',(i+j)%2?7:14,null,(i+j)%2?10:8);                         // кругла або уступчаста вежа
+    else if(t===5)for(const[dx,h,c,sh]of[[-11,9,'#b5704f',2],[11,6,'#c9a06a',0]]){const q=TSHOPS[ns++%TSHOPS.length];shopSign(building(x+dx,z,8,h,11,c,0,null,sh),q[0],q[1],'#ffffff',q[3],4.4);}        // звичайні цегляні
+    else building(x,z,16,13,14,c2,14,null,12);                                                             // хрестоподібна висотка
+  }
+  const xp=i===3?18.5:22.5,xm=i===4?18.5:22.5,zp=j===2?18.5:22.5,zm=j===3?18.5:22.5;   // відступ від тротуарів
+  lamp(x-xm,z+zp);tree(x+xp,z+zp);tree(x+xp,z-zm);
 }
-flat(375,-300,230,18,0x44484d);flat(0,292,18,796,0x44484d);
-// невелике село
-for(let i=0;i<5;i++)for(let j=0;j<5;j++){const x=-1700+i*75+(j%2)*14,z=-905+j*82;
-  if(x>-1380&&(z<-855||z>-705))continue;
-  building(x+TAM_DW[0],z+TAM_DW[1],5,3,4,cols[(i+j)%2?2:4],0);tree(x+TAM_DW[0]+10,z+TAM_DW[1]+4);}
-flat(-1457+TAM_DW[0],-950+TAM_DW[1],566,7,0x8d7f66);flat(-278,-373,40,12,0x44484d);
+// село
+window.TVS=buildTamVillage();
+// хутори біля міста Тамань і польові дороги до них
+{for(const k in FB)delete FB[k];   // попередні пласкі шари вже намальовані
+  const boxes=TGR.concat(TGF.map(t=>[t[0]-t[2]/2,t[1]-t[3]/2,t[0]+t[2]/2,t[1]+t[3]/2]),AAT.map(t=>[t.x-6,t.z-6,t.x+6,t.z+6]));
+  const keep=[[-300,-535,495,-60],[260,-320,500,-280],[-24,-100,24,880],[-90,560,500,850]];   // місто, бульвар, траса, смуга
+  const fits=(x,z)=>{const f=[x-36,z-92,x+44,z+28];if(keep.concat(boxes).some(r=>hitRect(f,r,6))||FARMS.some(r=>hitRect(f,r,20)))return false;
+    for(let a=f[0];a<=f[2];a+=20)for(let b=f[1];b<=f[3];b+=20)if(inSea(a,b,8))return false;return true;};
+  const num=(QC==='potato'||QC==='lite')?3:QC==='low'?5:8, gates=[];
+  [[560,-430],[640,-130],[-150,330],[900,-320],[720,200],[420,320],[-140,520],[860,500]].slice(0,num).forEach((c,i)=>{
+    let q=null,best=1e12;for(let a=-300;a<=300;a+=20)for(let b=-300;b<=300;b+=20){const d=a*a+b*b;if(d<best&&fits(c[0]+a,c[1]+b)){best=d;q=[c[0]+a,c[1]+b];}}
+    if(!q)return;FARMS.push([q[0]-36,q[1]-92,q[0]+44,q[1]+28]);FARMG.push(q);farm(q[0],q[1],211+i*31);gates.push(q);});
+  // пошук шляху по клітинках 10 м; нові дороги приєднуються до вже прокладених
+  const C=10,x0=-360,z0=-680,W=180,H=160,N=W*H,blk=new Uint8Array(N),net=new Uint8Array(N);
+  const cell=(x,z)=>{const i=Math.round((x-x0)/C),j=Math.round((z-z0)/C);return i<0||j<0||i>=W||j>=H?-1:j*W+i;}, px=i=>x0+(i%W)*C, pz=i=>z0+(i/W|0)*C;
+  const solid=boxes.concat(FARMS,[[-267,-502,462,-98],[-12,-105,12,760],[262,-312,490,-288],[-300,-386,-262,-354]]);
+  for(let i=0;i<N;i++){const x=px(i),z=pz(i);if(inSea(x,z,6)||solid.some(r=>inRect(x,z,r,3)))blk[i]=1;}
+  const mark=(x,z)=>{const i=cell(x,z);if(i>=0)net[i]=1;};
+  const joins=new Map(), join=(x,z,ex,ez)=>{const i=cell(x,z);if(i>=0&&!blk[i]){net[i]=1;joins.set(i,[ex,ez]);}};   // з'їзди з краю асфальту
+  for(let z=-80;z<=200;z+=C)for(const d of[-1,1])join(d*20,z,d*10.6,z);
+  for(let x=470;x<=470;x+=C)for(const d of[-1,1])join(x,-300+d*20,x,-300+d*10.6);
+  join(475,-430,463.5,-430);join(475,-170,463.5,-170);
+  const clear=(a,b)=>{const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/4);for(let k=0;k<=n;k++){const i=cell(a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n);if(i<0||blk[i])return false;}return true;};
+  const seg=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.5)return;const dx=(b[0]-a[0])/L,dz=(b[1]-a[1])/L,mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;
+    quad('#9a825a',mx,mz,4.6,L+2.4,dx,dz);for(const o of[-1.1,1.1])quad('#76603f',mx-dz*o,mz+dx*o,.7,L+.7,dx,dz);
+    TROADS.push([a[0],a[1],b[0],b[1]]);for(let d=0;d<=L;d+=5)mark(a[0]+dx*d,a[1]+dz*d);};
+  for(const [gx,gz] of gates){const st=cell(gx,gz+40);if(st<0||blk[st])continue;
+    const dist=new Float32Array(N).fill(1e9),prev=new Int32Array(N).fill(-1),Q2=[st];dist[st]=0;let end=-1,bd=1e9;
+    for(let h=0;h<Q2.length;h++){const i=Q2[h];if(dist[i]>=bd)continue;if(net[i]){end=i;bd=dist[i];continue;}
+      for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++){const a=i%W+u,b=(i/W|0)+v,n=b*W+a;if((!u&&!v)||a<0||b<0||a>=W||b>=H||blk[n])continue;
+        const d=dist[i]+(u&&v?1.414:1);if(d<dist[n]){dist[n]=d;prev[n]=i;Q2.push(n);}}}
+    if(end<0)continue;const path=[];for(let j=end;j>=0;j=prev[j])path.push([px(j),pz(j)]);path.reverse();
+    seg([gx,gz+20],path[0]);if(joins.has(end))seg(path[path.length-1],joins.get(end));
+    for(let i=0;i<path.length-1;){let j=path.length-1;while(j>i+1&&!clear(path[i],path[j]))j--;seg(path[i],path[j]);i=j;}}
+  let o=-9;for(const c of['#9a825a','#76603f']){const a=FB[c];delete FB[c];if(!a)continue;   // нижче за асфальт і тротуари
+    const g=new THREE.BufferGeometry(),n=new Float32Array(a.length);for(let i=1;i<n.length;i+=3)n[i]=1;
+    g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(a),3));g.setAttribute('normal',new THREE.BufferAttribute(n,3));
+    const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:c,depthTest:false,depthWrite:false}));m.renderOrder=o;o+=.1;m.frustumCulled=false;scene.add(m);}
+  flushFlat();}
+// міські дрібниці для прогулянок пішки (легкі InstancedMesh; вибухи їх прибирають)
+{const L={box:[],cyl:[],ball:[]}, solid=[], signs=[];
+  const add=(g,x,y,z,w,h,d,c)=>L[g].push({x,y,z,w,h,d,c}), B=(...a)=>add('box',...a), C=(...a)=>add('cyl',...a), O=(...a)=>add('ball',...a);
+  const hard=(x,z,w,d,h)=>solid.push({x,z,w:w/2,d:d/2,h});
+  const signMt={};const sign=(x,y,z,w,h,text,bg)=>{let mt=signMt[text+bg];if(!mt){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,256,64);g.fillStyle='#fff';g.font='bold 36px Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,34,240);mt=signMt[text+bg]=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.DoubleSide});}
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mt);m.position.set(x,y,z);scene.add(m);signs.push(m);TAM_CH.push({o:m,x,z,r:w,far:450});};
+  const bench=(x,z)=>{B(x,.45,z,2,.1,.55,'#8a5a32');B(x,.85,z-.3,2,.45,.08,'#8a5a32');for(const o of[-.8,.8])B(x+o,.22,z,.12,.44,.5,'#2f3338');};
+  const bin=(x,z)=>{C(x,.45,z,.55,.9,.55,'#3f6b4a');C(x,.94,z,.62,.08,.62,'#22262a');};
+  const planter=(x,z)=>{B(x,.25,z,1.6,.5,.8,'#b7b2a8');for(let k=-1;k<=1;k++)O(x+k*.45,.65,z,.45,.4,.45,['#d8456f','#f2c230','#8e4fc0'][k+1]);};
+  const hydrant=(x,z)=>{C(x,.35,z,.34,.7,.34,'#c0392b');O(x,.75,z,.38,.28,.38,'#c0392b');B(x,.45,z,.6,.14,.14,'#c0392b');};
+  const car=(x,z,c)=>{B(x,.65,z,4.2,.6,1.8,c);B(x-.25,1.18,z,2.2,.55,1.7,'#2b3a4a');B(x-.25,1.49,z,2,.08,1.72,c);for(const a of[-1.4,1.4])for(const b of[-.85,.85])B(x+a,.33,z+b,.7,.66,.28,'#17181a');for(const b of[-.6,.6]){B(x+2.12,.72,z+b,.05,.18,.35,'#fff3c0');B(x-2.12,.72,z+b,.05,.18,.35,'#b3261e');}hard(x,z,4.2,1.8,1.5);};
+  const kiosk=(x,z,t,c)=>{B(x,1.2,z,3,2.4,2,'#eceae4');B(x,2.52,z+.25,3.4,.22,2.7,c);B(x,1.45,z+1.02,2.2,.9,.06,'#31495c');B(x,.95,z+1.15,2.4,.1,.35,'#8a5a32');sign(x,2.95,z+1.55,3,.65,t,c);hard(x,z,3,2,2.6);};
+  const cafe=(x,z)=>{for(const o of[-2.2,2.2]){C(x,1.2,z+o,.1,2.4,.1,'#8d949b');C(x,.75,z+o,1,.08,1,'#f1efe6');C(x,2.45,z+o,2.6,.14,2.6,o<0?'#c0392b':'#2f7bb8');O(x,2.58,z+o,.5,.3,.5,'#f1efe6');for(const a of[-.9,.9]){B(x+a,.45,z+o,.5,.08,.5,'#7a4a2a');B(x+a*1.28,.75,z+o,.08,.55,.5,'#7a4a2a');}}};
+  const stop=(x,z,d)=>{B(x,2.55,z,4.6,.14,1.8,'#2f6fb0');B(x,1.35,z-d*.8,4.4,2,.08,'#a9d4e6');for(const a of[-2.2,2.2])B(x+a,1.27,z-d*.8,.12,2.54,.12,'#3b4046');B(x,.5,z-d*.4,3,.1,.45,'#8a5a32');C(x+2.8,1.4,z+d*.5,.1,2.8,.1,'#8d949b');sign(x+2.8,2.9,z+d*.5,1.5,.4,'ОСТАНОВКА','#1f5fa8');hard(x,z-d*.8,4.4,.2,2.4);};
+  const fountain=(x,z)=>{C(x,.3,z,8,.6,8,'#c9c4b8');C(x,.62,z,7,.08,7,'#4fb0d0');C(x,1.2,z,.9,1.4,.9,'#c9c4b8');C(x,1.95,z,2.6,.25,2.6,'#c9c4b8');C(x,2.7,z,.25,1.4,.25,'#bfe8f5');O(x,3.5,z,1,.7,1,'#e4f7fd');hard(x,z,7.4,7.4,.8);};
+  const play=(x,z)=>{B(x,.12,z,3,.24,3,'#e2c98a');for(const a of[-1.6,1.6])B(x+a,.2,z,.2,.4,3.4,'#b5502b');for(const a of[3,6])C(x+a,1.25,z,.14,2.5,.14,'#d6322b');B(x+4.5,2.5,z,3.2,.14,.14,'#2f6fb0');for(const a of[3.8,5.2]){B(x+a,1.6,z,.05,1.8,.05,'#555a60');B(x+a,.7,z,.5,.08,.3,'#f2c230');}};
+  const cars=['#c0392b','#f1f2f3','#2f6fb0','#22262a','#e0a82e','#8d949b','#3a7a55'], kk=[['КВАС','#b8791f'],['МОРОЖЕНОЕ','#c2417a'],['КОФЕ','#6b4a3a'],['ПРЕССА','#1f5fa8'],['ХОТ-ДОГ','#c0392b']];
+  let nk=0;
+  for(let i=0;i<11;i++)for(let j=0;j<6;j++){const x=-227.5+i*65,z=-462.5+j*65,n=(i*7+j*3)%11,k=(i*5+j*7)%6;
+    // стовпчики біля кутів, дорожній знак і гідрант
+    for(const sx of[-1,1])for(const sz of[-1,1]){const ex=32.1-(Math.abs(x+sx*32.5)<1?9:4),ez=32.1-(Math.abs(z+sz*32.5+300)<1?9:4);for(let a=1;a<=3;a++){C(x+sx*(ex-a*1.8),.4,z+sz*ez,.18,.8,.18,'#3b4046');C(x+sx*ex,.4,z+sz*(ez-a*1.8),.18,.8,.18,'#3b4046');}}
+    C(x-20.5,1.4,z-20,.1,2.8,.1,'#8d949b');B(x-20.5,2.9,z-20,.8,.8,.08,k%2?'#2f6fb0':'#d6322b');B(x-20.5,2.9,z-20,.45,.16,.11,'#ffffff');
+    hydrant(x+20,z-8);
+    if(n===0){fountain(x,z);for(const a of[-5.5,5.5]){bench(x+a,z-6.2);bin(x+a+1.8,z-6.2);planter(x+a,z+6.2);}play(x-15,z-11);for(let a=0;a<9;a++){const px=x+10+(a%3)*.8,pz=z+10+(a/3|0)*.7;O(px,.18,pz,.28,.22,.4,'#8b929c');O(px,.34,pz+.18,.14,.14,.14,'#6d7480');}continue;}
+    const bus=(j===2||j===3)&&i%2===0;
+    if(bus)stop(x+8,z+(j===2?19.2:-19.2),j===2?1:-1);
+    if(!(bus&&j===2)){bench(x-6,z+17.5);bin(x-4,z+17.5);planter(x+5,z+17.8);bench(x+11,z+17.5);}
+    if(!(bus&&j===3))for(let a=-1;a<=1;a++)if((i+j+a+3)%4)car(x+a*6.5,z-17.5,cars[(i*3+j+a+7)%7]);
+    if(k<2){const t=kk[nk++%5];kiosk(x+(k?17:-17),z+6,t[0],t[1]);bin(x+(k?17:-17),z+9.5);}
+    else if(k===2)cafe(x-17.5,z+2);
+    else if(k===3){for(let a=0;a<5;a++){B(x+18,.35,z-2+a*.8,1.4,.7,.06,'#8d949b');if(a%2===0){for(const o of[-.55,.55])B(x+18+o,.35,z-1.6+a*.8,.08,.68,.68,'#17181a');B(x+18,.7,z-1.6+a*.8,1,.08,.08,cars[a]);}}}
+    else if(k===4){for(const a of[-2,2])C(x+a,1.5,z-22,.18,3,.18,'#3b4046');B(x,3.9,z-22,6,2,.15,'#22262a');sign(x,3.9,z-21.9,5.7,1.75,(i+j)%2?'ОТДЫХ НА МОРЕ':'ТАМАНЬ МОЛЛ',(i+j)%2?'#0f8a8a':'#14639e');}
+    else{for(const a of[0,1.3]){B(x-19,1,z+a,.8,2,1.1,a?'#2f6fb0':'#c0392b');B(x-18.58,1.25,z+a,.05,.9,.8,'#bfe3ea');}hard(x-19,z+.65,.8,2.4,2);B(x+18.5,.7,z+10,1.6,1.4,1,'#7f8c8d');hard(x+18.5,z+10,1.6,1,1.4);}
+  }
+  const geo={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(.5,.5,1,10),ball:new THREE.IcosahedronGeometry(.5,0)},meshes={},o=new THREE.Object3D(),col=new THREE.Color();
+  for(const g in L){const m=new THREE.InstancedMesh(geo[g],new THREE.MeshLambertMaterial({color:0xffffff}),L[g].length);
+    L[g].forEach((t,i)=>{o.position.set(t.x,t.y,t.z);o.scale.set(t.w,t.h,t.d);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,col.set(t.c));});
+    m.frustumCulled=false;m.receiveShadow=true;scene.add(m);meshes[g]=tamSplit(m,180,600);}
+  const none=new THREE.Matrix4().makeScale(0,0,0), near=(a,p,r)=>(a.x-p.x)**2+(a.z-p.z)**2<r*r;
+  window.citySolids=solid;window.cityHit=(x,y,z)=>solid.some(a=>!a.dead&&y<a.h&&Math.abs(x-a.x)<a.w&&Math.abs(z-a.z)<a.d);
+  window.cityBlast=(p,r)=>{for(const g in L){let hit=false;L[g].forEach((t,i)=>{if(!t.dead&&near(t,p,r+1)){t.dead=hit=true;meshes[g].setMatrixAt(i,none);}});if(hit)meshes[g].instanceMatrix.needsUpdate=true;}
+    for(const a of solid)if(near(a,p,r+1)){a.dead=true;a.h=0;}for(const m of signs)if(near(m.position,p,r+1)){m.userData.dead=1;m.visible=false;}};
+}
+TC=buildTamTown();
+TCOAST=buildTamCoast(seaM);
+if(!DUEL){ // ---- цілі Тамані ----
+  const n=v=>Math.max(1,Math.round(v/S)), keep=[[-310,-545,505,-55],[-120,-110,120,900],[440,-335,900,-265],[-90,540,520,880],[-1760+TAM_DW[0],-1070+TAM_DW[1],-1340+TAM_DW[0],-560+TAM_DW[1]]];
+  const br=[];for(let t=0;t<KB.LEN;t+=20)br.push(KB.at(t));
+  // найближче до бажаної точки вільне місце (sea — на воді, інакше на суші)
+  const spot=(px,pz,hw,hd,sea)=>{const ok=(x,z)=>{const q=[x-hw,z-hd,x+hw,z+hd];
+      if(keep.concat(FARMS,TGR).some(k=>q[0]<k[2]+8&&q[2]>k[0]-8&&q[1]<k[3]+8&&q[3]>k[1]-8))return false;
+      if(TROADS.some(t=>{for(let i=0;i<=10;i++){const a=t[0]+(t[2]-t[0])*i/10,b=t[1]+(t[3]-t[1])*i/10;if(a>q[0]-6&&a<q[2]+6&&b>q[1]-6&&b<q[3]+6)return true;}return false;}))return false;
+      for(let a=q[0];a<=q[2]+3;a+=6)for(let b=q[1];b<=q[3]+3;b+=6){if(wetPt(a,b)!==!!sea)return false;for(let y=0;y<4;y++)if(grid.has(K(tc(a),y,tc(b))))return false;}
+      return !br.some(o=>Math.hypot(o.x-x,o.z-z)<Math.max(hw,hd)+40);};
+    for(let d=0;d<900;d+=25)for(let a=0;a<6.28;a+=d?25/d:7){const x=px+Math.cos(a)*d,z=pz+Math.sin(a)*d;if(ok(x,z)){TGR.push([x-hw,z-hd,x+hw,z+hd]);return [tc(x),tc(z)];}}
+    return null;};
+  const target=(name,msg,at,thr,build)=>{if(!at)return;const g=tgObj(name,msg,1),T=[],[X,Z]=at;SITES.push({name,r:TGR[TGR.length-1],T});build(T,X,Z);DET[name]&&DET[name](T,X,Z);MORE[name]&&MORE[name](T,X,Z);tgEnt(T,thr,new THREE.Vector3(X*S,3,Z*S),()=>tgStep(g),g);};
+  const dk=sty('#2b2f33'),olive=sty('#566b3c'),olive2=sty('#45582f'),conc=sty('#9a978e'),grey=sty('#7d858c'),lg=sty('#c3c9ce'),red=sty('#b5362c'),wood=sty('#8a6a45'),win=sty('#7fb4cc');
+  const shell=(T,x,y,z,w,h,d,st,roof)=>{for(let a=0;a<w;a++)for(let b=0;b<d;b++)for(let c=0;c<h;c++){const e=!a||!b||a===w-1||b===d-1,top=c===h-1;if(e||top)tgCell(T,x+a-(w>>1),y+c,z+b-(d>>1),top&&roof?roof:st);}};
+
+  // деталі моделей: координати й розміри в клітинках (dtl малює їх лише на середній та вищій якості)
+  const P=(T,x,y,z,w,h,d,st,t,yaw,tilt)=>dtl(T,(x+.5)*S,(y+.5)*S,(z+.5)*S,w*S,h*S,d*S,st,t,yaw,tilt), Q2=Math.PI/2;
+  const tube=(T,x,y,z,len,dia,st)=>P(T,x,y,z,dia,len,dia,st,'cyl',Q2,Q2), wheel=(T,x,z)=>P(T,x,0,z,1.25,.6,1.25,dk,'cyl',0,Q2);
+  const yl=sty('#e0b53a'),orng=sty('#e06a2c'),wht=sty('#e8e8e2'),sand=sty('#b6a57c'),lit=sty('#fff2b0');
+  const SITES=[];
+  const DET={
+  'РЛС «Небо»':(T,X,Z)=>{const H=n(14),W=n(9),e=n(9)>>1;
+    for(let a=-W+1;a<W;a+=2)for(let y=2;y<n(9);y+=2)P(T,X+a,H+y,Z-.6,.6,.6,.2,dk);
+    for(let y=0;y<H;y++)P(T,X,y,Z-2,.7,1,.15,yl);
+    P(T,X,H+n(9)+1,Z,.7,.7,.7,red,'ico');P(T,X,0,Z+e+1,1.5,2,.2,dk);
+    for(const a of[-2,2]){P(T,X+a,2,Z+e+.6,1,.8,.2,win);P(T,X+e+2,0,Z+a,2,1.5,1.5,grey);}},
+  'ЗРК С-400':(T,X,Z)=>{const L=n(13),h=L>>1;
+    for(const o of[-n(8),n(8)]){const z=Z+o;
+      for(let a=-h+1;a<=h;a+=3)for(const b of[-3,3])wheel(T,X+a,z+b);
+      for(const a of[-h+1,-h+4])for(const b of[-1,1]){P(T,X+a,n(10),z+b,1.1,.5,1.1,lg,'cyl');P(T,X+a+1,n(6),z+b,.3,.6,1,dk);}
+      for(const b of[-2,2])P(T,X+h+1,1,z+b,.3,.5,.6,lit);}
+    for(let a=-3;a<=3;a++)for(let y=0;y<3;y++)P(T,X-n(13)+a,n(9)+1+y,Z,1,1,.35,(a+y)&1?olive:olive2);},
+  'Склад боєприпасів':(T,X,Z)=>{const L=n(14),h=Math.round(n(4.5)*.8);
+    for(const o of[-n(12),0,n(12)]){
+      for(let a=-1;a<=1;a++)for(let y=0;y<2;y++)P(T,X+o+a,y,Z+(L>>1),1,1,.25,(a+y)&1?dk:yl);
+      for(const b of[-2,2]){P(T,X+o,h+1,Z+b,.6,1.2,.6,grey,'cyl');P(T,X+o,h+2,Z+b,1.1,.25,1.1,dk,'cyl');}}
+    const xe=n(19),ze=n(14);
+    for(let x=-xe;x<=xe;x+=3){P(T,X+x,0,Z-ze,.2,1.8,.2,grey);if(Math.abs(x)>3)P(T,X+x,0,Z+ze,.2,1.8,.2,grey);}
+    for(let z=-ze+3;z<ze;z+=3)for(const x of[-xe,xe])P(T,X+x,0,Z+z,.2,1.8,.2,grey);},
+  'Командний бункер':(T,X,Z)=>{const w=n(16),d=n(11),h=n(5),z1=Z+d-(d>>1),top=h+n(3);
+    for(const a of[0,1])for(const y of[0,1])P(T,X+a,y,z1-.4,1,1,.2,dk);
+    for(let a=-(w>>1);a<=w>>1;a++)if(a<-1||a>2)P(T,X+a,0,z1+1,.95,.7,.8,sand);
+    P(T,X-3,top,Z,.3,1,.3,grey,'cyl');P(T,X-3,top+1,Z,3,.25,3,wht,'cyl',0,.9);
+    for(const a of[-(w>>1)+1,(w>>1)-2])for(let y=h;y<h+n(4);y++)P(T,X+a,y,Z-(d>>1)+1,.15,1,.15,dk,'cyl');},
+  'Великий десантний корабель':(T,X,Z)=>{const L=n(50),W=n(10)>>1,H=n(3.5),h=L>>1,sup=X-h+n(10),top=H+1+n(5)+n(3);
+    for(const b of[-W,W]){for(const a of[-3,2])tube(T,sup+a,H+2,Z+b,3,1,orng);
+      for(let a=-h;a<=h-n(10);a+=2)P(T,X+a,H+1,Z+b,.12,.9,.12,wht);}
+    P(T,X-h+n(11)-1,top,Z,3,2.4,3,wht,'ico');
+    P(T,X-h+2,H+1,Z,2.6,1.2,2.6,grey,'cyl');tube(T,X-h,H+2,Z,3,.35,dk);
+    for(const b of[-W-1,W+1])P(T,X+h-n(10),H-2,Z+b,.8,1.6,.3,dk);},
+  'Нафтобаза':(T,X,Z)=>{const R=n(5),H=n(9),e=n(16);
+    for(const [a,b] of[[-1,-1],[1,-1],[-1,1],[1,1]]){const x=X+a*n(9),z=Z+b*n(9);
+      for(let y=0;y<=H;y++)P(T,x,y,z+b*(R+.6),.7,1,.2,yl);
+      dRing(T,(x+.5)*S,(H+1.5)*S,(z+.5)*S,R*S,.15,.1,dk);
+      P(T,x,H+1,z,2,.7,2,grey,'cyl');P(T,x+2,H+1,z,.5,1.4,.5,red,'cyl');}
+    for(let a=-e;a<=e;a++){for(const b of[-e,e])P(T,X+a,0,Z+b,1,.6,.4,conc);if(Math.abs(a)<e)for(const b of[-e,e])P(T,X+b,0,Z+a,.4,.6,1,conc);}
+    for(const a of[-3,3]){P(T,X+a,2,Z,.9,.25,.9,red,'cyl');P(T,X,2,Z+a,.9,.25,.9,red,'cyl');}},
+  'Вертоліт на майданчику':(T,X,Z)=>{const L=n(5),Y=2+n(3),tx=X-L-n(7);
+    for(const y of[2,3])for(const b of[-1,1])P(T,X+L,y,Z+b,1.1,1,1,win,'ico');
+    for(const b of[-2,2]){P(T,X,2,Z+b,2,.25,1.2,olive2);tube(T,X,1,Z+b,3,.8,dk);}
+    for(const o of[-n(9)-1,n(9)+1]){P(T,X+o,Y+1,Z,1,.2,.5,yl);P(T,X,Y+1,Z+o,.5,.2,1,yl);}
+    P(T,tx,5,Z+.6,.3,3,.2,dk);P(T,tx+1,6,Z+.6,1.6,.3,.2,dk);P(T,X,Y+2,Z,1.2,.4,1.2,dk,'cyl');},
+  'ОТРК «Іскандер»':(T,X,Z)=>{const h=n(14)>>1;
+    for(let a=-h+1;a<=h;a+=3)for(const b of[-3,3])wheel(T,X+a,Z+b);
+    for(const b of[-1,1]){for(const y of[2,3])P(T,X-h-1,y,Z+b,.8,1,.2,dk);P(T,X+h+3,1,Z+b*2,.3,.5,.6,lit);}
+    for(const a of[-h,h-6])for(const b of[-4,4])P(T,X+a,0,Z+b,.8,.3,.8,grey,'cyl');},
+  'Підводний човен':(T,X,Z)=>{const h=n(40)>>1,R=n(3.5),top=R+n(4)+1,hull=sty('#23272c');
+    for(let y=0;y<=R+1;y++)P(T,X-h-1,y,Z,1,1,.25,y>R-1?red:hull);
+    for(const b of[-2,-1,1,2])P(T,X-h-1,1,Z+b,1,.25,1,hull);
+    P(T,X-h-2,1,Z,.3,3,.5,yl);P(T,X-h-2.6,1,Z,.3,.5,3,yl);
+    P(T,X+h+1,1,Z,2.2,2,2.2,hull,'ico');
+    for(const a of[1,3])P(T,X+a,top,Z,.25,2,.25,grey,'cyl');
+    for(const b of[-2,2])P(T,X+2,R+3,Z+b,2,.25,1,dk);
+    for(const a of[-n(10),-n(5),n(9)])P(T,X+a,R+1,Z,1.4,.25,1.4,grey,'cyl');}
+  };
+  // вантажівка забезпечення: load — тент (стиль) або 'tank' для паливозаправника
+  const truck=(T,x,z,load)=>{for(const a of[-2,0,2])for(const b of[-1,1])wheel(T,x+a,z+b);
+    for(let a=-3;a<=3;a++)for(let b=-1;b<=1;b++){P(T,x+a,1,z+b,1,.5,1,dk);
+      if(a>1)for(const y of[2,3])P(T,x+a,y,z+b,1,1,1,olive);else if(a<1&&load!=='tank')for(const y of[2,3])P(T,x+a,y,z+b,1,1,1,load);}
+    if(load==='tank')tube(T,x-1.5,2,z,3.8,2.6,lg);
+    for(const b of[-1,0,1])P(T,x+3.6,3,z+b,.2,.7,.9,win);for(const b of[-1,1])P(T,x+3.6,1,z+b,.2,.4,.4,lit);};
+  const cabWin=(T,x,z)=>{for(const a of[-1,0])for(const b of[-2.6,2.6])P(T,x+a,3,z+b,.8,.6,.2,win);};
+  const MORE={
+  'РЛС «Небо»':(T,X,Z)=>{const H=n(14),W=n(9);
+    for(const a of[-W+1,-(W>>1),W>>1,W-1])for(let y=1;y<=n(9);y++)P(T,X+a,H+y,Z+.6,.25,1,.25,grey);
+    for(const a of[-W,W])P(T,X+a,H+n(9)+1,Z,.4,.5,.4,red,'ico');truck(T,X-n(10),Z+n(7),olive2);},
+  'ЗРК С-400':(T,X,Z)=>{const L=n(13),h=L>>1;
+    for(const o of[-n(8),n(8)]){cabWin(T,X+h,Z+o);
+      for(const a of[-h+1,-h+4])for(const b of[-1,1])for(const y of[n(5),n(8)])P(T,X+a,y,Z+o+b*1.6,1.2,.25,.2,dk);}
+    truck(T,X+n(13),Z,olive);},
+  'Склад боєприпасів':(T,X,Z)=>{const L=n(14);
+    for(const o of[-n(12),0,n(12)])for(const y of[0,1])tube(T,X+o,y,Z+(L>>1)+2,3,.65,y?yl:olive);
+    truck(T,X-n(6),Z-n(11),olive2);},
+  'Командний бункер':(T,X,Z)=>{const w=n(16),h=n(5);truck(T,X,Z-n(8),olive);
+    for(let a=-(w>>1);a<=w>>1;a+=2)P(T,X+a,h,Z-(n(11)>>1),.9,.45,.9,sand);},
+  'Великий десантний корабель':(T,X,Z)=>{const L=n(50),W=n(10)>>1,H=n(3.5),h=L>>1;
+    for(const s of[-1,1]){for(let a=-h;a<=h-n(10);a++){P(T,X+a,0,Z+s*(W+.6),1,.4,.2,wht);if(!((a+h)%3))P(T,X+a,H-1,Z+s*(W+.6),.5,.5,.2,win);}
+      for(const y of[1,2])P(T,X+n(19),H+y,Z+s*2,2,.8,1,y>1?dk:grey);}},
+  'Нафтобаза':(T,X,Z)=>{const R=n(5),H=n(9);
+    for(const [a,b] of[[-1,-1],[1,-1],[-1,1],[1,1]])for(let y=0;y<=H;y++)P(T,X+a*n(9)+a*(R+.6),y,Z+b*n(9),.35,1,.35,y%4?grey:red,'cyl');
+    truck(T,X,Z+n(10),'tank');},
+  'Вертоліт на майданчику':(T,X,Z)=>{const R=n(9);truck(T,X,Z-n(11),'tank');
+    for(const a of[-R,R])for(const b of[-R,R])P(T,X+a,1,Z+b,.5,.5,.5,lit,'ico');
+    for(const b of[-1.6,1.6])tube(T,X-1,4,Z+b,2,.7,dk);},
+  'ОТРК «Іскандер»':(T,X,Z)=>{const h=n(14)>>1;cabWin(T,X+h,Z);truck(T,X,Z+n(7),olive2);},
+  'Підводний човен':(T,X,Z)=>{const h=n(40)>>1,R=n(3.5);
+    for(let a=-h+2;a<=h-2;a++){const q=Math.max(1,Math.round(R*Math.sqrt(1-(a/(h+1))**2)));for(const s of[-1,1])P(T,X+a,0,Z+s*(q+.6),1,.4,.2,red);}
+    for(const a of[0,2,4])P(T,X+a,R+n(4)-1,Z+1.6,.6,.4,.2,lit);}
+  };
+
+  target('РЛС «Небо»','Радіолокаційну станцію знищено!',spot(720,-560,14,12),.35,(T,X,Z)=>{const H=n(14);
+    shell(T,X,0,Z,n(9),n(4),n(9),olive,olive2);
+    for(const a of[-2,2])for(const b of[-2,2])tgLine(T,[X+a,n(4),Z+b],[X+a,H,Z+b],grey);
+    for(let y=n(7);y<H;y+=4)for(let a=-2;a<=2;a++){tgCell(T,X+a,y,Z-2,grey);tgCell(T,X+a,y,Z+2,grey);}
+    tgBox(T,X,H,Z,5,1,5,dk);const W=n(9);
+    for(let a=-W;a<=W;a++)for(let y=1;y<=n(9);y++)tgCell(T,X+a,H+y,Z,(a%3===0||y%3===0)?lg:olive2);});
+
+  target('ЗРК С-400','Зенітний комплекс знищено!',spot(760,120,18,14),.4,(T,X,Z)=>{
+    for(const o of[-n(8),n(8)]){const L=n(13),z=Z+o;
+      for(let a=-(L>>1);a<=L>>1;a++){for(let b=-2;b<=2;b++)tgCell(T,X+a,1,z+b,olive);if(Math.abs(a)%3===0)for(const b of[-2,2])tgCell(T,X+a,0,z+b,dk);}
+      shell(T,X+(L>>1)-1,2,z,4,n(2.6),5,olive,olive2);tgCell(T,X+(L>>1)+1,3,z,win);
+      for(const a of[-(L>>1)+1,-(L>>1)+4])for(const b of[-1,1])for(let y=2;y<n(10);y++)tgCell(T,X+a,y,z+b,y>=n(10)-2?dk:olive2);}
+    shell(T,X-n(13),0,Z,5,n(3),5,olive,olive2);tgLine(T,[X-n(13),n(3),Z],[X-n(13),n(9),Z],grey);});
+
+  target('Склад боєприпасів','Склад боєприпасів злетів у повітря!',spot(330,320,20,15),.45,(T,X,Z)=>{
+    for(const o of[-n(12),0,n(12)]){const L=n(14),R=n(4.5);
+      for(let b=-(L>>1);b<=L>>1;b++)for(let a=-R;a<=R;a++){const h=Math.round(Math.sqrt(R*R-a*a)*.8);tgCell(T,X+o+a,h,Z+b,sty('#6f8a48'));
+        for(let y=0;y<h;y++)if(Math.abs(a)>=R-1||b===-(L>>1)||(b===L>>1&&Math.abs(a)>1))tgCell(T,X+o+a,y,Z+b,conc);}
+      for(let a=-2;a<=2;a+=2)tgBox(T,X+o+a,0,Z+(L>>1)+4,1,1+((a+2)>>1&1),2,a?wood:red);}});
+
+  target('Командний бункер','Командний пункт знищено!',spot(-180,260,12,10),.35,(T,X,Z)=>{const w=n(16),d=n(11),h=n(5);
+    shell(T,X,0,Z,w,h,d,conc,sty('#77756d'));shell(T,X,h,Z,n(8),n(3),n(6),conc,olive2);
+    for(let a=-(w>>1)+2;a<(w>>1)-1;a+=3)tgCell(T,X+a,2,Z+d-1-(d>>1),dk);
+    tgLine(T,[X+2,h+n(3),Z],[X+2,h+n(14),Z],grey);for(let y=h+n(7);y<h+n(14);y+=4)for(let a=0;a<=4;a++)tgCell(T,X+a,y,Z,lg);});
+
+  target('Великий десантний корабель','Корабель пішов на дно!',spot(-750,-150,30,9,true),.35,(T,X,Z)=>{const L=n(50),W=n(10)>>1,H=n(3.5),h=L>>1;
+    for(let a=-h;a<=h;a++){const hw=a>h-n(10)?Math.max(0,Math.round(W*(h-a)/n(10))):W;
+      for(let b=-hw;b<=hw;b++){tgCell(T,X+a,H,Z+b,grey);tgCell(T,X+a,0,Z+b,red);
+        if(Math.abs(b)===hw||a===-h)for(let y=1;y<H;y++)tgCell(T,X+a,y,Z+b,sty('#59636c'));}}
+    shell(T,X-h+n(10),H+1,Z,n(12),n(5),W*2-1,lg,grey);shell(T,X-h+n(11),H+1+n(5),Z,n(6),n(3),W+1,lg,grey);
+    for(let a=-2;a<=2;a+=2)tgCell(T,X-h+n(11)+a,H+n(5)+2,Z+((W+1)>>1),win);
+    tgLine(T,[X-h+n(9),H+n(8),Z],[X-h+n(9),H+n(17),Z],dk);
+    shell(T,X+n(12),H+1,Z,4,3,4,olive2);tgLine(T,[X+n(12)+2,H+2,Z],[X+n(12)+n(6),H+3,Z],dk);});
+
+  const disc=(T,x,y,z,R,st,full)=>{for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++){const q=Math.hypot(a,b);if(q<=R+.3&&(full||q>R-1))tgCell(T,x+a,y,z+b,st);}};
+  target('Нафтобаза','Нафтобаза палає!',spot(880,-110,20,20),.4,(T,X,Z)=>{const R=n(5),H=n(9);
+    for(const [a,b] of[[-1,-1],[1,-1],[-1,1],[1,1]]){const x=X+a*n(9),z=Z+b*n(9);for(let y=0;y<H;y++)disc(T,x,y,z,R,y===(H>>1)?red:lg);disc(T,x,H,z,R,grey,true);}
+    tgLine(T,[X-n(9),1,Z],[X+n(9),1,Z],dk);tgLine(T,[X,1,Z-n(9)],[X,1,Z+n(9)],dk);});
+
+  target('Вертоліт на майданчику','Вертоліт знищено!',spot(430,140,13,13),.3,(T,X,Z)=>{const R=n(9),L=n(5);
+    for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++)if(Math.abs(a)===R||Math.abs(b)===R)tgCell(T,X+a,0,Z+b,sty('#e0b53a'));
+    for(const b of[-2,2])tgLine(T,[X-3,0,Z+b],[X+3,0,Z+b],dk);for(const a of[-2,2])for(const b of[-2,2])tgCell(T,X+a,1,Z+b,dk);
+    shell(T,X,2,Z,L*2,n(3),3,olive,olive2);tgCell(T,X+L,3,Z,win);tgCell(T,X+L,2,Z,win);
+    tgLine(T,[X-L-1,3,Z],[X-L-n(7),3,Z],olive2);tgLine(T,[X-L-n(7),3,Z],[X-L-n(7),6,Z],olive);
+    const Y=2+n(3);tgCell(T,X,Y,Z,grey);tgLine(T,[X-n(9),Y+1,Z],[X+n(9),Y+1,Z],dk);tgLine(T,[X,Y+1,Z-n(9)],[X,Y+1,Z+n(9)],dk);});
+
+  target('ОТРК «Іскандер»','Ракетний комплекс знищено!',spot(-220,430,14,9),.4,(T,X,Z)=>{const h=n(14)>>1;
+    for(let a=-h;a<=h;a++){for(let b=-2;b<=2;b++)tgCell(T,X+a,1,Z+b,olive);if(Math.abs(a)%3===0)for(const b of[-2,2])tgCell(T,X+a,0,Z+b,dk);}
+    shell(T,X+h-1,2,Z,4,n(2.6),5,olive,olive2);tgCell(T,X+h+1,3,Z,win);
+    for(const b of[-1,1]){for(let a=-h;a<h-3;a++){const y=2+Math.round((a+h)*.45);tgCell(T,X+a,y,Z+b,lg);tgCell(T,X+a,y+1,Z+b,lg);}tgCell(T,X+h-3,2+Math.round((h*2-3)*.45),Z+b,red);}});
+
+  target('Підводний човен','Підводний човен потоплено!',spot(-760,160,26,7,true),.35,(T,X,Z)=>{const h=n(40)>>1,R=n(3.5),hull=sty('#23272c');
+    for(let a=-h;a<=h;a++){const q=Math.max(1,Math.round(R*Math.sqrt(1-(a/(h+1))**2)));for(let b=-q;b<=q;b++){const t=Math.round(Math.sqrt(q*q-b*b));tgCell(T,X+a,t,Z+b,hull);tgCell(T,X+a,0,Z+b,hull);if(Math.abs(b)>=q-1)for(let y=1;y<t;y++)tgCell(T,X+a,y,Z+b,hull);}}
+    shell(T,X+2,R+1,Z,n(7),n(4),3,hull,dk);tgLine(T,[X+3,R+n(4),Z],[X+3,R+n(9),Z],grey);});
+  /* нові цілі: блоки ставляться на будь-якій якості, щоб ціль завжди існувала */
+  {const B=(T,x,y,z,w,h,d,st,t,yaw,tilt)=>{const ix=Math.floor(x+.5),iy=Math.max(0,Math.floor(y+.5)),iz=Math.floor(z+.5);if(grid.has(K(ix,iy,iz)))return;
+    TILT=tilt||0;addBlock(ix,iy,iz,st,0,t||'box',yaw||0,[w*S,h*S,d*S],[(x-ix)*S,(y-iy)*S,(z-iz)*S]);TILT=0;T.push(grid.get(K(ix,iy,iz)));};
+  const tb=(T,x,y,z,len,dia,st)=>B(T,x,y,z,dia,len,dia,st,'cyl',Q2,Q2), whl=(T,x,z,d)=>B(T,x,0,z,d,.6,d,dk,'cyl',0,Q2);
+  const jet=sty('#8796a5'),jet2=sty('#5f6e7d');
+
+  target('Винищувач Су-35','Су-35 знищено!',spot(620,420,14,11),.35,(T,X,Z)=>{const h=n(9),sp=n(7);
+    for(let a=-h;a<=h;a++){const w=a<h-4?1:0;for(let b=-w;b<=w;b++)B(T,X+a,2,Z+b,1,.9,1,jet);if(a>-h+1&&a<h-5)B(T,X+a,3,Z,1,.5,.9,jet2);}
+    B(T,X+h+1,2,Z,2,.8,.8,jet2,'ico');tb(T,X+h+2.6,2,Z,1.4,.12,dk);for(const a of[h-5,h-4])B(T,X+a,3,Z,1.2,1,.9,win,'ico');
+    for(const s of[-1,1]){for(let b=2;b<=sp;b++)for(let a=-5;a<=4-b;a++)B(T,X+a,2,Z+s*b,1,.22,1,(b===sp)?jet2:jet);
+      for(let y=3;y<=6;y++)for(let a=-h;a<=-h+6-y;a++)B(T,X+a,y,Z+s*2,1,1,.2,y===6?red:jet2);
+      for(let b=2;b<=4;b++)for(let a=-h;a<=-h+4-b;a++)B(T,X+a,2,Z+s*b,1,.2,1,jet2);
+      for(let a=-h;a<=-h+8;a++)B(T,X+a,1,Z+s,1,.9,.9,jet2);tb(T,X-h-1,1,Z+s,1.2,1,dk);
+      B(T,X-2,1,Z+s*2,.25,1,.25,lg);whl(T,X-2,Z+s*2,1.2);
+      for(const b of[4,6]){tb(T,X-2,1.2,Z+s*b,4,.4,wht);B(T,X+.4,1.2,Z+s*b,.8,.35,.35,red,'ico');}}
+    B(T,X+h-5,1,Z,.25,1,.25,lg);whl(T,X+h-5,Z,1);});
+
+  target('Танковий взвод Т-72','Танковий взвод знищено!',spot(-180,640,11,13),.4,(T,X,Z)=>{
+    for(const o of[-n(7),0,n(7)]){const z=Z+o,x=X-1;
+      for(const s of[-2,2]){for(let a=-4;a<=4;a+=2)whl(T,x+a,z+s,1.5);for(let a=-4;a<=4;a++)B(T,x+a,1,z+s,1,.35,1.1,dk);}
+      for(let a=-4;a<=4;a++)for(let b=-1;b<=1;b++)B(T,x+a,1,z+b,1,.9,1,olive);for(let b=-1;b<=1;b++)B(T,x+4.8,.8,z+b,.8,.5,1,olive2);
+      for(let a=-2;a<=1;a++)for(let b=-1;b<=1;b++)B(T,x+a,2,z+b,1.05,.8,1.05,olive2,Math.abs(b)&&(a===-2||a===1)?'ico':'box');
+      B(T,x-1,3,z,1.6,.4,1.6,olive,'cyl');B(T,x+2,2,z,.8,.7,1,olive);tb(T,x+4,2,z,3,.4,olive2);tb(T,x+7,2,z,3,.32,olive2);B(T,x+8.7,2,z,.5,.5,.5,dk);
+      for(let y=3;y<6;y++)B(T,x-2,y,z+1,.08,1,.08,dk);for(const s of[-1,1])B(T,x-5,1.6,z+s,.9,1,.9,olive2,'cyl',0,Q2);}});
+
+  target('ЗРПК «Панцир-С1»','«Панцир-С1» знищено!',spot(480,-560,10,8),.35,(T,X,Z)=>{
+    for(const a of[-4,-2,2,4])for(const s of[-2,2])whl(T,X+a,Z+s,1.5);
+    for(let a=-5;a<=6;a++)for(let b=-1;b<=1;b++){B(T,X+a,1,Z+b,1,.6,1,dk);if(a>=4)for(const y of[2,3])B(T,X+a,y,Z+b,1,1,1,olive);}
+    for(const b of[-1,0,1]){B(T,X+6.6,3,Z+b,.2,.7,.9,win);for(const y of[4,5])B(T,X-2,y,Z+b,.3,1,1,(y+b)&1?lg:grey);}
+    for(let a=-2;a<=0;a++)for(let b=-1;b<=1;b++)for(const y of[2,3])B(T,X+a,y,Z+b,1,1,1,olive2);
+    for(const s of[-1,1]){for(const b of[2,3])for(const y of[3,4])tb(T,X-1,y,Z+s*b,4.5,.8,olive);tb(T,X+1,2,Z+s*2,4.5,.25,dk);}
+    B(T,X+1,3,Z,.6,1.8,1.8,wht,'ico');B(T,X-1,4,Z,.25,1,.25,grey,'cyl');B(T,X-1,5,Z,.4,.6,3,lg);});
+
+  target('РСЗВ «Град»','Батарею «Град» знищено!',spot(880,350,9,9),.4,(T,X,Z)=>{
+    for(const o of[-n(4.5),n(4.5)]){const z=Z+o;
+      for(const a of[-4,1,3])for(const s of[-2,2])whl(T,X+a,z+s,1.5);
+      for(let a=-5;a<=4;a++)for(let b=-1;b<=1;b++){B(T,X+a,1,z+b,1,.6,1,dk);if(a>=2)for(const y of[2,3])B(T,X+a,y,z+b,1,1,1,olive);}
+      for(const b of[-1,0,1]){B(T,X+4.6,3,z+b,.2,.7,.9,win);B(T,X-3,2,z+b,2,1,1,olive2);}
+      for(let b=-2;b<=2;b++)for(let y=3;y<=5;y++){tb(T,X-2,y,z+b,5.5,.8,olive2);B(T,X+.9,y,z+b,.2,.55,.55,dk);}}});
+  }
+
+  /* камуфляж на військовій техніці та легка різниця відтінків на всіх поверхнях цілей */
+  {const CAMO=[sty('#6b5a3c').c,sty('#36432b').c],base=new Set([olive.c,olive2.c,sty('#6f8a48').c]),shade=new Map(),mine=new Set(SITES.flatMap(o=>o.T));
+  for(const e of pend.values())for(const[rs,cs]of[[e.r,e.cl],[e.hr,e.hcl]])rs.forEach((r,i)=>{if(!mine.has(r))return;let c=r.c;
+    if(base.has(c)){const v=Math.sin(r.ix*.55+r.iz*.23)+Math.sin(r.iz*.6-r.iy*.7)+Math.sin((r.ix+r.iy)*.38);if(v>.8)c=CAMO[0];else if(v<-.8)c=CAMO[1];}
+    let a=shade.get(c);if(!a)shade.set(c,a=[.92,.96,1,1.05].map(f=>c.clone().multiplyScalar(f)));r.c=cs[i]=a[(r.ix*7+r.iy*13+r.iz*5)&3];});}
+
+  /* площадки біля цілей і польові дороги до найближчої дороги */
+  {const G=8,occ=new Set(),ck=(x,z)=>Math.floor(x/G)+','+Math.floor(z/G);
+  for(const g of grid.keys())if(g<536870912)occ.add(ck((g%16384-8192+.5)*S,(Math.floor(g/16384)%16384-8192+.5)*S));
+  const tex=(base,ruts)=>{const c=document.createElement('canvas');c.width=c.height=64;const q=c.getContext('2d');q.fillStyle=base;q.fillRect(0,0,64,64);
+    if(ruts){q.fillStyle='rgba(60,42,22,.4)';q.fillRect(11,0,11,64);q.fillRect(42,0,11,64);}
+    for(let i=0;i<260;i++){q.fillStyle=(i&1?'rgba(255,240,210,':'rgba(40,30,15,')+Math.random()*.2+')';q.fillRect(Math.random()*64,Math.random()*64,2,2);}
+    const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t;};
+  const lm=(map,o)=>new THREE.MeshLambertMaterial({map,polygonOffset:true,polygonOffsetFactor:o,polygonOffsetUnits:o});
+  const dirtM=lm(tex('#9a825a',true),-3),padM=lm(tex('#a08b66'),-2),concM=lm(tex('#98958c'),-2),edgeM=lm(tex('#76603f'),-1);
+  const bag=new Map(),add=(g,m,x,z)=>{const k=m.uuid+Math.floor(x/600)+','+Math.floor(z/600);let b=bag.get(k);if(!b)bag.set(k,b={m,l:[]});b.l.push(g.index?g.toNonIndexed():g);};
+  const flat=(x,z,w,l,m,y)=>{const g=new THREE.PlaneGeometry(w,l).rotateX(-Math.PI/2),uv=g.attributes.uv;for(let i=0;i<4;i++)uv.setXY(i,uv.getX(i)*w/8,uv.getY(i)*l/8);
+    g.translate(x,y,z);add(g,m,x,z);};
+  const vz=-950+TAM_DW[1],asph=[[0,-101,0,750],[264,-300,490,-300],[-1740+TAM_DW[0],vz,-1174+TAM_DW[0],vz]];
+  for(let i=0;i<9;i++)asph.push([-260+i*65,-495,-260+i*65,-105]);
+  for(let j=0;j<7;j++)asph.push([-260,-495+j*65,260,-495+j*65]);
+  const inQ=(x,z,q,m)=>x>q[0]-m&&x<q[2]+m&&z>q[1]-m&&z<q[3]+m;
+  const bad=(x,z,own)=>{for(const a of[-3,3])for(const b of[-3,3])if(wetPt(x+a,z+b))return true;
+    if(own&&inQ(x,z,own,4))return false;
+    return occ.has(ck(x,z))||FARMS.some(f=>inQ(x,z,f,2))||SITES.some(o=>o.r!==own&&inQ(x,z,o.r,3));};
+  const near=(x,z)=>{let best=null;for(const[l,as]of[[asph,1],[TROADS,0]])for(const[a,b,c,d]of l){const u=c-a,v=d-b,t=clamp(((x-a)*u+(z-b)*v)/(u*u+v*v||1),0,1),px=a+u*t,pz=b+v*t,h=Math.hypot(x-px,z-pz);if(!best||h<best.h)best={h,px,pz,as};}return best;};
+  const clear=(a,b,own)=>{const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/3);for(let i=1;i<n;i++)if(bad(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,own))return false;return true;};
+  const route=(sx,sz,own)=>{const Q=[[sx,sz,-1]],seen=new Set([ck(sx,sz)]);
+    for(let h=0;h<Q.length&&Q.length<40000;h++){const[x,z]=Q[h],r=near(x,z);
+      if(r.h<=6){const path=[];for(let j=h;j>=0;j=Q[j][2])path.push([Q[j][0],Q[j][1]]);path.reverse();
+        const out=[path[0]];for(let i=0;i<path.length-1;){let j=path.length-1;while(j>i+1&&!clear(path[i],path[j],own))j--;out.push(path[j]);i=j;}
+        const e=out[out.length-1],k=r.as?Math.min(1,4/(r.h||1)):0;out.push([r.px+(e[0]-r.px)*k,r.pz+(e[1]-r.pz)*k]);return out;}
+      for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const nx=x+a*G,nz=z+b*G,id=ck(nx,nz);if(!seen.has(id)){seen.add(id);if(!bad(nx,nz,own))Q.push([nx,nz,h]);}}}
+    return null;};
+  const ribbon=pts=>{const v=[pts[0]];for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/4)||1;for(let k=1;k<=n;k++)v.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);}
+    for(let it=0;it<3;it++)for(let i=1;i<v.length-1;i++)v[i]=[(v[i-1][0]+2*v[i][0]+v[i+1][0])/4,(v[i-1][1]+2*v[i][1]+v[i+1][1])/4];
+    const P=[],N=[],U=[],I=[];let len=0;
+    v.forEach((p,i)=>{const a=v[Math.max(0,i-1)],b=v[Math.min(v.length-1,i+1)],m=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/m*2.6,nz=(b[0]-a[0])/m*2.6;
+      if(i)len+=Math.hypot(p[0]-v[i-1][0],p[1]-v[i-1][1]);
+      P.push(p[0]+nx,.07,p[1]+nz,p[0]-nx,.07,p[1]-nz);N.push(0,1,0,0,1,0);U.push(0,len/8,1,len/8);
+      if(i<v.length-1){const q=i*2;I.push(q,q+2,q+1,q+1,q+2,q+3);}});
+    const g=new THREE.BufferGeometry();for(const[k,d,n]of[['position',P,3],['normal',N,3],['uv',U,2]])g.setAttribute(k,new THREE.Float32BufferAttribute(d,n));g.setIndex(I);
+    add(g,dirtM,v[0][0],v[0][1]);};
+  for(const site of SITES){const{name,r}=site;let x=(r[0]+r[2])/2,z=(r[1]+r[3])/2,w=r[2]-r[0],l=r[3]-r[1],own=r;
+    if(wetPt(x,z)){ // морські цілі: берегова площадка навпроти
+      let f=null;for(let d=30;d<700&&!f;d+=10)for(let a=0;a<6.28&&!f;a+=10/d){const px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d,q=[px-10,pz-10,px+10,pz+10];
+        let ok=true;for(let u=q[0];u<=q[2];u+=5)for(let t=q[1];t<=q[3];t+=5)if(wetPt(u,t)||occ.has(ck(u,t)))ok=false;if(ok)f=q;}
+      if(!f)continue;own=f;x=(f[0]+f[2])/2;z=(f[1]+f[3])/2;w=l=20;}
+    site.pad=own;const hard=/Нафто|Вертол|Су-35/.test(name);
+    flat(x,z,w+3,l+3,edgeM,.04);flat(x,z,w,l,hard?concM:padM,.05);
+    const path=route(x,z,own);if(!path)continue;
+    // дорога починається від краю площадки, а не з-під самої цілі
+    while(path.length>2&&inQ(path[1][0],path[1][1],own,0))path.shift();
+    {const[u,v]=path;let t=0;while(t<.98&&inQ(u[0]+(v[0]-u[0])*t,u[1]+(v[1]-u[1])*t,own,-1))t+=.02;path[0]=[u[0]+(v[0]-u[0])*t,u[1]+(v[1]-u[1])*t];}
+    ribbon(path);
+    for(let i=1;i<path.length;i++)TROADS.push([...path[i-1],...path[i]]);}
+  // МВГ ППО біля кожної цілі: вільне місце поза площадкою, якнайближче до дороги (але не на ній)
+  for(const site of SITES){const q=site.pad;if(!q)continue;const cx=(q[0]+q[2])/2,cz=(q[1]+q[3])/2;let best=null;
+    for(const out of[7,16,28,42]){for(let k=0;k<16;k++){const a=k*Math.PI/8,x=cx+Math.cos(a)*((q[2]-q[0])/2+out),z=cz+Math.sin(a)*((q[3]-q[1])/2+out);
+        let ok=true;for(const u of[-5,0,5])for(const v of[-5,0,5])if(wetPt(x+u,z+v)||occ.has(ck(x+u,z+v)))ok=false;
+        if(!ok||FARMS.some(f=>inQ(x,z,f,4))||SITES.some(o=>o.pad&&inQ(x,z,o.pad,5))||AAT.some(t=>Math.hypot(t.x-x,t.z-z)<40))continue;
+        const h=near(x,z).h;if(h>6.5&&(!best||h<best.h))best={x,z,h};}
+      if(best)break;}
+    if(best){flat(best.x+1,best.z,9,9,padM,.045);aaMake(best.x,best.z);}}
+  for(const{m,l}of bag.values()){const g=new THREE.BufferGeometry();
+    for(const[k,n]of[['position',3],['normal',3],['uv',2]]){const d=[];for(const q of l){const A=q.attributes[k].array;for(let i=0;i<A.length;i++)d.push(A[i]);}g.setAttribute(k,new THREE.Float32BufferAttribute(d,n));}
+    const o=new THREE.Mesh(g,m);o.receiveShadow=true;o.matrixAutoUpdate=false;scene.add(o);}
+  }
+}
+tamSigns();
 })();
 finalize(); if(SEEDFIX)Math.random=_MRd;
 // ---------- околиці: кілька гаїв і поля біля міста (легкі InstancedMesh — не входять у лічильник блоків) ----------
@@ -2199,9 +3409,10 @@ if(!DUEL)(function(){
     if(c>a-1&&c-a<400&&d-b<400)clear.push([a,b,c,d]);}
   for(const t of TGF)clear.push([t[0]-t[2]/2,t[1]-t[3]/2,t[0]+t[2]/2,t[1]+t[3]/2]);
   for(const t of AAT)clear.push([t.x,t.z,t.x,t.z]);
-  const TAMB=[[-290,-525,290,-75],[-1760+TAM_DW[0],-940+TAM_DW[1],-1340+TAM_DW[0],-560+TAM_DW[1]]];   // Тамань: місто й село
+  const TAMB=[[-290,-525,485,-75],[-1760+TAM_DW[0],-1070+TAM_DW[1],-1340+TAM_DW[0],-560+TAM_DW[1]]];   // Тамань: місто й село
   const free=(x,z,m)=>{
-    if(TM){if(inSea(x,z,m+4)||inPoly(TAM_ISLE,x,z)||TAMB.some(r=>inR(x,z,r,m)))return false;}
+    if(TM){if(inSea(x,z,m+4)||inPoly(TAM_ISLE,x,z)||TAMB.some(r=>inR(x,z,r,m))||FARMS.some(r=>inR(x,z,r,m+4)))return false;
+      if(TROADS.some(([a,b,c,d])=>{const u=c-a,v=d-b,t=clamp(((x-a)*u+(z-b)*v)/(u*u+v*v),0,1);return Math.hypot(x-a-u*t,z-b-v*t)<m+4;}))return false;}
     else{
       if(Math.abs(x)<XR+18&&z>ZN-18&&z<RZ+18)return false;                       // місто
       if(inRiv(x,z,m+3)||Math.abs(z-RAILZ)<14+m)return false;                    // річка, залізниця
@@ -2217,7 +3428,7 @@ if(!DUEL)(function(){
   const trees=[],fields=[];
   const away=(x,z)=>TM?Math.min(...TAMB.map(r=>Math.hypot(Math.max(0,r[0]-x,x-r[2]),Math.max(0,r[1]-z,z-r[3])))):Math.hypot(Math.max(0,Math.abs(x)-XR),Math.max(0,ZN-z,z-RZ));   // відстань від міста
   // ґрунтовки: [x, z, напрямок]; на Тамані ведуть лише від моря, щоб не йти по воді
-  const spurs=TM?[[490,-300,1,0],[500,900,1,0],[500,2200,1,0],[0,700,0,1],[-1740+TAM_DW[0],-950+TAM_DW[1],-1,0,2500]]:(window.SPURS||[]);
+  const spurs=TM?[[490,-300,1,0],[500,900,1,0],[500,2200,1,0],[0,750,0,1],[-1740+TAM_DW[0],-950+TAM_DW[1],-1,0,2500]]:(window.SPURS||[]);
   // села по всьому світу (до полів, щоб поля їх оминали)
   const vil=[],deco=[];
   for(let t=0;!TM&&vil.length<Math.round(16*Math.min(1,k+.4))&&t<1500;t++){const x=(R()*2-1)*2100,z=CZ+(R()*2-1)*2100;
@@ -2294,13 +3505,13 @@ if(!DUEL)(function(){
    flat(AP,AC2,-9.6);flat(RP,RC,-8.6);window.FARPLAN={fields:fields.length,exits:ways};}
   // зіткнення з поодинокими деревами (стовбур і крона), пошук по клітинках 16 м
   const TC=16,th=new Map();for(const t of trees){const k=Math.floor(t.x/TC)+','+Math.floor(t.z/TC);(th.get(k)||th.set(k,[]).get(k)).push(t);}
-  window.outHit=(x,y,z)=>{if(y>15)return false;const i=Math.floor(x/TC),j=Math.floor(z/TC);
+  window.outHit=(x,y,z)=>{if(y>15)return false;if(window.cityHit&&window.cityHit(x,y,z))return true;const i=Math.floor(x/TC),j=Math.floor(z/TC);
     for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++)for(const t of th.get(a+','+b)||[]){if(t.dead)continue;
       const r=y<2.4*t.s?.4*t.s:y<(t.p?7.4:6)*t.s?1.8*t.s:0;if(r&&(x-t.x)**2+(z-t.z)**2<r*r)return true;}
     return false;};
   // вибух прибирає дерева поблизу
   const none=new THREE.Matrix4().makeScale(0,0,0);
-  window.outBlast=(p,Rb)=>{if(p.y>12+Rb)return;const touched=new Set();
+  window.outBlast=(p,Rb)=>{if(p.y>12+Rb)return;if(window.cityBlast)window.cityBlast(p,Rb);const touched=new Set();
     for(const it of trees.concat(deco)){if(it.dead||Math.abs(it.x-p.x)>Rb+2||Math.abs(it.z-p.z)>Rb+2||Math.hypot(it.x-p.x,it.z-p.z)>Rb+1)continue;it.dead=true;
       for(const [m,n] of it.ref){m.setMatrixAt(n,none);touched.add(m);}}
     for(const m of touched)m.instanceMatrix.needsUpdate=true;};
@@ -2364,9 +3575,9 @@ const lanes=[];
 for(const z of HZ){lanes.push({ax:0,c:z+2,a:-XE+2,b:XE-2},{ax:0,c:z-2,a:XE-2,b:-XE+2});}
 for(const x of ROADX)lanes.push({ax:1,c:x-2,a:ZB+2,b:24},{ax:1,c:x+2,a:24,b:ZB+2});
 lanes.push({ax:1,c:-2,a:ZB+2,b:40},{ax:1,c:2,a:40,b:ZB+2});
-lanes.forEach(l=>{l.len=Math.abs(l.b-l.a);l.v=6+Math.random()*5;l.n=0;l.sg=Math.sign(l.b-l.a);});
-const cars=[], mkCar=(l,s)=>cars.push({kd:(Math.random()*3)|0,l,k:0,s,stop:0,wreck:0,tp:0,tr:0,dy:0,z0:0,x:0,z:0});
-{const cnt=Math.ceil(NM/lanes.length);for(let i=0;i<NM;i++){const l=lanes[i%lanes.length],k=l.n++;mkCar(l,(k/cnt)*l.len+Math.random()*l.len*.1);}
+lanes.forEach(l=>{if(l.path)return;l.len=Math.abs(l.b-l.a);l.v=6+Math.random()*5;l.n=0;l.sg=Math.sign(l.b-l.a);});
+const cars=[], mkCar=(l,s)=>cars.push({kd:(Math.random()*3)|0,l,k:0,s,stop:0,wreck:0,tp:0,tr:0,dy:0,z0:0,x:0,z:0,i:cars.length,h:0});
+if(TM)TC.makeCars(mkCar,NM,Q.npk);else{const cnt=Math.ceil(NM/lanes.length);for(let i=0;i<NM;i++){const l=lanes[i%lanes.length],k=l.n++;mkCar(l,(k/cnt)*l.len+Math.random()*l.len*.1);}
  const PK_AT={};   // припарковані вздовж узбіччя: не на перехрестях, не на зупинках і не одна в одній
  for(let i=0,t=0;i<NPK&&t<NPK*8;t++){const sg=Math.random()<.5?1:-1,ax=Math.random()<.5?0:1,road=pick(ax?ROADX:HZ),p=pick(ax?PZS:PXS)+(Math.random()-.5)*33;
   if(ax&&Math.abs(road)<1&&BSZ.some(z=>Math.abs(p-z)<9))continue;
@@ -2380,7 +3591,7 @@ const gCarG=carGeo((x,y,z)=>{if(y>0){x*=.82;z=z>0?z*.52:z*.8;}return[x,y,z];});
 const cG=imesh(gCarG,NC,false), cX=imesh(bx1,NC*5,false);
 const cB=imesh(gCarB,NC,false), cC=imesh(bx1,NC,false), cRf=imesh(bx1,NC,false), cBp=imesh(bx1,NC*2,false), cW=imesh(new THREE.CylinderGeometry(.5,.5,1,16).rotateZ(Math.PI/2),NC*4,false), cS=imesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),NC,false,new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.3,depthWrite:false}));
 for(let i=cars.length;i<NC;i++)for(const[I,n]of[[cB,1],[cC,1],[cRf,1],[cBp,2],[cW,4],[cS,1],[cG,1],[cX,5]])for(let k=0;k<n;k++)I.setMatrixAt(i*n+k,ZERO);
-const BUSES=[],BQ=[];{const seen={};for(const c of cars){const l=c.l;if(l.ax===1&&Math.abs(l.c)===2){seen[l.c]=(seen[l.c]||0)+1;if(seen[l.c]<=2){c.kd=3;c.ls=null;BUSES.push(c);}}}}
+const BUSES=[],BQ=[];{const seen={};for(const c of cars){const l=c.l;if(l.bus){c.ls=null;BUSES.push(c);}else if(l.ax===1&&Math.abs(l.c)===2){seen[l.c]=(seen[l.c]||0)+1;if(seen[l.c]<=2){c.kd=3;c.ls=null;BUSES.push(c);}}}}
 cars.forEach((c,i)=>{cB.setColorAt(i,_cl.set(c.kd===3?pick(['#e0a82e','#2f6fb0','#c8362e']):pick(['#b02a2a','#2a4f9c','#d8d8d8','#1c1c1c','#c8a02a','#2f7a4f','#8a8f96','#e8e8e8','#6b3a8a'])));cC.setColorAt(i,_cl.set(c.kd===3?'#566f86':'#8fa6b8'));});
 cars.forEach((c,i)=>{cRf.setColorAt(i,_cl.fromArray(cB.instanceColor.array,i*3));cBp.setColorAt(i*2,_cl.set('#2c2e31'));cBp.setColorAt(i*2+1,_cl);});
 for(let i=0;i<NC*4;i++)cW.setColorAt(i,_cl.set('#17191b'));
@@ -2407,9 +3618,11 @@ function drawBus(i,c,x,z,yaw){const n=c.bi,w=c.wreck;
   bP.setColorAt(n,_cl.fromArray(cB.instanceColor.array,i*3));bD.setColorAt(n,_cl.set(w?'#333333':'#ffffff'));
   for(const I of[bP,bD]){if(w)pm(I,n,x,Math.abs(Math.sin(c.tr))*1.25+Math.sin((c.hop||0)*Math.PI)*1.6,z,yaw+c.dy,c.tp,1,.65,1,c.tr);else pm(I,n,x,0,z,yaw,0,1,1,1);I.instanceColor.needsUpdate=true;}
   zero(cB,i);zero(cG,i);zero(cC,i);zero(cRf,i);for(let k=0;k<5;k++)zero(cX,i*5+k);}
-const KD=[{bl:4.3,bh:.62,by:.55,cl:2.1,ch:.5,cy:1.1,co:-.2,wz:1.35,bw:1.8},{bl:3.7,bh:.62,by:.55,cl:2.35,ch:.55,cy:1.12,co:-.35,wz:1.15,bw:1.74},{bl:4.9,bh:.95,by:.72,cl:3.3,ch:.6,cy:1.5,co:-.55,wz:1.6,bw:1.95},{bl:9.8,bh:1.1,by:.85,cl:9.2,ch:.95,cy:1.95,co:0,wz:3.3,bw:2.5,wr:.95,ww:1.17}];
+const KD=[{bl:4.3,bh:.62,by:.55,cl:2.1,ch:.5,cy:1.1,co:-.2,wz:1.35,bw:1.8},{bl:3.7,bh:.62,by:.55,cl:2.35,ch:.55,cy:1.12,co:-.35,wz:1.15,bw:1.74},{bl:4.9,bh:.95,by:.72,cl:3.3,ch:.6,cy:1.5,co:-.55,wz:1.6,bw:1.95},{bl:9.8,bh:1.1,by:.85,cl:9.2,ch:.95,cy:1.95,co:0,wz:3.3,bw:2.5,wr:.95,ww:1.17},{bl:12.6,bh:1,by:.8,cl:2.3,ch:1,cy:2,co:4.9,wz:4.9,bw:2.5}];
+if(TM){while(cars.length>NC)cars.pop();}
 const cLi=imesh(bx1,NC*4,false,new THREE.MeshBasicMaterial({color:0xffffff})), cRm=imesh(new THREE.CylinderGeometry(.5,.5,1,10).rotateZ(Math.PI/2),NC*4,false);
 for(let i=0;i<NC;i++)for(let k=0;k<4;k++){cLi.setColorAt(i*4+k,_cl.set(k<2?'#fff3c4':'#c42222'));if(i>=cars.length){cLi.setMatrixAt(i*4+k,ZERO);cRm.setMatrixAt(i*4+k,ZERO);}cRm.setColorAt(i*4+k,_cl.set('#b8bcc2'));}
+if(TM)TC.initModels();
 const NBD=18, wingG=new THREE.BoxGeometry(.9,.03,.3), birds=[], bL=imesh(wingG,NBD,false), bR=imesh(wingG,NBD,false), bB=imesh(bx1,NBD,false);
 for(let i=0;i<NBD;i++){birds.push({a:Math.random()*6.28,r:60+Math.random()*180,cx:(Math.random()-.5)*300,cz:CZ+(Math.random()-.5)*300,h:50+Math.random()*80,w:(Math.random()<.5?1:-1)*(.15+Math.random()*.2),ph:Math.random()*6});bL.setColorAt(i,_cl.set('#2b2b2b'));bR.setColorAt(i,_cl);bB.setColorAt(i,_cl);}
 function birdWing(I,sd,i,x,y,z,yaw,cs,sn,fl){pm(I,i,x+sd*.45*cs,y,z-sd*.45*sn,yaw,0,1,1,1,sd*fl);}
@@ -2525,9 +3738,10 @@ function lifeBlast(p,R){const r=Math.max(10,R*1.5),hit=(x,z)=>Math.hypot(x-p.x,z
 // влучання снаряда у щось тверде (крім повітря): люди, машини, птахи, пагорби
 function hitMisc(x,y,z){
   if(y<3){for(const q of peds){if(q.st===2)continue;const dx=x-q.x,dz=z-q.z;if(dx*dx+dz*dz<1.6)return 1;}
-    for(const c of cars){const dx=x-c.x,dz=z-c.z;if(dx*dx+dz*dz<7)return 1;}
+    for(const c of cars){if(c.gone||c.h>1.5)continue;const dx=x-c.x,dz=z-c.z;if(dx*dx+dz*dz<7)return 1;}
     for(const v of EMG.veh){const o=v.m.position,dx=x-o.x,dz=z-o.z;if(dx*dx+dz*dz<9)return 1;}
     if(RIVER.hit(x,z))return 1;}
+  if(TM&&y>=1.5)for(const c of cars)if(c.h>1.5&&!c.gone&&Math.abs(y-c.h-1.2)<1.6&&(x-c.x)*(x-c.x)+(z-c.z)*(z-c.z)<7)return 1;
   if(TRN&&y<6.2&&Math.abs(z-TRN.z)<2.4){const X=TRN.g.position.x;for(const c of TRN.pcs)if(!c.dead&&Math.abs(x-X-c.lx)<(c.kind==='loco'?4.6:5.8))return 1;}
   for(let i=0;i<NBD;i++){const b=birds[i];if(b.dead||b.px===undefined)continue;const dx=x-b.px,dy=y-b.py,dz=z-b.pz;if(dx*dx+dy*dy+dz*dz<5){killBird(i);return 2;}}
   if(window.outHit&&outHit(x,y,z))return 1;
@@ -3003,15 +4217,17 @@ function crowdUpd(dt){
     p.x=x;p.z=z; const yaw=Math.atan2(dx*p.dir,dz*p.dir), ph=(p.ph+=v*dtt*2.6), sw=Math.sin(ph)*.6, bob=Math.abs(Math.cos(ph))*.04*p.h, s=p.h, cs=Math.cos(yaw), sn=Math.sin(yaw);
     if(vis)drawPed(i,p,x,z,yaw,sw,bob);
   }
+  if(TM&&dt)TC.upd(dt);
   for(let i=0;i<cars.length;i++){const c=cars[i],l=c.l;
-    if(c.wreck&&c.z0)continue; if(c.init&&!l.v&&!c.wreck)continue;
-    c.ac=(c.ac||0)+dt; const ex=c.x-cpx,ez=c.z-cpz,ey=.7-cpy,ed=Math.sqrt(ex*ex+ey*ey+ez*ez),vis=ed<45||ex*fx+ey*fy+ez*fz>ed*.2; if(c.init&&(ex*ex+ez*ez>90000||!vis)&&((FR+i)&7))continue; c.init=1; const dtt=c.ac; c.ac=0;
-    if(!c.wreck){c.stop=Math.max(0,c.stop-dtt); if(RH.size){const qa=l.a+l.sg*((c.s+4)%l.len);c.blk=rubbleH(l.ax?l.c:qa,l.ax?qa:l.c)>.8;}let bq=false;if(BQ.length)for(const b of BQ)if(b!==c&&b.l===l){const g=(b.s-c.s+l.len)%l.len;if(g>0&&g<14)bq=true;}
+    if(c.gone)continue; if(c.wreck&&c.z0&&!c.fall)continue; if(c.init&&!l.v&&!c.wreck)continue;
+    c.ac=(c.ac||0)+dt; const ex=c.x-cpx,ez=c.z-cpz,ey=.7+(c.h||0)-cpy,ed=Math.sqrt(ex*ex+ey*ey+ez*ez),vis=ed<45||ex*fx+ey*fy+ez*fz>ed*.2; if(c.init&&(ex*ex+ez*ez>90000||!vis)&&((FR+i)&7))continue; c.init=1; const dtt=c.ac; c.ac=0;
+    if(!c.wreck&&!l.path){c.stop=Math.max(0,c.stop-dtt); if(RH.size){const qa=l.a+l.sg*((c.s+4)%l.len);c.blk=rubbleH(l.ax?l.c:qa,l.ax?qa:l.c)>.8;}let bq=false;if(BQ.length)for(const b of BQ)if(b!==c&&b.l===l){const g=(b.s-c.s+l.len)%l.len;if(g>0&&g<14)bq=true;}
       if(!MPM&&c.kd===3&&!c.stop){const qq=l.a+l.sg*c.s;let nr=null;for(const z of BSZ)if(Math.abs(qq-z)<1.3+l.v*dtt){nr=z;break;}if(nr!==null&&c.ls!==nr){c.ls=nr;c.stop=4+Math.random()*2.5;}else if(nr===null)c.ls=null;}
       if(!c.stop&&!c.blk&&(MPM||!bq))c.s=MPM?(((c.s0+l.v*Date.now()/1000)%l.len)+l.len)%l.len:(c.s+l.v*dtt)%l.len;}
-    const q=l.a+l.sg*c.s, x=l.ax?l.c:q, z=l.ax?q:l.c, yaw=l.ax?(l.sg>0?0:Math.PI):(l.sg>0?Math.PI/2:-Math.PI/2), cs=Math.cos(yaw), sn=Math.sin(yaw);
+    const q=l.a+l.sg*c.s, x=l.path?c.x:l.ax?l.c:q, z=l.path?c.z:l.ax?q:l.c, yaw=l.path?c.yaw:l.ax?(l.sg>0?0:Math.PI):(l.sg>0?Math.PI/2:-Math.PI/2), cs=Math.cos(yaw), sn=Math.sin(yaw);
     const K=KD[c.kd],hl=K.bl/2; c.x=x;c.z=z; if(!vis)continue; pm(cS,i,x,.09,z,yaw,0,K.bw+.6,1,K.bl+.6);
-    if(c.wreck){c.hop=Math.max(0,(c.hop||0)-dtt*1.5);c.z0=c.hop?0:1;if(c.kd===3)drawBus(i,c,x,z,yaw);else pm(cB,i,x,.4+Math.abs(c.tr)*.5+Math.sin(c.hop*Math.PI)*1.6,z,yaw+c.dy,c.tp,K.wr?2.3:1.8,.5,K.wr?K.bl*.9:4.0,c.tr);zero(cC,i);zero(cRf,i);zero(cBp,i*2);zero(cBp,i*2+1);for(let k=0;k<4;k++){zero(cW,i*4+k);zero(cLi,i*4+k);zero(cRm,i*4+k);}if(c.kd!==3)zero(cG,i);for(let k=0;k<5;k++)zero(cX,i*5+k);continue;}
+    if(c.wreck){c.hop=Math.max(0,(c.hop||0)-dtt*1.5);c.z0=c.hop?0:1;if(c.kd===4){TC.drawTruck(i,c,x,z,yaw);TC.lift(i,c);continue;}if(c.kd===3)drawBus(i,c,x,z,yaw);else pm(cB,i,x,.4+Math.abs(c.tr)*.5+Math.sin(c.hop*Math.PI)*1.6,z,yaw+c.dy,c.tp,K.wr?2.3:1.8,.5,K.wr?K.bl*.9:4.0,c.tr);zero(cC,i);zero(cRf,i);zero(cBp,i*2);zero(cBp,i*2+1);for(let k=0;k<4;k++){zero(cW,i*4+k);zero(cLi,i*4+k);zero(cRm,i*4+k);}if(c.kd!==3)zero(cG,i);for(let k=0;k<5;k++)zero(cX,i*5+k);if(l.path)TC.lift(i,c);continue;}
+    if(c.kd===4){TC.drawTruck(i,c,x,z,yaw);TC.lift(i,c);continue;}
     if(c.kd===3)drawBus(i,c,x,z,yaw);else{pm(cB,i,x,K.by,z,yaw,0,K.bw,K.bh,K.bl);
     const sl=c.kd<2,at=(I,n,lx,y,lz,w,h,d)=>pm(I,n,x+lx*cs+lz*sn,y,z-lx*sn+lz*cs,yaw,0,w,h,d),rz=K.co-(sl?.07*K.cl:0),cw=K.bw-.2,top=K.cy+K.ch/2;
      if(sl){zero(cC,i);at(cG,i,0,K.cy,K.co,cw,K.ch,K.cl);at(cRf,i,0,top+.02,rz,cw*.84,.07,K.cl*.68);}else{zero(cG,i);at(cC,i,0,K.cy,K.co,cw,K.ch,K.cl);at(cRf,i,0,top+.02,K.co,cw+.04,.06,K.cl*.96);}
@@ -3021,8 +4237,10 @@ function crowdUpd(dt){
     const WW=K.ww||.92,WR=K.wr||.68; let k=0; for(let ia=0;ia<2;ia++){const wx=ia?WW:-WW;for(let ib=0;ib<2;ib++){const wz=ib?K.wz:-K.wz;pm(cW,i*4+k++,x+wx*cs+wz*sn,WR/2,z-wx*sn+wz*cs,yaw,0,.28,WR,WR);}}
     {let n=0;for(let ia=0;ia<2;ia++){const lz=ia?-hl+.02:hl-.02;for(let ib=0;ib<2;ib++){const lx=ib?.65:-.65;pm(cLi,i*4+n++,x+lx*cs+lz*sn,K.by+.08,z-lx*sn+lz*cs,yaw,0,.34,.14,.1);}}
      n=0;for(let ia=0;ia<2;ia++){const wx=ia?WW:-WW;for(let ib=0;ib<2;ib++){const wz=ib?K.wz:-K.wz;const ox=wx*1.05;pm(cRm,i*4+n++,x+ox*cs+wz*sn,WR/2,z-ox*sn+wz*cs,yaw,0,.3,WR*.62,WR*.62);}}}
+    if(l.path)TC.lift(i,c);
   }
-  if(!(FR&1)||FR<4){const CL=CROWDI||(CROWDI=[pCS,pT,pH,pL,pR,pA,pB,pHr,pSh,pHd,pBg,pHb,pHp,pSd,pEy,pCp,cB,cC,cRf,cBp,cW,cS,cLi,cRm,cG,cX,bP,bD]);for(let q=0;q<CL.length;q++)CL[q].instanceMatrix.needsUpdate=true;}
+  if(TM&&TC.tkI)TC.tkI.instanceMatrix.needsUpdate=true;
+  if(!(FR&1)||FR<4){if(TM&&TC.tkI)TC.tkI.instanceMatrix.needsUpdate=true;const CL=CROWDI||(CROWDI=[pCS,pT,pH,pL,pR,pA,pB,pHr,pSh,pHd,pBg,pHb,pHp,pSd,pEy,pCp,cB,cC,cRf,cBp,cW,cS,cLi,cRm,cG,cX,bP,bD]);for(let q=0;q<CL.length;q++)CL[q].instanceMatrix.needsUpdate=true;}
 }
 function homeBlast(p,R){let k=0,w=0;
   for(const b of BLD){if(b.pop<=0||p.y>b.hh+R)continue;const d=Math.hypot(b.x-p.x,b.z-p.z),reach=R*1.15+b.r*.6;if(d>=reach)continue;const f=1-d/reach,dead=Math.min(b.pop,Math.round(b.pop*Math.min(1,f*1.7)+(Math.random()<f?1:0))),wd=Math.min(b.pop-dead,Math.round((b.pop-dead)*f*.9));
@@ -3037,9 +4255,9 @@ function crowdBlast(p,R,lim){
       else if(d<R*.55){ragChar(i,q);if(FXR()<.6){q.kick.cut=1;ragGibs(i,q,q.x,q.z,dx/l,dz/l,Q.lp?2:5);}}};
     if(body){if(d<R*1.5){kick(d<R*.75?13:8);if(q.st===1&&!q.dead&&d<R*.75){q.st=2;SV.p++;SV.dirty=1;}}continue;}
     if(d<R*.75){kick(14);q.st=2;SV.p++;SV.dirty=1;}else if(d<R*1.5){kick(10);q.st=1;SV.h++;SV.dirty=1;}else if(d<lim*2.5){q.pan=6;}}
-  cars.forEach((c,i)=>{if(c.wreck)return;const d=Math.hypot(c.x-p.x,c.z-p.z,p.y*.6);
-    if(d<R*.9){c.wreck=1;if(i%10<7){const x=c.x,z=c.z;later(.5+(i*13%10)*.13,()=>cookOff(x,z,.42));}SV.c++;SV.dirty=1;c.z0=0;c.tp=(Math.random()-.5)*.5;c.tr=(Math.random()-.5)*(Math.random()<.3?3:.8);c.dy=(Math.random()-.5)*.8;cB.setColorAt(i,_cl.set('#1a1a1a'));cB.instanceColor.needsUpdate=true;
-      burnList.push({x:c.x,z:c.z,y:.7,t:0,life:900,r:.9,s:.7,rf:14,rs:5,ac:0,as:0});}
+  cars.forEach((c,i)=>{if(c.wreck||c.gone)return;const d=Math.hypot(c.x-p.x,c.z-p.z,(p.y-(c.h||0))*.6);
+    if(d<R*.9){c.wreck=1;c.wt=0;if(i%10<7&&!(c.h>1.5)){const x=c.x,z=c.z;later(.5+(i*13%10)*.13,()=>cookOff(x,z,.42));}SV.c++;SV.dirty=1;c.z0=0;c.tp=(Math.random()-.5)*.5;c.tr=(Math.random()-.5)*(Math.random()<.3?3:.8);c.dy=(Math.random()-.5)*.8;cB.setColorAt(i,_cl.set('#1a1a1a'));cB.instanceColor.needsUpdate=true;
+      if(!(c.h>1.5))burnList.push({x:c.x,z:c.z,y:.7,t:0,life:TM?40:900,r:.9,s:.7,rf:14,rs:5,ac:0,as:0});}
     else if(d<lim*4){c.stop=5;if(d<lim*2.5)carAlarm(c);}});
   emgBlast(p,R);RIVER.blast(p,R);panicSnd(p);
 }
@@ -3885,6 +5103,7 @@ function waterSplash(p,R){
 }
 function explode(p,sc=1,lt=false){
   const R=11*sc, lim=R*1.35, d0=destroyed;
+  if(TCOAST)TCOAST.blast(p,R);
   if(SND&&!QX){const dd=sndDist(p);if(!lt||dd<900)boom(lt?.6:Math.min(1.4,.6+sc*.5),dd,sc<.5?.6:1,p);}
   const x0=Math.floor((p.x-lim)/S),x1=Math.floor((p.x+lim)/S),y0=Math.max(0,Math.floor((p.y-lim)/S)),y1=Math.floor((p.y+lim)/S),z0=Math.floor((p.z-lim)/S),z1=Math.floor((p.z+lim)/S);
   const es=Math.imul(Math.round(p.x*10),73856093)^Math.imul(Math.round(p.y*10),19349663)^Math.imul(Math.round(p.z*10),83492791)^Math.round(sc*100);
@@ -4073,7 +5292,7 @@ function launch(){
   if(!bomb||flying)return;
   if(csOK()){aimYaw=clamp(csYaw(),-1.1,1.1);launcher.rotation.y=aimYaw;}
   flying=true; B.en=1; B.dry=0; _low=0; if(vt==='baba')bbLeft=BB_MAX; MV.t=0; MV.k=''; B.ew=0; B.hurt=0; B.cap=null; $('fCap').textContent='—'; if(!isFp()){sfxL(); launchExtra();} B.pos.copy(bomb.position); if(DUEL&&DS.role==='def'){B.pos.x=pl.x;B.pos.z=pl.z;} B.yaw=(DUEL&&DS.role==='def')?pl.yaw:aimYaw; B.pitch=isDr()?.25:.42; B.speed=DRN[vt]?DRN[vt].v0:55; if(DUEL)B.speed=Math.min(B.speed,duelVmax()); mode='chase'; B.ap=0; B.dv=0; if(csOK())csGo();
-  if(isFp()){B.pitch=.12;B.pos.y=3.2;B.speed=0;FV.set(0,0,0);fpvRoll=fpvYR=fpvPR=mdx=mdy=mYs=0;try{if(!matchMedia('(pointer:coarse)').matches)renderer.domElement.requestPointerLock();}catch(_){}bomb.visible=false;}
+  if(isFp()){B.pitch=.12;B.pos.y=3.2;B.speed=0;FV.set(0,0,0);fpvRoll=fpvYR=fpvPR=mdx=mdy=mYs=0;try{if(!matchMedia('(pointer:coarse)').matches){const r=renderer.domElement.requestPointerLock();r&&r.catch&&r.catch(()=>{});}}catch(_){}bomb.visible=false;}
 }
 $('spawn').onclick=()=>spawn(); $('spawn2').onclick=()=>spawn('shahed'); $('spawn3').onclick=()=>spawn('fab'); $('spawn4').onclick=()=>spawn('baba'); $('spawn5').onclick=()=>spawn('satan'); $('spawn6').onclick=()=>spawn('moab'); $('launch').onclick=launch;
 let ac=null, whistle=null, wind=null, amb=null;
@@ -4227,6 +5446,7 @@ function groundH(x,z,f){let g=0;const ix=Math.floor(x/S),iz=Math.floor(z/S);
 const PR=.5;   // радіус гравця
 var JETSOL=null,PADSOL=null;
 function solid(x,z,f){
+  const CS=window.citySolids;if(CS)for(const o of CS)if(o.h>f+.45&&Math.abs(x-o.x)<o.w+PR&&Math.abs(z-o.z)<o.d+PR)return true;
   if(JETSOL&&JETSOL(x,z,f))return true;
   if(PADSOL&&PADSOL(x,z,f))return true;
   if(rubbleH(x,z)>f+.65)return true;
@@ -4240,14 +5460,17 @@ function solid(x,z,f){
   if(bomb&&vt==='rzso'){if(Math.abs(lx)<1.4+PR&&lz>-6.3-PR&&lz<5.4+PR)return true;}
   else if(f<3&&(dx*dx+dz*dz<(2.4+PR)*(2.4+PR)||(Math.abs(lx)<.5+PR&&Math.abs(lz)<3.8+PR)))return true;
   for(const q of peds){if(q.st!==0)continue;const ex=x-q.x,ez=z-q.z,r=.3+PR;if(ex*ex+ez*ez<r*r)return true;}
-  if(f<1.3)for(const c of cars){const ex=Math.abs(x-c.x),ez=Math.abs(z-c.z);if(c.wreck){if(ex*ex+ez*ez<(1.5+PR)*(1.5+PR))return true;continue;}
-    const hl=KD[c.kd].bl/2+PR,hw=.95+PR;if(c.l.ax?(ex<hw&&ez<hl):(ex<hl&&ez<hw))return true;}
+  for(const c of cars){if(c.gone||Math.abs(f-(c.h||0))>=1.3)continue;let ex=Math.abs(x-c.x),ez=Math.abs(z-c.z);if(c.l.path){const dx=x-c.x,dz=z-c.z;ex=Math.abs(dx*c.fz-dz*c.fx);ez=Math.abs(dx*c.fx+dz*c.fz);}if(c.wreck){if(ex*ex+ez*ez<(1.5+PR)*(1.5+PR))return true;continue;}
+    const hl=KD[c.kd].bl/2+PR,hw=.95+PR;if(c.l.path?(ex<hw&&ez<hl):c.l.ax?(ex<hw&&ez<hl):(ex<hl&&ez<hw))return true;}
   for(const h of HILLS){const ex=(x-h.x)/h.sx,ez=(z-h.z)/h.sz,ey=9/h.sy;if(ex*ex+ez*ez+ey*ey<1)return true;}
   return false;
 }
 function solidR(x,z,f){return solid(x,z,f);}
 // ---------- телепорти: спавн <-> вхід у місто ----------
-const TPD=[{x:-8.5,z:LZ+8,t:'ТЕЛЕПОРТ → МІСТО',c:'#35e0ff'},{x:-8.5,z:40,t:'ТЕЛЕПОРТ → СПАВН',c:'#ff9a3c'}];
+const TPD=TM?[   // Тамань: спавн <-> місто, спавн <-> село; to — куди веде
+  {x:-15.5,z:LZ+8,t:'ТЕЛЕПОРТ → ТАМАНЬ',c:'#35e0ff',to:1},{x:-16,z:-85,t:'ТЕЛЕПОРТ → СПАВН',c:'#ff9a3c',to:0},
+  {x:-15.5,z:LZ+18,t:'ТЕЛЕПОРТ → СЕЛО',c:'#6fe07a',to:3},{x:-1480+TAM_DW[0],z:-938+TAM_DW[1],t:'ТЕЛЕПОРТ → СПАВН',c:'#ff9a3c',to:2}
+]:[{x:-8.5,z:LZ+8,t:'ТЕЛЕПОРТ → МІСТО',c:'#35e0ff',to:1},{x:-8.5,z:40,t:'ТЕЛЕПОРТ → СПАВН',c:'#ff9a3c',to:0}];
 {const fl=document.createElement('div');fl.id='tpf';fl.style.cssText='position:fixed;inset:0;background:#bff6ff;opacity:0;pointer-events:none;transition:opacity .45s;z-index:30';document.body.appendChild(fl);
  TPD.forEach((p,i)=>{const col=new THREE.Color(p.c),g=new THREE.Group();g.position.set(p.x,0,p.z);
   const bm=c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.9,depthWrite:false});
@@ -4264,8 +5487,8 @@ let tpLock=true,tpT=0,tpGo=null;
 function tpUpd(dt){const t=performance.now()/1000;
   TPD.forEach((p,i)=>{p.rg.forEach((r,k)=>{const u=((t*.45+k/3)%1);r.position.y=.4+u*4;r.material.opacity=.9*(1-u);r.scale.setScalar(1-u*.25);});p.bm.material.opacity=.12+.05*Math.sin(t*3+i);});
   if(tpGo){tpT-=dt;if(tpT<=0){const d=tpGo;tpGo=null;pl.x=d.x+3.6;pl.z=d.z;pl.fy=0;pl.vy=0;pl.yaw=0;pl.pit=-.05;tpLock=true;$('tpf').style.opacity=0;}return;}
-  let near=false;for(let i=0;i<2;i++){const p=TPD[i],dx=pl.x-p.x,dz=pl.z-p.z,d2=dx*dx+dz*dz;if(d2<9)near=true;
-    if(!tpLock&&d2<1.7*1.7&&pl.fy<.6){tpGo=TPD[1-i];tpT=.45;$('tpf').style.opacity=1;break;}}
+  let near=false;for(let i=0;i<TPD.length;i++){const p=TPD[i],dx=pl.x-p.x,dz=pl.z-p.z,d2=dx*dx+dz*dz;if(d2<9)near=true;
+    if(!tpLock&&d2<1.7*1.7&&pl.fy<.6){tpGo=TPD[p.to];tpT=.45;$('tpf').style.opacity=1;break;}}
   if(!near&&!tpGo)tpLock=false;}
 function walk(dt,ix,iy){
   const wat=wetAt(pl.x,pl.z,0,pl.fy); pl.wat=wat;
@@ -4319,7 +5542,7 @@ function csTop(x,z){const ix=Math.floor(x/S),iz=Math.floor(z/S);for(let y=160;y>
 function csDraw(){
   const W=csCv.width,H=csCv.height,g=csG,V=csView(),sx=W/V.w,sz=H/V.h,X=x=>(x-V.x0)*sx,Z=z=>(z-V.z0)*sz;
   g.fillStyle='#0a1622';g.fillRect(0,0,W,H);
-  g.strokeStyle='rgba(63,140,190,.5)';g.lineWidth=Math.max(4,RW*sx);g.strokeRect(X(-XR),Z(ZN),2*XR*sx,(RZ-ZN)*sz);
+  if(TM)tamMap(g,X,Z,sx,sz,false);else{g.strokeStyle='rgba(63,140,190,.5)';g.lineWidth=Math.max(4,RW*sx);g.strokeRect(X(-XR),Z(ZN),2*XR*sx,(RZ-ZN)*sz);}
   g.imageSmoothingEnabled=false;if(csImg)g.drawImage(csImg,X(csB.x0),Z(csB.z0),(csB.x1-csB.x0)*sx,(csB.z1-csB.z0)*sz);
   g.lineWidth=1;g.strokeStyle='rgba(56,212,255,.16)';g.fillStyle='rgba(160,200,225,.7)';g.font='11px system-ui,Arial';g.textAlign='left';
   for(let x=Math.ceil(csB.x0/100)*100;x<=csB.x1;x+=100){g.beginPath();g.moveTo(X(x),0);g.lineTo(X(x),H);g.stroke();if(x%200===0)g.fillText(x,X(x)+3,11);}
@@ -4462,24 +5685,24 @@ function scrRender(now){
   const d=new Date(),p2=n=>(n<10?'0':'')+n;g.textAlign='right';g.fillStyle='#9dc2d6';g.font='600 26px '+M;g.fillText(p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds()),866,34);
   g.fillStyle='rgba(56,212,255,.2)';g.fillRect(24,62,976,1);
   // радар
-  const rx0=24,ry0=236,rw=260,rh=244,rs=Math.min((rw-24)/(2*(XE+70)),(rh-30)/(L.z+30-(ZB-80)))*.96,mx=x=>rx0+rw/2+x*rs,my=z=>ry0+14+(z-(ZB-80))*rs;
+  const rx0=24,ry0=236,rw=260,rh=244,rs=TM?Math.min((rw-8)/5900,(rh-8)/3900):Math.min((rw-24)/(2*(XE+70)),(rh-30)/(L.z+30-(ZB-80)))*.96,mx=x=>rx0+rw/2+(TM?x+1650:x)*rs,my=z=>TM?ry0+rh/2+(z+1050)*rs:ry0+14+(z-(ZB-80))*rs;
   g.save();rrect(g,rx0,ry0,rw,rh,14);g.fillStyle='#06141f';g.fill();g.clip();
   g.strokeStyle='rgba(56,212,255,.13)';g.lineWidth=1;
   for(let x=-800;x<=800;x+=100){g.beginPath();g.moveTo(mx(x),ry0);g.lineTo(mx(x),ry0+rh);g.stroke();}
   for(let z=-900;z<=700;z+=100){g.beginPath();g.moveTo(rx0,my(z));g.lineTo(rx0+rw,my(z));g.stroke();}
-  g.fillStyle='rgba(120,170,200,.28)';g.fillRect(mx(-XE),my(ZB),XE*2*rs,(26-ZB)*rs);
+  if(TM)tamMap(g,mx,my,rs,rs,true);else{g.fillStyle='rgba(120,170,200,.28)';g.fillRect(mx(-XE),my(ZB),XE*2*rs,(26-ZB)*rs);
   g.strokeStyle='rgba(63,140,190,.65)';g.lineWidth=Math.max(5,RW*rs);g.lineJoin='miter';g.strokeRect(mx(-XR),my(ZN),2*XR*rs,(RZ-ZN)*rs);
   g.strokeStyle='rgba(150,190,210,.6)';g.lineWidth=2;g.beginPath();g.moveTo(mx(0),my(ZB));g.lineTo(mx(0),my(L.z+20));g.stroke();
-  if(BR.alive){g.fillStyle='#dfe8ee';g.fillRect(mx(0)-5,my(RZ-RW/2-2),10,Math.max(6,(RW+4)*rs));}
+  if(BR.alive){g.fillStyle='#dfe8ee';g.fillRect(mx(0)-5,my(RZ-RW/2-2),10,Math.max(6,(RW+4)*rs));}}
   g.setLineDash([3,5]);g.lineWidth=1;g.strokeStyle='rgba(255,176,46,.2)';for(const r of [200,400,600]){g.beginPath();g.arc(mx(0),my(L.z),r*rs,-Math.PI,0);g.stroke();}g.setLineDash([]);
-  g.font='bold 12px '+F;g.textAlign='left';g.fillStyle='rgba(190,215,230,.75)';g.fillText('МІСТО',mx(-XE)+4,my(ZB)+13);g.fillStyle='rgba(120,190,235,.9)';g.fillText('РІЧКА',rx0+6,my(RZ-RW/2)-3);g.fillStyle='rgba(255,176,46,.8)';g.fillText('УСТАНОВКА',mx(0)+10,my(L.z)+5);
+  g.font='bold 12px '+F;g.textAlign='left';g.fillStyle='rgba(190,215,230,.75)';g.fillText(TM?'ТАМАНЬ':'МІСТО',TM?mx(-260):mx(-XE)+4,TM?my(-495)-4:my(ZB)+13);g.fillStyle='rgba(120,190,235,.9)';if(TM){g.fillText('СЕЛО',mx(-1600+TAM_DW[0]),my(-960+TAM_DW[1])-6);g.fillText('МОРЕ',mx(-2200),my(200));}else g.fillText('РІЧКА',rx0+6,my(RZ-RW/2)-3);g.fillStyle='rgba(255,176,46,.8)';g.fillText('УСТАНОВКА',mx(0)+10,my(L.z)+5);
   const sy=Math.sin(aimYaw),cy=Math.cos(aimYaw),len=vt==='rzso'&&bomb?RNG(aimPitch):620;
   g.strokeStyle=bomb?'#ffb02e':'rgba(255,176,46,.35)';g.lineWidth=2;g.setLineDash([7,6]);g.beginPath();g.moveTo(mx(0),my(L.z));g.lineTo(mx(-sy*len),my(L.z-cy*len));g.stroke();g.setLineDash([]);
   if(vt==='rzso'&&bomb){const ex=mx(-sy*len),ey=my(L.z-cy*len);g.strokeStyle='#ff4b3e';g.lineWidth=3;g.beginPath();g.arc(ex,ey,9,0,6.3);g.moveTo(ex-14,ey);g.lineTo(ex+14,ey);g.moveTo(ex,ey-14);g.lineTo(ex,ey+14);g.stroke();}
   // позначки дальності на прицілі
   {
    // позначки дальності вздовж лінії прицілу
-   g.font='bold 11px '+F;g.textAlign='center';for(let r=100;r<=(vt==='rzso'&&bomb?len:620);r+=100){const X=mx(-sy*r),Y=my(L.z-cy*r);g.fillStyle='rgba(255,176,46,.9)';g.beginPath();g.arc(X,Y,2.5,0,6.3);g.fill();if(r%200===0){g.fillStyle='rgba(255,220,150,.9)';g.fillText(r+'м',X+(sy>0?-14:14),Y-4);}}
+   g.font='bold 11px '+F;g.textAlign='center';for(let r=100;r<=(vt==='rzso'&&bomb?len:620);r+=100){const X=mx(-sy*r),Y=my(L.z-cy*r);g.fillStyle='rgba(255,176,46,.9)';g.beginPath();g.arc(X,Y,2.5,0,6.3);g.fill();if(r%200===0&&!TM){g.fillStyle='rgba(255,220,150,.9)';g.fillText(r+'м',X+(sy>0?-14:14),Y-4);}}
    g.textAlign='left';}
   if(CS.set){const X=mx(CS.x),Y=my(CS.z);g.strokeStyle='#ff4b3e';g.lineWidth=2;g.beginPath();g.arc(X,Y,8,0,6.3);g.moveTo(X-13,Y);g.lineTo(X+13,Y);g.moveTo(X,Y-13);g.lineTo(X,Y+13);g.stroke();}
   g.fillStyle=GR;g.beginPath();g.moveTo(mx(0),my(L.z)-9);g.lineTo(mx(0)-7,my(L.z)+6);g.lineTo(mx(0)+7,my(L.z)+6);g.closePath();g.fill();
@@ -4557,7 +5780,7 @@ function consoleUpd(dt){
 }
 const cv=renderer.domElement; cv.style.touchAction='none'; let dr=null;
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===cv&&flying&&isFp()){mdx+=e.movementX||0;mdy+=e.movementY||0;}});
-cv.addEventListener('pointerdown',e=>{if(flying&&isFp()&&e.pointerType==='mouse'&&!document.pointerLockElement){try{cv.requestPointerLock();}catch(_){}}});
+cv.addEventListener('pointerdown',e=>{if(flying&&isFp()&&e.pointerType==='mouse'&&!document.pointerLockElement){try{{const r=cv.requestPointerLock();r&&r.catch&&r.catch(()=>{});}}catch(_){}}});
 cv.addEventListener('pointerdown',e=>{if(mode!=='idle'||dr)return;try{cv.setPointerCapture(e.pointerId);}catch(_){}const b=pickBtn(e.clientX,e.clientY);dr={id:e.pointerId,x:e.clientX,y:e.clientY,b};if(b)pressBtn(b,true);});
 cv.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id||dr.b)return;pl.yaw-=(e.clientX-dr.x)*.0045;pl.pit=clamp(pl.pit-(e.clientY-dr.y)*.0045,-1.3,1.3);dr.x=e.clientX;dr.y=e.clientY;});
 const dend=e=>{if(!dr||e.pointerId!==dr.id)return;if(dr.b&&dr.b.hold)pressBtn(dr.b,false);dr=null;};
@@ -4746,6 +5969,28 @@ function adapt(dt){ if(mode==='menu')return; if(_aw<90){_aw++;return;} _at+=dt;_
     if(np!==pr){pr=np;renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight,false);}
     else if(a>.034&&(!AR||pr<=minPR+.01)&&shI<12)shI++; else if(a<.02&&shI>Q.shI)shI--;
     if(a>.034&&(!AR||pr<=minPR+.01)){if(++_lb>=4&&!_lf){_lf=1;document.documentElement.classList.add('lowfx');}}else _lb=0;}}
+// схема Тамані: море, суша, дороги, міст, будівлі (X,Z — світ → полотно; kx,kz — масштаб)
+function tamMap(g,X,Z,kx,kz,bld){
+  let P=tamMap.c;
+  if(!P){P=tamMap.c={land:new Path2D(),pond:new Path2D(),farm:new Path2D(),bld:new Path2D(),road:new Path2D(),dirt:new Path2D(),br:new Path2D()};
+    for(const q of[TAM_W,TAM_EAST,TAM_ISLE]){q.forEach((a,i)=>P.land[i?'lineTo':'moveTo'](a[0],a[1]));P.land.closePath();}
+    for(const [x,z,r] of TAM_PONDS){P.pond.moveTo(x+r,z);P.pond.arc(x,z,r,0,6.3);}
+    for(const r of FARMS)P.farm.rect(r[0],r[1],r[2]-r[0],r[3]-r[1]);
+    for(const b of BLD)P.bld.rect(b.x-b.r,b.z-b.r,b.r*2,b.r*2);
+    const ln=(q,a,b,c,d)=>{q.moveTo(a,b);q.lineTo(c,d);};
+    for(let i=0;i<9;i++)ln(P.road,-260+i*65,-495,-260+i*65,-105);
+    for(let j=0;j<7;j++)ln(P.road,-260,-495+j*65,260,-495+j*65);
+    ln(P.road,0,-101,0,750);ln(P.road,264,-300,490,-300);
+    const vz=-950+TAM_DW[1];ln(P.road,-1740+TAM_DW[0],vz,-1174+TAM_DW[0],vz);for(const l of TVIL.lanes)l.s.forEach((p,i)=>(l.hard?P.road:P.dirt)[i?'lineTo':'moveTo'](p[0]+TAM_DW[0],p[1]+TAM_DW[1]));
+    for(const t of TROADS)ln(P.dirt,...t);
+    if(KB)for(let d=0;d<=KB.LEN;d+=20){const q=KB.at(d);P.br[d?'lineTo':'moveTo'](q.x,q.z);}}
+  g.save();g.fillStyle='rgba(16,70,104,.92)';g.fillRect(X(-8000),Z(-8000),16000*kx,16000*kz);g.translate(X(0),Z(0));g.scale(kx,kz);g.lineJoin=g.lineCap='round';
+  g.fillStyle='#38563a';g.fill(P.land);g.strokeStyle='#c4b078';g.lineWidth=1.5/kx;g.stroke(P.land);
+  g.fillStyle='#2f7f95';g.fill(P.pond);g.fillStyle='#9a8748';g.fill(P.farm);
+  const st=(q,c,w,m)=>{g.strokeStyle=c;g.lineWidth=Math.max(w,m/kx);g.stroke(q);};
+  st(P.dirt,'#c2a26a',5,1.2);st(P.road,'#8f9aa4',14,1.5);st(P.br,'#e8eef2',20,2.5);
+  if(bld){g.fillStyle='#a9c6da';g.fill(P.bld);}
+  g.restore();}
 // ---------- мультиплеєр: кімната артефакту (presence для гравців і дронів + події для вибухів і голосування) ----------
 const MP=(function(){
 const nm=v=>{v=+v;return isFinite(v)?v:0;},r2=v=>Math.round(v*100)/100,hx=/^#[0-9a-f]{6}$/i,lsg=k=>{try{return localStorage.getItem(k);}catch(e){return null;}},lss=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
@@ -4880,8 +6125,8 @@ function rdDraw(){const g=rdG,W=rdC.width,H=rdC.height,fly=flying&&bomb,cx=fly?B
   g.strokeStyle='rgba(56,212,255,.14)';g.lineWidth=1;
   for(let x=Math.ceil((cx-RR)/100)*100;x<=cx+RR;x+=100){g.beginPath();g.moveTo(X(x),0);g.lineTo(X(x),H);g.stroke();}
   for(let z=Math.ceil((cz-RR)/100)*100;z<=cz+RR;z+=100){g.beginPath();g.moveTo(0,Z(z));g.lineTo(W,Z(z));g.stroke();}
-  g.fillStyle='rgba(120,170,200,.12)';g.fillRect(X(-XE),Z(ZB),2*XE*k,(HZ[0]-ZB)*k);
-  g.strokeStyle='rgba(63,140,190,.34)';g.lineWidth=Math.max(2,RW*k);g.lineJoin='miter';g.strokeRect(X(-XR),Z(ZN),2*XR*k,(RZ-ZN)*k);
+  if(TM){g.globalAlpha=.9;tamMap(g,X,Z,k,k,true);g.globalAlpha=1;}else{g.fillStyle='rgba(120,170,200,.12)';g.fillRect(X(-XE),Z(ZB),2*XE*k,(HZ[0]-ZB)*k);
+  g.strokeStyle='rgba(63,140,190,.34)';g.lineWidth=Math.max(2,RW*k);g.lineJoin='miter';g.strokeRect(X(-XR),Z(ZN),2*XR*k,(RZ-ZN)*k);}
   g.font='bold 14px system-ui,sans-serif';g.textAlign='left';
   const ed=(x,z)=>{let px=X(x),pz=Z(z),o=0;const m=10;if(px<m){px=m;o=1;}else if(px>W-m){px=W-m;o=1;}if(pz<m){pz=m;o=1;}else if(pz>H-m){pz=H-m;o=1;}return[px,pz,o];},who=[],
     arw=(px,pz,yw,col,l,al)=>{const dx=-Math.sin(yw),dy=-Math.cos(yw),nx=-dy,ny=dx;g.fillStyle=col;g.strokeStyle=col;g.beginPath();g.moveTo(px+dx*l,pz+dy*l);g.lineTo(px-dx*l*.3+nx*l*.45,pz-dy*l*.3+ny*l*.45);g.lineTo(px-dx*l*.3-nx*l*.45,pz-dy*l*.3-ny*l*.45);g.closePath();g.fill();
@@ -5062,7 +6307,7 @@ window.tracer=tracer;
 function akNpc(o,d,max){let hit=null,bt=max;
   const test=(x,y,z,r,obj,i,hy)=>{const dx=x-o.x,dy=y-o.y,dz=z-o.z,t=dx*d.x+dy*d.y+dz*d.z;if(t>0&&t<bt&&dx*dx+dy*dy+dz*dz-t*t<r*r){bt=t;hit={obj,i,t,y:hy===undefined?y:hy};}};
   peds.forEach((q,i)=>{if(q.st===0&&q.dn>.5){const sn=Math.sin(q.ly)*q.h,cs=Math.cos(q.ly)*q.h;for(const[f,y,r,hy]of[[.87,.27,.19,1.6],[.5,.2,.28,1.22],[.15,.17,.27,.88],[-.3,.12,.22,.52],[-.68,.08,.2,.2]])test(q.x+sn*f,y*q.h,q.z+cs*f,r*q.h,q,i,hy*q.h);}else if(q.st===0){const k=q.hits?.8:1;for(const[y,r]of[[1.6,.19],[1.22,.3],[.88,.28],[.52,.24],[.2,.22]])test(q.x,(y-(q.sur===1?.36*q.kn:0))*q.h*k,q.z,r*q.h,q,i,y*q.h);}else if(q.rd)for(const a of q.rd.P)test(a.x,a.y,a.z,.24*q.h,q,i);});   // тіла, що лежать, теж приймають влучання
-  cars.forEach((c,i)=>{if(!c.wreck)test(c.x,.8,c.z,1.6,c,-1-i);});
+  cars.forEach((c,i)=>{if(!c.wreck&&!c.gone)test(c.x,.8+(c.h||0),c.z,1.6,c,-1-i);});
   if(!hit)return null;
   for(let t=.5;t<hit.t-.8;t+=.4)if(grid.has(K(Math.floor((o.x+d.x*t)/S),Math.floor((o.y+d.y*t)/S),Math.floor((o.z+d.z*t)/S))))return null;
   const q=hit.obj,i=hit.i;
@@ -5081,7 +6326,7 @@ function npcApply(m){
     const an=+m.a||0;q.hits=h;q.wa=an;if(+m.hy<1)q.limp=1;{const nx=q.x+Math.sin(an)*.14,nz=q.z+Math.cos(an)*.14;if(strollOK(q.x,q.z,nx,nz)){q.x=nx;q.z=nz;}}pedScare(q.x,q.z);blood(+m.x,(q.dn>.5?.25:isFinite(+m.hy)?+m.hy:1.2)*q.h,+m.z,10,Math.sin(an),Math.cos(an));
     if(h>=NPC_HP)pedDrop(q,an,isFinite(+m.hy)?+m.hy:1.2,2.6);else{q.stand=null;if(h===2)q.bleed=8+(m.i%4);q.flinch=.25;}}
   else if(Number.isInteger(m.c)){const q=cars[m.c],h=Math.min(5,+m.h||0);if(!q||q.wreck||h<=(q.hp||0))return;sfxCar(+m.x,+m.z,h>=5);q.hp=h;q.stop=3;for(let k=0;k<4;k++)psAdd(SP,+m.x,1,+m.z,(Math.random()-.5)*3,1+Math.random()*2,(Math.random()-.5)*3,.5,.6,.3);NPCS.set('c'+m.c,m);
-    if(h<5){carAlarm(q);}else{q.wreck=1;q.hop=1;q.x=+m.x;q.z=+m.z;const l=q.l;q.s=(((l.ax?q.z:q.x)-l.a)*l.sg%l.len+l.len)%l.len;q.z0=0;SV.c++;q.tp=.06;q.tr=.1;q.dy=.12;for(let k=0;k<16;k++)psAdd(SP,q.x+(Math.random()-.5)*2,.8,q.z+(Math.random()-.5)*2,(Math.random()-.5)*6,2+Math.random()*5,(Math.random()-.5)*6,1+Math.random()*.8,1.2+Math.random(),k%3?.35:.95);
+    if(h<5){carAlarm(q);}else{q.wreck=1;q.hop=1;q.x=+m.x;q.z=+m.z;const l=q.l;if(!l.path)q.s=(((l.ax?q.z:q.x)-l.a)*l.sg%l.len+l.len)%l.len;else q.wt=0;q.z0=0;SV.c++;q.tp=.06;q.tr=.1;q.dy=.12;for(let k=0;k<16;k++)psAdd(SP,q.x+(Math.random()-.5)*2,.8,q.z+(Math.random()-.5)*2,(Math.random()-.5)*6,2+Math.random()*5,(Math.random()-.5)*6,1+Math.random()*.8,1.2+Math.random(),k%3?.35:.95);
       cB.setColorAt(m.c,_cl.set('#1a1a1a'));cB.instanceColor.needsUpdate=true;burnList.push({x:q.x,z:q.z,y:.7,t:0,life:900,r:.9,s:.7,rf:14,rs:5,ac:0,as:0});}}
   else return;
   SV.dirty=1;}
@@ -5136,7 +6381,7 @@ const akVuln=()=>{if(mode==='menu')return false;if(Math.hypot(pl.x-KX,pl.z-KZ)<=
       let boomIt=r.age>9;const n=Math.ceil(r.sp*dt);
       for(let k=0;k<n&&!boomIt;k++){p.addScaledVector(r.v,r.sp*dt/n);
         if(tgt&&p.distanceTo(tgt)<4){boomIt=true;if(jetUp&&!(flying&&bomb))JET.down('🚀 Ракета ППО збила F-16');else if(!B.ew){tgToast('🚀 Влучання! Апарат падає');droneHit();}}
-        else if(r.age>.6&&hit(p.x,p.y,p.z))boomIt=true;}
+        else if(r.age>.6&&p.y>0&&(grid.has(K(Math.floor(p.x/S),Math.floor(p.y/S),Math.floor(p.z/S)))||hitMisc(p.x,p.y,p.z)))boomIt=true;}
       r.m.lookAt(p.clone().add(r.v));psAdd(SP,p.x-r.v.x*1.5,p.y-r.v.y*1.5,p.z-r.v.z*1.5,0,.1,0,1.8,.8,.85);
       if(boomIt){explode(p.clone(),.22);scene.remove(r.m);SAM.splice(i,1);}}}
   window.aaUpd=function(dt){const now=performance.now()/1000;
@@ -5504,7 +6749,7 @@ window.TRK=TRK;
     const n=!got&&open&&mode==='idle'&&!flying&&!(window.TRK&&TRK.on)&&Math.hypot(pl.x-B[0],pl.z-B[1])<1.3?'btn':'';if(n===near)return;near=n;
     pr.style.display=n?'block':'none';pr.textContent='🔘 Натиснути кнопку';},120);
 })();
-return{upd,boom,render:akRender};})();
+return{upd,boom,render:akRender,hl:hlDraw,akOff:()=>{if(AKS.on)akEquip(false);}};})();
 // ---------- аеродром біля спавну й особистий F-16 (кожен гравець має свій, у мультиплеєрі літак не спільний) ----------
 const JET=(function(){
 const Z0=LZ-40,X0=36,XR=100,X1=460,GH=1.8,BOMBS=8,YE=-Math.PI/2,CY=Math.cos,SN=Math.sin;
@@ -5660,7 +6905,7 @@ flat(tex(512,416,(g,w,h)=>{g.fillStyle='#6d7176';g.fillRect(0,0,w,h);for(let i=0
   g.strokeStyle='#e8e8e2';g.lineWidth=4;g.strokeRect(4,4,w-8,h-8);}),XR-X0,52,(X0+XR)/2,Z0);
 flat(tex(256,256,(g,w,h)=>{g.fillStyle='#74787d';g.fillRect(0,0,w,h);g.strokeStyle='#5d6165';g.lineWidth=2;for(let i=0;i<=w;i+=32){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.moveTo(0,i);g.lineTo(w,i);g.stroke();}}),12,27,95,Z0-37.5,.09,-2);   // майданчик біля воріт ангара
 // під'їзна дорога від спавну
-flat(tex(512,64,(g,w,h)=>{g.fillStyle='#3d4146';g.fillRect(0,0,w,h);for(let i=0;i<200;i++){g.fillStyle='rgba(255,255,255,.04)';g.fillRect(rr()*w,rr()*h,6+rr()*18,2);}g.fillStyle='#e8e8e2';g.fillRect(0,4,w,3);g.fillRect(0,h-7,w,3);g.fillStyle='#e0b000';for(let x=10;x<w;x+=64)g.fillRect(x,30,34,4);}),32,7,20,Z0,.1,-2);
+flat(tex(512,64,(g,w,h)=>{g.fillStyle='#3d4146';g.fillRect(0,0,w,h);for(let i=0;i<200;i++){g.fillStyle='rgba(255,255,255,.04)';g.fillRect(rr()*w,rr()*h,6+rr()*18,2);}g.fillStyle='#e8e8e2';g.fillRect(0,4,w,3);g.fillRect(0,h-7,w,3);g.fillStyle='#e0b000';for(let x=10;x<w;x+=64)g.fillRect(x,30,34,4);}),27,7,22.5,Z0,.1,-2);
 // матеріали: скло/вікна (світяться вночі) і лампи
 const winM=new THREE.MeshBasicMaterial({color:0x2e4d66}),lampM=new THREE.MeshBasicMaterial({color:0x8c8c80}),glM=new THREE.MeshLambertMaterial({color:0x2f5d7a,transparent:true,opacity:.78}),pap=new THREE.MeshBasicMaterial({vertexColors:true});
 const slot=(parts,m)=>{const o=new THREE.Mesh(M(parts),m);scene.add(o);return o;};
@@ -5756,7 +7001,7 @@ const bd=mkD('button','jetBoard','✈ Сісти в F-16 <small>J</small>');
 const E=id=>document.getElementById(id),hold=(id,k)=>{const e=E(id),on=v=>ev=>{J[k]=v;ev.preventDefault();};e.addEventListener('pointerdown',on(true));e.addEventListener('pointerup',on(false));e.addEventListener('pointercancel',on(false));e.addEventListener('pointerleave',on(false));};
 hold('jetUp','thU');hold('jetDn','thD');E('jetBomb').addEventListener('pointerdown',e=>{drop();e.preventDefault();});E('jetX').addEventListener('pointerdown',e=>{fire();e.preventDefault();});E('jetP').addEventListener('pointerdown',e=>{fire('palan');e.preventDefault();});E('jetK').addEventListener('pointerdown',e=>{fire('kalibr');e.preventDefault();});E('jetF').addEventListener('pointerdown',e=>{fire('fp7');e.preventDefault();});E('jetLd').onclick=()=>{if(J.gr&&J.spd<3)ldOpen();};E('jetOut').onclick=()=>out();bd.onclick=()=>board();
 function near(){return !DUEL&&mode==='idle'&&!J.on&&!J.ap&&!flying&&Math.hypot(pl.x-J.x,pl.z-J.z)<14;}
-function board(){if(!near())return;if(destroyed<JET_NEED){tgToast('🔒 F-16 відкриється після '+JET_NEED.toLocaleString('uk-UA')+' знищених блоків (зараз: '+destroyed.toLocaleString('uk-UA')+')');return;}if(DUEL){tgToast('✈ F-16 недоступний у дуелі');return;}if(typeof AKS!=='undefined'&&AKS.on)akEquip(false);J.on=true;mode='jet';J.thr=0;if(J.gr){ldApply();ldOpen();}rpm=0;document.body.classList.add('jet');tgToast('F-16: газ — Shift/E (Ctrl/Q — менше), W/S — кут, A/D — віраж, Пробіл — бомба, K — ракета Х-101, P — «Паляниця», L — «Калібр», N — FP-7, J — вийти після посадки');}
+function board(){if(!near())return;if(destroyed<JET_NEED){tgToast('🔒 F-16 відкриється після '+JET_NEED.toLocaleString('uk-UA')+' знищених блоків (зараз: '+destroyed.toLocaleString('uk-UA')+')');return;}if(DUEL){tgToast('✈ F-16 недоступний у дуелі');return;}MP.akOff();J.on=true;mode='jet';J.thr=0;if(J.gr){ldApply();ldOpen();}rpm=0;document.body.classList.add('jet');tgToast('F-16: газ — Shift/E (Ctrl/Q — менше), W/S — кут, A/D — віраж, Пробіл — бомба, K — ракета Х-101, P — «Паляниця», L — «Калібр», N — FP-7, J — вийти після посадки');}
 function out(){if(!J.on||!J.gr||J.spd>3)return;J.on=false;mode='idle';J.thr=0;document.body.classList.remove('jet');const s=SN(J.yaw),c=CY(J.yaw);placeBeside();pl.pit=-.1;pl.fy=0;pl.vy=0;idleT=0;}
 function key(e){if(e.code==='Space'||e.code==='Enter'){drop();e.preventDefault();}else if(e.code==='KeyJ')out();else if(e.code==='KeyK')fire();else if(e.code==='KeyP')fire('palan');else if(e.code==='KeyL')fire('kalibr');else if(e.code==='KeyN')fire('fp7');}
 // ----- кадр -----
@@ -5882,7 +7127,7 @@ let _mr=0,fpsN=0,fpsT=performance.now();const fpsE=document.getElementById('fps'
 function loop(now){requestAnimationFrame(loop);if(mode==='menu'&&now-_mr<45)return;_mr=now;
   fpsN++;if(now-fpsT>=500){const f=Math.round(fpsN*1000/(now-fpsT));fpsN=0;fpsT=now;fpsE.textContent=f+' FPS';fpsE.style.color=f>=50?'#2fa84f':f>=30?'#d49a1a':'#d9473a';}const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;adapt(dt);
   if(Q.sm>0&&++shf%shI===0&&shT>0)renderer.shadowMap.needsUpdate=true;
-  update(dt);GFX.upd(dt);thRender();MP.render();try{hlDraw();}catch(e){}}
+  update(dt);GFX.upd(dt);thRender();MP.render();MP.hl();}
 // ---------- оптимізація: об'єднання нерухомих мешів (менше draw call'ів, вигляд той самий) ----------
 {const merge=(list,colors)=>{const P=[],N=[],U=[],C=[];
   for(const m of list){m.updateMatrix();const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrix);
@@ -5895,10 +7140,11 @@ function loop(now){requestAnimationFrame(loop);if(mode==='menu'&&now-_mr<45)retu
  for(const tag of['field','hill','slab','plank']){const l=scene.children.filter(o=>o.userData.bake===tag);if(l.length<2)continue;
    let mt=l[0].material;if(tag==='field'){mt=mt.clone();mt.color.set(0xffffff);mt.vertexColors=true;}
    put(scene,l,mt,tag==='field');}
+ const aaVC=new THREE.MeshLambertMaterial({vertexColors:true});
  // пікапи ППО та бійці: деталі однієї групи з однаковим матеріалом (група рухається як одне ціле)
  for(const t of AAT){const groups=[];t.g.traverse(o=>{if(o.isGroup)groups.push(o);});
-   for(const g of groups){const by=new Map();for(const o of g.children)if(o.isMesh&&!o.children.length){let a=by.get(o.material);if(!a)by.set(o.material,a=[]);a.push(o);}
-     for(const[mt,l]of by)if(l.length>1)put(g,l,mt,false);}}
+   for(const g of groups){const l=g.children.filter(o=>o.isMesh&&!o.children.length&&o.material.isMeshLambertMaterial&&!o.material.map&&!o.material.transparent).sort((a,b)=>b.castShadow-a.castShadow);
+     if(l.length>1)put(g,l,aaVC,true);}}
  // 3. дороги ніколи не рухаються — не перераховуємо їхні матриці
  for(const o of scene.children)if(o.isMesh&&o.renderOrder<-7&&o.renderOrder>-9.5){o.updateMatrix();o.matrixAutoUpdate=false;}}
 // ---------- реалістичність: пил обвалів, кіптява, вікна, поетапне руйнування, птахи ----------
