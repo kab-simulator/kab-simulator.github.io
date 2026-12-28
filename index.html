@@ -154,7 +154,7 @@ body.dr #mv{display:flex}body.fpv #mv{bottom:calc(52px + env(safe-area-inset-bot
 #mv small{display:inline;margin-left:5px}
 @media (pointer:coarse){#mv small{display:none}}
 .lowfx .glass,.lowfx .card,.lowfx #hud>*,.lowfx #panel,.lowfx #mv button,.lowfx #jetHud,.lowfx #cap,.lowfx #joy,.lowfx #joy2,.lowfx #fps{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-#whSel{margin:0 0 8px}body.fl #whSel{display:none}
+#whSel{margin:0 0 8px}#whSel{display:none!important}   /* вибір БЧ тепер на екрані пульта */
 </style>
 </head>
 <body>
@@ -643,10 +643,10 @@ const TLS={m:new THREE.MeshBasicMaterial({map:tlTex}),c:new THREE.Color('#ffffff
 function tlight(x,z){const ix=Math.round(x/S),iz=Math.round(z/S);if(grid.has(K(ix,0,iz)))return;addBlock(ix,0,iz,IRON,0,'cyl',0,[.15,4.3,.15],[0,-S/2+2.15,0]);addBlock(ix,1,iz,TLS,0,'box',0,[.42,1.2,.38],[0,4.1-1.5*S,0]);tlRecs.push(grid.get(K(ix,1,iz)));}
 if(!TM)for(const rx of [0,...ROADX])for(const hz of HZ){if(hz!==HZ[0])tlight(rx-5.2,hz+5.2);if(hz!==ZB)tlight(rx+5.2,hz-5.2);}
 function furnish(px,pz){bench(px+2.2,pz+3.6);bench(px-9,pz+21.2);bench(px+10,pz+21.2);for(const sx of [-14,14])for(const sz of [-21.3,21.3])lamp(px+sx,pz+sz);}
-const SV={b:0,p:0,h:0,c:0,e:0,t:0,dirty:0}; try{Object.assign(SV,JSON.parse(localStorage.getItem('kabprog')||'{}'));}catch(e){}
+const SV={b:0,p:0,h:0,c:0,e:0,t:0,pt:0,dirty:0}; try{Object.assign(SV,JSON.parse(localStorage.getItem('kabprog')||'{}'));}catch(e){}
 // ---------- АНТИЧІТ (клієнтський): підпис збереження + обмеження швидкості росту лічильників ----------
 const AC=(()=>{
-  const MAX={b:300000,p:3000,h:3000,c:500,e:200,t:30,ms:3,ak:60};   // найбільший чесний приріст за секунду (із запасом)
+  const MAX={b:300000,p:3000,h:3000,c:500,e:200,t:30,ms:3,ak:60,pt:2};   // найбільший чесний приріст за секунду (із запасом)
   const sig=t=>{let h=2166136261;const x=t+'|kab-ac-7f3a';for(let i=0;i<x.length;i++)h=Math.imul(h^x.charCodeAt(i),16777619);return (h>>>0).toString(36);};
   const get=k=>{try{return localStorage.getItem(k);}catch(e){return null;}};
   const warn=t=>setTimeout(()=>{try{tgToast('🛡 Античіт: '+t);}catch(e){}},0);
@@ -671,6 +671,8 @@ const AC=(()=>{
 setInterval(()=>{try{AC.check();}catch(e){}},1000);
 addEventListener('pagehide',()=>{try{saveProg();}catch(e){}});addEventListener('beforeunload',()=>{try{saveProg();}catch(e){}});document.addEventListener('visibilitychange',()=>{if(document.hidden)try{saveProg();}catch(e){}});
 function saveProg(){AC.check();SV.b=destroyed;SV.dirty=0;AC.store();}
+// час у грі (секунди): лише коли вкладка видима й меню закрите
+setInterval(()=>{if(!document.hidden&&mode!=='menu'){SV.pt=(+SV.pt||0)+1;SV.dirty=1;if(SV.pt%15===0)saveProg();}},1000);
 addEventListener('pagehide',saveProg);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveProg();});
 // ---------- цілі: склад пального, залізниця, підстанції, водонапірна вежа, міст ----------
 let SHIP=null;
@@ -2161,10 +2163,7 @@ function breakPier(wi,pi,iy){const W=ways[wi],sp=W.sup[pi];if(sp.broken||!sp.pie
     const p=piece(W,wi,o.a,o.b,i<pi&&!other.broken,i>=pi&&!other.broken);if(p&&!other.broken)other.hung.push(p);}}
 function lost(b){const br=b.br,W=ways[br.w],dl=keyMap.get(K(b.ix,b.iy,b.iz));
   if(dl)for(const d of dl)if(!d.dead&&++d.hit>=d.need)kill(d);
-  if(busy)return;
-  if(br.t===0){const bn=W.bins[br.bin];bn.lost++;if(bn.n>=W.w/S*.7&&bn.lost>=bn.n*.75)queue.push(()=>sever(br.w,br.s));}
-  else if(br.t===1){const sp=W.sup[br.pi],lv=sp.lv[b.iy];if(lv){lv.lost++;if(lv.lost>=lv.n*.55)queue.push(()=>breakPier(br.w,br.pi,b.iy));}}
-  else{const rb=W.rib[br.side][br.seg];rb.lost++;if(rb.lost>=rb.n*.6){W.ribCut[br.side]=br.s;if(W.ribCut[1-br.side]!==null)queue.push(()=>sever(br.w,br.s));}}}
+}
 function upd(dt){
   if(queue.length){const q=queue.splice(0,queue.length);for(const f of q)f();}
   for(const p of falling){if(p.done)continue;p.t+=dt;
@@ -2174,7 +2173,26 @@ function upd(dt){
     p.g.quaternion.setFromAxisAngle(p.axis,p.th);
     if(p.done){for(let s=p.a+4;s<p.b;s+=16)splashAt(s,p.c);}}
   traffic(dt);}
-function blast(p,R){for(const v of veh){if(v.dead)continue;const q=pos(v.s,ways[v.w].c+v.lat,hAt(v.s)+1.5);if(q.distanceTo(p)<R*.95){vehHide(v);
+// міцність мосту: шкода = (потужність заряду)², накопичується окремо на кожному прольоті й опорі
+const SPAN_HP=1.5, PIER_HP=2.5;
+function hurt(p,R){
+  const sc=R/11, dm=sc*sc, reach=R*.5; let worst=0, down=false;
+  ways.forEach((W,wi)=>{
+    const hit=new Map();
+    for(let t=0;t<=LEN;t+=3){const q=pos(t,W.c,0), h=hAt(t);
+      if(Math.hypot(p.x-q.x,p.z-q.z)-W.w/2>reach||p.y<h-reach-4||p.y>h+Math.max(30,reach))continue;
+      const sp=W.spans.find(o=>t>=o.a&&t<o.b); if(sp&&!sp.fallen&&h>=3&&!hit.has(sp))hit.set(sp,t);}
+    for(const [sp,t] of hit){sp.dm=(sp.dm||0)+dm; if(sp.dm>=SPAN_HP){down=true;queue.push(()=>sever(wi,t));}else worst=Math.max(worst,sp.dm/SPAN_HP);}
+    W.sup.forEach((u,i)=>{if(!u.pier||u.broken)return; const q=pos(u.s,W.c,0), h=hAt(u.s);
+      if(Math.hypot(p.x-q.x,p.z-q.z)-W.w/2>reach||p.y>h+3)return;
+      u.dm=(u.dm||0)+dm;
+      if(u.dm>=PIER_HP){down=true;const iy=Math.max(0,Math.min(Math.floor(p.y/S),Math.floor(h/S)-2));queue.push(()=>breakPier(wi,i,iy));}
+      else worst=Math.max(worst,u.dm/PIER_HP);});
+  });
+  if(down)tgToast('💥 Міст: конструкція обвалюється');
+  else if(worst>0)tgToast('🌉 Міст пошкоджено на '+Math.max(1,Math.round(worst*100))+'%');
+}
+function blast(p,R){hurt(p,R);for(const v of veh){if(v.dead)continue;const q=pos(v.s,ways[v.w].c+v.lat,hAt(v.s)+1.5);if(q.distanceTo(p)<R*.95){vehHide(v);
   for(let k=0;k<10;k++)psAdd(SP,q.x,q.y,q.z,(Math.random()-.5)*14,Math.random()*9,(Math.random()-.5)*14,1.2,2+Math.random()*2,.25);}}}
 return{lost,upd,blast,at,hAt,pos,ways,falling,veh,LEN,ARC};
 }
@@ -5479,7 +5497,7 @@ function explode(p,sc=1,lt=false){
   const chance=(x,y,z)=>{if(!MPM)return Math.random();let h=es^Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(z,1274126177);h=Math.imul(h^h>>>13,1103515245);return((h^h>>>16)>>>0)/4294967296;};
   const mo=sc>=14;
   const hitCell=(b,x,y,z)=>{const c=b.p, d=c.distanceTo(p);
-    if(d<R*(0.6+chance(x,y,z)*0.75)){
+    if(d<R*(0.6+chance(x,y,z)*0.75)*(!b.br?1:sc<.45?.45:sc<1?.65:sc<3?.85:1)){
       const dir=_dv.copy(c).sub(p); if(dir.lengthSq()<0.01)dir.set(Math.random()-.5,1,Math.random()-.5);
       dir.normalize().multiplyScalar(4+(1-d/lim)*30); dir.y+=5+Math.random()*8;
       dir.multiplyScalar(Math.min(1.6,1/(.5+.5*Math.cbrt(b.d[0]*b.d[1]*b.d[2])/S)));   // дрібні уламки летять швидше, великі — повільніше
@@ -6032,10 +6050,10 @@ const BT=[
  {x:0,y:84,w:102,h:100,t:'СС-18',fs:26,s:()=>MPM?'🔒 соло':destroyed>=SAT_NEED?'руйнівник':'🔒 '+Math.floor(destroyed/SAT_NEED*100)+'%',c:'#ff3b3b',d:'#3d0c0c',act:()=>spawn('satan'),en:()=>!MPM&&idleOK()&&destroyed>=SAT_NEED,sel:()=>vt==='satan'&&!!bomb},
  {x:0,y:84,w:102,h:100,t:'MOAB',fs:24,s:()=>MPM?'🔒 соло':destroyed>=MOAB_NEED?'фінал':'🔒 '+Math.floor(destroyed/MOAB_NEED*100)+'%',c:'#ffe08a',d:'#3d300c',act:()=>spawn('moab'),en:()=>!MPM&&idleOK()&&destroyed>=MOAB_NEED,sel:()=>vt==='moab'&&!!bomb},
  {x:884,y:14,w:116,h:40,t:'ПРИБРАТИ',fs:20,c:'#9aa7b0',d:'#1c2730',act:()=>clearAsset(),en:()=>!!bomb&&!flying&&!salvo},
- {x:24,y:496,w:150,h:120,t:'◄',fs:64,c:'#38d4ff',d:'#0e3144',hold:true,act:on=>{hYaw=on?-1:0;},en:aimOK},
- {x:186,y:496,w:150,h:120,t:'►',fs:64,c:'#38d4ff',d:'#0e3144',hold:true,act:on=>{hYaw=on?1:0;},en:aimOK},
- {x:348,y:496,w:150,h:120,t:'▼',fs:64,c:'#38d4ff',d:'#0e3144',hold:true,act:on=>{hPit=on?-1:0;},en:()=>aimOK()&&vt==='rzso'&&!!bomb},
- {x:510,y:496,w:150,h:120,t:'▲',fs:64,c:'#38d4ff',d:'#0e3144',hold:true,act:on=>{hPit=on?1:0;},en:()=>aimOK()&&vt==='rzso'&&!!bomb},
+ {x:24,y:542,w:150,h:84,t:'◄',fs:64,c:'#38d4ff',d:'#0e3144',hold:true,act:on=>{hYaw=on?-1:0;},en:aimOK},
+ {x:186,y:542,w:150,h:84,t:'►',fs:64,c:'#38d4ff',d:'#0e3144',hold:true,act:on=>{hYaw=on?1:0;},en:aimOK},
+ {x:348,y:542,w:150,h:84,t:'▼',fs:64,c:'#38d4ff',d:'#0e3144',hold:true,act:on=>{hPit=on?-1:0;},en:()=>aimOK()&&vt==='rzso'&&!!bomb},
+ {x:510,y:542,w:150,h:84,t:'▲',fs:64,c:'#38d4ff',d:'#0e3144',hold:true,act:on=>{hPit=on?1:0;},en:()=>aimOK()&&vt==='rzso'&&!!bomb},
  {x:680,y:496,w:320,h:120,t:'ЗАПУСК',fs:54,c:'#ff4b3e',d:'#4a1410',act:()=>launch(),en:launchOK}];
 const W_ORD=['lelek','fpv','lancet','molniya','shahed','geran5','fp1','liutyi','bander','kab','baba','rzso','fab','satan','moab','tsar','p1'];
 BT.push({x:0,y:84,w:102,h:100,t:'ЦАР-БОМБА',fs:18,s:()=>MPM?'🔒 соло':destroyed>=TSAR_NEED?'апокаліпсис':'🔒 '+Math.floor(destroyed/TSAR_NEED*100)+'%',c:'#c4001a',d:'#100000',act:()=>spawn('tsar'),en:()=>!MPM&&idleOK()&&destroyed>=TSAR_NEED,sel:()=>vt==='tsar'&&!!bomb});
@@ -6046,6 +6064,8 @@ function layoutW(list){const q=list.slice().sort((a,b)=>W_ORD.indexOf(a.k)-W_ORD
   q.forEach((b,i)=>{const r=(i/per)|0,c=i%per,cnt=Math.min(per,n-r*per),w=Math.floor((974-gp*(cnt-1))/cnt);b.x=24+c*(w+gp);b.y=y0+r*(h+gp);b.w=w;b.h=h;});}
 W_ORD.push('coords');BT.push({x:0,y:84,w:102,h:100,t:'КООРДИНАТИ',fs:15,s:()=>CS.set?Math.round(CS.x)+' / '+Math.round(CS.z)+(CS.n>1?' ×'+CS.n:''):'не задано',c:'#ff7a59',d:'#4a1c10',k:'coords',act:()=>csOpen(),en:()=>!flying&&!salvo,sel:()=>CS.set});
 layoutW(BT.filter(b=>b.k));
+if(!DUEL)['ЛЕГКА БЧ','ЗВИЧАЙНА','ВАЖКА БЧ'].forEach((t,i)=>BT.push({x:24+i*214,y:490,w:208,h:44,t,wh:i,k:null,c:'#38d4ff',
+  act:()=>document.querySelector('#whSel button[data-w="'+i+'"]').click(),en:()=>!flying&&vt!=='rzso'&&!(vt==='tsar'&&bomb),sel:()=>whI===i}));
 const BT0=BT.slice();
 function duelPanel(){if(!DUEL)return;BT.length=0;BT0.forEach(b=>{if(b.k===null||(DS.role==='att'&&DUEL_FREE.indexOf(b.k)>=0))BT.push(b);});layoutW(BT.filter(b=>b.k));}
 if(DUEL)duelPanel();
@@ -6172,10 +6192,13 @@ function scrRender(now){
     }else if(b.nav){ // стрілки
       rrect(g,b.x,b.y,b.w,b.h,16);const ng=g.createLinearGradient(0,b.y,0,b.y+b.h);if(!en){ng.addColorStop(0,'#0d1620');ng.addColorStop(1,'#0a111a');}else if(pr){ng.addColorStop(0,'#7be8ff');ng.addColorStop(1,'#1fa8d8');}else{ng.addColorStop(0,'#14304a');ng.addColorStop(1,'#0c1c2e');}
       g.fillStyle=ng;g.fill();g.lineWidth=2;g.strokeStyle=en?(pr?'#bff3ff':'rgba(56,212,255,.55)'):'#1a2733';g.stroke();
-      const cx=b.x+b.w/2,cy=b.y+b.h/2-12,r=24,n=b.nav;g.fillStyle=!en?'#2a3b48':pr?'#04202c':CY;g.beginPath();
+      const cx=b.x+b.w/2,cy=b.y+b.h/2-12,r=20,n=b.nav;g.fillStyle=!en?'#2a3b48':pr?'#04202c':CY;g.beginPath();
       if(n==='◄'){g.moveTo(cx-r,cy);g.lineTo(cx+r*.7,cy-r);g.lineTo(cx+r*.7,cy+r);}else if(n==='►'){g.moveTo(cx+r,cy);g.lineTo(cx-r*.7,cy-r);g.lineTo(cx-r*.7,cy+r);}else if(n==='▲'){g.moveTo(cx,cy-r);g.lineTo(cx-r,cy+r*.7);g.lineTo(cx+r,cy+r*.7);}else{g.moveTo(cx,cy+r);g.lineTo(cx-r,cy-r*.7);g.lineTo(cx+r,cy-r*.7);}
       g.closePath();g.lineJoin='round';g.lineWidth=6;g.strokeStyle=g.fillStyle;g.stroke();g.fill();
-      g.textAlign='center';g.font='700 13px '+F;ls('1.6px');g.fillStyle=!en?'#33465a':pr?'#04202c':'#8fb6c9';g.fillText({'◄':'КУРС −','►':'КУРС +','▼':'КУТ −','▲':'КУТ +'}[n],cx,b.y+b.h-20);ls('0px');
+      g.textAlign='center';g.font='700 13px '+F;ls('1.6px');g.fillStyle=!en?'#33465a':pr?'#04202c':'#8fb6c9';g.fillText({'◄':'КУРС −','►':'КУРС +','▼':'КУТ −','▲':'КУТ +'}[n],cx,b.y+b.h-12);ls('0px');
+    }else if(b.wh!==undefined){ // бойова частина
+      rrect(g,b.x,b.y,b.w,b.h,12);g.fillStyle=sel&&en?col:pr?'rgba(255,255,255,.18)':'#0f1f33';g.fill();g.lineWidth=1.5;g.strokeStyle=en?hx(col,.6):'#1a2733';g.stroke();
+      g.textAlign='center';g.fillStyle=!en?'#3a4c5a':sel?'#04202c':'#d5e3ed';g.font='800 18px '+F;g.fillText(b.t,b.x+b.w/2,b.y+b.h/2+1);
     }else if(b.t==='ЗАПУСК'){
       rrect(g,b.x,b.y,b.w,b.h,16);const lg2=g.createLinearGradient(0,b.y,0,b.y+b.h);if(!en){lg2.addColorStop(0,'#1c1215');lg2.addColorStop(1,'#140d10');}else if(pr){lg2.addColorStop(0,'#ffd8d2');lg2.addColorStop(1,'#ff8a7e');}else{lg2.addColorStop(0,'#ff6a5a');lg2.addColorStop(1,'#c9302a');}
       g.fillStyle=lg2;if(en){g.shadowColor=RD;g.shadowBlur=pr?10:20;}g.fill();g.shadowBlur=0;g.lineWidth=2;g.strokeStyle=en?'rgba(255,255,255,.55)':'#3a1d1d';g.stroke();
@@ -6197,7 +6220,7 @@ function consoleUpd(dt){
   beacon.material.color.setHex(((now/600)|0)&1?0xff3b2f:0x4a0f0b); if(llamp)llamp.color.setHex(((now/450)|0)&1?0x3cff7a:0x0b3a1c);
   if(mode!=='idle')return; const dx=pl.x-KX,dz=pl.z-KZ; if(dx*dx+dz*dz>1600&&_scrN)return;
   let pr=0;for(const b of BT)if(b.on||now-(b.tp||-1e9)<190)pr=1+((now/60)|0);
-  const key=[vt,CS.set,CS.rz,CS.x,CS.z,!!bomb,flying,!!salvo,rkReload>0,Math.round(aimYaw*100),Math.round(aimPitch*100),destroyed,pr,(now/1000)|0].join();
+  const key=[whI,vt,CS.set,CS.rz,CS.x,CS.z,!!bomb,flying,!!salvo,rkReload>0,Math.round(aimYaw*100),Math.round(aimPitch*100),destroyed,pr,(now/1000)|0].join();
   if(key!==_scrK&&now-_scrN>40){_scrK=key;_scrN=now;scrRender(now);}
 }
 const cv=renderer.domElement; cv.style.touchAction='none'; let dr=null;
@@ -8384,7 +8407,7 @@ function label(){const n=get('sync_name');$('syBtn').textContent=n?'☁️ '+n:'
   if(n){$('syCode').style.display='none';const t=+get('sync_time');
     $('syInfo').textContent='Ви: '+n+'\nБлоків знищено: '+destroyed+'\nЦілей: '+(SV.t||0)+' · Техніки: '+(SV.c||0)+' · Місій: '+(SV.ms||0)+'\nСинхронізовано: '+(t?new Date(t).toLocaleTimeString('uk-UA'):'ще ні');}}
 // лічильники, які додаються: в акаунт іде те, що в ньому вже є, плюс набране на пристрої з моменту останньої синхронізації
-const NUMS=['b','p','h','c','e','t','ms','fp','ak'];
+const NUMS=['b','p','h','c','e','t','ms','fp','ak','pt'];
 function addProg(cloud,local,base){
   const m={...local,...cloud,a:{...local.a,...cloud.a}},same=(local.rs||0)===(base.rs||0);   // після скидання все локальне — нове
   for(const k of NUMS)m[k]=(+cloud[k]||0)+Math.max(0,(+local[k]||0)-(same?+base[k]||0:0));
@@ -8460,10 +8483,11 @@ document.addEventListener('visibilitychange',auto);
 (()=>{
 const API='https://game-save.yarfq7.workers.dev';
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
-let data=null,status='',req=0;
+let data=null,status='',req=0,by='blocks';
+const dur=v=>{const m=Math.floor((+v||0)/60);return m<60?m+' хв':Math.floor(m/60)+' год '+m%60+' хв';};
 async function load(){const id=++req;status='Завантаження…';draw();
-  try{const r=await fetch(API+'/top?name='+encodeURIComponent(get('sync_name')||''));const d=await r.json();
-    if(!r.ok||!d.top||(d.top[0]&&d.top[0].b===undefined))throw 0;if(id!==req)return;data=d;status='';}
+  try{const r=await fetch(API+'/top?name='+encodeURIComponent(get('sync_name')||'')+'&by='+by);const d=await r.json();
+    if(!r.ok||!d.top||(d.top[0]&&d.top[0].b===undefined))throw 0;if(id!==req)return;if(by==='time'&&d.by!=='time'){data=null;status='Щоб бачити час у грі, оновіть worker.js на сервері.';}else{data=d;status='';}}
   catch(e){if(id!==req)return;data=null;status='Не вдалося завантажити рейтинг. Перевірте інтернет і чи оновлено worker.js.';}
   draw();}
 const box=document.createElement('div');
@@ -8476,21 +8500,27 @@ box.innerHTML=`<style>
 .lbr b{min-width:72px;text-align:right}.lbr b:last-child{width:96px;flex:none}.lbh b:last-child{font-size:12px;line-height:1.2}.lbh{font-size:12px;color:var(--sb)}
 .lbr{display:flex;gap:10px;padding:5px 8px;border-radius:6px}.lbr i{font-style:normal;width:28px;color:var(--sb)}.lbr span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbr.me{background:var(--sl2);font-weight:700}
 #lbNote{font-size:12px;color:var(--sb)}
+#lbTabs{display:flex;gap:6px}#lbTabs button{flex:1}#lbCard #lbTabs button.on{background:var(--acc);color:var(--acct)}
 </style>
-<div id="lbWin"><div id="lbCard"><h2>🏆 Лідери</h2><div class="lbr lbh"><i>№</i><span>Гравець</span><b>🧱 Блоки</b><b>👤 Людей знищено</b></div><div id="lbList"></div><div id="lbNote"></div><button id="lbX">Закрити</button></div></div>`;
+<div id="lbWin"><div id="lbCard"><h2>🏆 Лідери</h2><div id="lbTabs"><button data-by="blocks">🧱 Руйнування</button><button data-by="time">⏱ Час у грі</button></div><div class="lbr lbh" id="lbHead"></div><div id="lbList"></div><div id="lbNote"></div><button id="lbX">Закрити</button></div></div>`;
 document.body.appendChild(box);
 ['keydown','keyup','pointerdown','pointerup','touchstart','touchend','mousedown','click','wheel'].forEach(n=>box.addEventListener(n,e=>e.stopPropagation()));
 const btn=document.createElement('button');btn.id='lbBtn';btn.type='button';btn.textContent='🏆 Список лідерів';
 (document.getElementById('syBtn')||document.querySelector('#menu .brand')).after(btn);
 const $=id=>document.getElementById(id);
+function cells(el,arr){el.replaceChildren(...arr.map(([tag,t])=>{const e=document.createElement(tag);e.textContent=t;return e;}));}
 function draw(){if($('lbWin').style.display!=='block')return;
+  const time=by==='time';
+  for(const b of $('lbTabs').children)b.classList.toggle('on',b.dataset.by===by);
+  cells($('lbHead'),[['i','№'],['span','Гравець'],...(time?[['b','⏱ Час']]:[['b','🧱 Блоки'],['b','👤 Людей знищено']])]);
   const me=data&&data.me,list=data?data.top.map((r,i)=>({...r,rank:i+1})):[];
   if(me&&!list.some(r=>r.n===me.n))list.push(me);
   $('lbList').replaceChildren(...list.map(r=>{const d=document.createElement('div');d.className='lbr'+(me&&r.n===me.n?' me':'');
-    for(const[tag,t]of[['i',r.rank],['span',r.n],['b',(+r.b).toLocaleString('uk-UA')],['b',(+r.p).toLocaleString('uk-UA')]]){const e=document.createElement(tag);e.textContent=t;d.appendChild(e);}return d;}));
+    cells(d,[['i',r.rank],['span',r.n],...(time?[['b',dur(r.t)]]:[['b',(+r.b).toLocaleString('uk-UA')],['b',(+r.p).toLocaleString('uk-UA')]])]);return d;}));
   $('lbNote').textContent=status||(!list.length?'Поки що порожньо. ':'')+(get('sync_name')?'Результат оновлюється після синхронізації акаунта.':'Увійдіть в акаунт, щоб потрапити в список.');
 }
 btn.onclick=()=>{$('lbWin').style.display='block';data=null;load();};
+for(const b of $('lbTabs').children)b.onclick=()=>{by=b.dataset.by;data=null;load();};
 $('lbX').onclick=()=>$('lbWin').style.display='none';
 setInterval(()=>{if(!document.hidden&&$('lbWin').style.display==='block')load();},30000);
 })();
