@@ -8525,5 +8525,16 @@ $('lbX').onclick=()=>$('lbWin').style.display='none';
 setInterval(()=>{if(!document.hidden&&$('lbWin').style.display==='block')load();},30000);
 })();
 </script>
+<script>
+// оголошення з сервера: текст задається на сторінці /panel воркера
+(()=>{const btn=document.getElementById('ctlBtn'); if(!btn)return;
+  const box=document.createElement('div');
+  box.style.cssText='display:none;box-sizing:border-box;width:100%;margin:4px 0 8px;padding:10px 12px;border-radius:8px;border:1px solid #38d4ff;background:#14212e;color:#fff;font:600 14px system-ui,sans-serif;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere';
+  btn.after(box);
+  async function load(){if(document.hidden)return;try{const d=await(await fetch('https://game-save.yarfq7.workers.dev/news',{cache:'no-store'})).json();
+    box.textContent=d.text?'📢 '+d.text:''; box.style.display=d.text?'block':'none';}catch(e){}}
+  load(); setInterval(load,60000); document.addEventListener('visibilitychange',load);
+})();
+</script>
 </body>
 </html>
