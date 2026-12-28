@@ -8478,6 +8478,11 @@ const NUMS=['b','p','h','c','e','t','ms','fp','ak','pt'];
 function addProg(cloud,local,base){
   const m={...local,...cloud,a:{...local.a,...cloud.a}},same=(local.rs||0)===(base.rs||0);   // після скидання все локальне — нове
   for(const k of NUMS)m[k]=(+cloud[k]||0)+Math.max(0,(+local[k]||0)-(same?+base[k]||0:0));
+  // прогрес досягнень: стара копія з акаунта не повинна затирати новіший прогрес на пристрої
+  const cx=cloud.x||{},lx=local.x||{},bx=(same&&base.x)||{};m.x={...cx,...lx};
+  for(const k in m.x){if(k==='w')continue;const c=+cx[k]||0,l=+lx[k]||0;m.x[k]=Math.max(c,l,['walk','air','rainwalk','night','storm','snow','fog'].includes(k)?c+Math.max(0,l-(+bx[k]||0)):0);}
+  if(cx.w||lx.w)m.x.w={...cx.w,...lx.w};
+  for(const k in m.a)m.a[k]=Math.max(+(cloud.a||{})[k]||0,+(local.a||{})[k]||0);
   delete m.dirty;return m;}
 const addScore=(cloud,local,base)=>({w:(+cloud.w||0)+Math.max(0,(+local.w||0)-(+base.w||0)),l:(+cloud.l||0)+Math.max(0,(+local.l||0)-(+base.l||0))});
 async function sync(){
