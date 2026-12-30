@@ -3868,11 +3868,33 @@ if(ZM)(function(){
     for(let y=Y+5;y<Y+10;y++)at(C+3,y,tc(z),grey,[S*.2,S,S*.2]);for(let i=1;i<=4;i++)for(let y=Y+8;y<Y+10;y++)at(C+3+i,y,tc(z),red,[S,S,S*.15]);
     for(let dx=-2;dx<=2;dx++)for(let dy=0;dy<=3;dy++)if(!(Math.abs(dx)===2&&(dy===0||dy===3)))at(tc(x-6)+dx,Y+2+dy,tc(z),white,[S,S,S*.3]);
     for(let X=tc(x-10);X<=tc(x+10);X++)if(Math.abs(X-C)>3)for(let y=0;y<tc(1.2);y++)at(X,y,F+tc(3),sand);});
-  target('Артпозиція «Схід»',190,-170,gun);
-  target('Паливний склад',70,-460,(T,x,z)=>{for(const o of[-9,0,9]){box(T,x+o,z,5,5,4,sty('#7b8189'),red);box(T,x+o,z+6,4,1.5,1,dark);}});
-  target('Вузол зв’язку',-40,-480,(T,x,z)=>{truck(T,x,z);for(let y=0;y<14;y++)put(T,tc(x+6),y,tc(z),grey,[S*.3,S,S*.3]);for(let a=-3;a<=3;a++)for(let b=0;b<=5;b++)if(Math.abs(a)+Math.abs(b-2.5)<5)put(T,tc(x-6)+a,3+b,tc(z),white,[S,S,S*.3]);for(let y=0;y<3;y++)put(T,tc(x-6),y,tc(z),grey);});
-  target('Танк у капонірі',80,-300,(T,x,z)=>{const t=sty('#4f5a37');box(T,x,z,4,6.5,1.6,t,t);box(T,x,z,2.6,3,2.8,t,dark);for(let i=1;i<=8;i++)put(T,tc(x),tc(2.3),tc(z+1.5)+i,dark,[S*.4,S*.4,S]);for(const o of[-5,5])box(T,x+o,z,1,8,1.2,earth);});
-  target('Польовий табір',200,-460,(T,x,z)=>{for(const o of[-9,0,9])box(T,x+o,z,6,5,2.4,sty('#6b7048'),sty('#57603c'));box(T,x,z+8,3,2,1.2,wood,dark);});
+  {const olv=sty('#56623a'),od=sty('#3c452a'),blk=sty('#1b1c1d'),met=sty('#7d838a'),sand=sty('#a8956a'),sand2=sty('#8f7f58'),gl=sty('#3f5d73',0,null,true),tent=sty('#6b7048'),tent2=sty('#57603c'),fuel=sty('#c3c8cc'),crate=sty('#55603a'),mark=sty('#c8b45a'),fire=sty('#e8812a'),Q2=1.5708;
+  const wheel=(T,x,y,z,r)=>{dtl(T,x,y,z,r*2,.4,r*2,blk,'cyl',Q2,Q2);dtl(T,x+(x<0?-.25:.25),y,z,r*.7,.45,r*.7,met,'cyl',Q2,Q2);};
+  const bags=(T,cx,cz,R,a0,a1,h)=>{for(let a=a0;a<a1;a+=S/R)for(let y=0;y<h;y++)put(T,tc(cx+Math.sin(a)*R),y,tc(cz+Math.cos(a)*R),(tc(a*R)+y)%2?sand:sand2);};
+  const crates=(T,x,z)=>{for(const[dx,y,dz]of[[0,0,0],[1,0,0],[0,1,0],[2,0,1],[0,0,2],[1,0,2]]){const X=tc(x)+dx,Z=tc(z)+dz;put(T,X,y,Z,crate);if(y||dx===2)put(T,X,y+1,Z,mark,[S,S*.2,S*.3]);}};
+  target('Артпозиція «Схід»',190,-170,(T,x,z)=>{box(T,x,z,2.2,3,1.2,olv);
+    for(const s of[-1,1]){wheel(T,x+s*1.9,.8,z,.8);for(let k=1;k<=6;k++)put(T,tc(x+s*(1+k*.35)),0,tc(z-1.5-k*.6),od);for(let y=1;y<=3;y++)for(let k=0;k<2;k++)put(T,tc(x+s*(.6+k*.7)),y+1,tc(z+1.2),olv,[S,S,S*.25]);}
+    for(let i=0;i<10;i++)put(T,tc(x),tc(1.8),tc(z+1.6)+i,od,[S*.5,S*.5,S]);put(T,tc(x),tc(1.8),tc(z+1.6)+10,blk,[S*.85,S*.7,S*.8]);
+    bags(T,x,z,7,.7,2.5,2);bags(T,x,z,7,3.8,5.6,2);crates(T,x-5,z-4);crates(T,x+3,z-5);});
+  target('Паливний склад',70,-460,(T,x,z)=>{for(const o of[-9,0,9]){tgTank(T,x+o,z,2.6,4.5,0,fuel,red,met);dLadder(T,x+o,z+3.2,0,5,dark);dRing(T,x+o,5,z,2.8,.15,.15,dark);}
+    for(let X=tc(x-9);X<=tc(x+9);X++)put(T,X,0,tc(z+4.5),met,[S,S*.4,S*.4]);for(const o of[-9,0,9])for(let Z=tc(z+3);Z<tc(z+4.5);Z++)put(T,tc(x+o),0,Z,met,[S*.4,S*.4,S]);
+    box(T,x+4,z+8,3,2.4,2,brick,dark);for(let k=0;k<5;k++)dtl(T,x-6+k*.9,.55,z+7+(k%2)*.8,.8,1.1,.8,k%2?red:olv,'cyl');bags(T,x,z,15,-1.1,-.3,2);bags(T,x,z,15,.3,1.1,2);});
+  target('Вузол зв’язку',-40,-480,(T,x,z)=>{for(let d=-1;d<=1;d++)put(T,tc(x)+d,tc(1.8),tc(z-3.6),gl);box(T,x,z-2.6,2.6,2,2.4,olv,od);box(T,x,z+1.2,2.8,4.6,2.8,olv,od);
+    for(const s of[-1,1])for(const dz of[-2.6,.4,2.6])wheel(T,x+s*2,.6,z+dz,.6);
+    const mx=tc(x+6),mz=tc(z),H=tc(13);for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]])tgLine(T,[mx+a*2,0,mz+b*2],[mx,H,mz],grey,'box',[S*.35,S,S*.35]);
+    for(let y=3;y<H;y+=4)tgBox(T,mx,y,mz,3,1,3,grey);for(let y=H+1;y<H+5;y++)put(T,mx,y,mz,y%2?red:white,[S*.2,S,S*.2]);
+    const dx=x-7,cy=4;for(let y=0;y<3;y++)put(T,tc(dx),y,tc(z),grey);for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++){const r=Math.hypot(a,b);if(r<=4.2)put(T,tc(dx)+a,tc(cy)+b,tc(z)+(r>2.8?1:0),r>3.3?grey:white,[S,S,S*.35]);}
+    for(let k=1;k<=3;k++)put(T,tc(dx),tc(cy),tc(z)+k,dark,[S*.2,S*.2,S]);box(T,x-1,z+7,2.4,1.4,1.2,od,dark);crates(T,x+2,z+6);});
+  target('Танк у капонірі',80,-300,(T,x,z)=>{for(const s of[-1,1]){box(T,x+s*2,z,1,7,.9,blk);for(let k=-3;k<=3;k++)wheel(T,x+s*2.9,.55,z+k,.45);for(let Z=tc(z-3.5);Z<=tc(z+3.5);Z++)put(T,tc(x+s*2),tc(1.3),Z,od,[S,S*.35,S]);}
+    box(T,x,z-.3,2.8,6,1.7,olv,olv);for(let X=tc(x-1.4);X<=tc(x+1.4);X++)put(T,X,1,tc(z+3.5),od);
+    const ty=tc(1.7)+1,cx=tc(x),cz=tc(z-.3);for(let y=0;y<2;y++)for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++)if(Math.hypot(a,b)<=(y?2.4:3.3))put(T,cx+a,ty+y,cz+b,(a+b+y)%4?olv:od);
+    for(let i=4;i<=13;i++)put(T,cx,ty,cz+i,i>11?blk:od,[S*.45,S*.45,S]);put(T,cx-1,ty+2,cz-1,od,[S,S*.5,S]);put(T,cx+1,ty+2,cz,blk,[S*.2,S*.2,S*1.2]);for(let y=2;y<6;y++)put(T,cx+2,ty+y,cz-2,blk,[S*.12,S,S*.12]);
+    for(const o of[-.9,.9])dtl(T,x+o,1.4,z-4,.8,1.4,.8,od,'cyl',0,Q2);
+    for(const s of[-1,1])for(let Z=tc(z-5);Z<=tc(z+3);Z++){for(let y=0;y<2;y++)put(T,tc(x+s*4.6),y,Z,earth);put(T,tc(x+s*4.6),2,Z,Z%2?sand:sand2,[S,S*.6,S]);}bags(T,x,z,6,2.6,3.7,2);});
+  target('Польовий табір',200,-460,(T,x,z)=>{for(const o of[-9,0,9]){const a=tc(x+o),c=tc(z),W=5,L=tc(2.6);for(let dx=-W;dx<=W;dx++){const h=W+1-Math.abs(dx);for(let dz=-L;dz<=L;dz++){put(T,a+dx,h-1,c+dz,dz%3?tent:tent2);if(Math.abs(dz)===L)for(let y=0;y<h-1;y++)if(!(dz>0&&Math.abs(dx)<2&&y<4))put(T,a+dx,y,c+dz,tent2);}}}
+    for(let y=0;y<9;y++)put(T,tc(x-14),y,tc(z+4),grey,[S*.2,S,S*.2]);for(let i=1;i<=4;i++)for(let y=7;y<9;y++)put(T,tc(x-14)+i,y,tc(z+4),red,[S,S,S*.15]);
+    for(let k=0;k<8;k++)put(T,tc(x+Math.sin(k*.785)),0,tc(z+7+Math.cos(k*.785)),dark,[S*.6,S*.5,S*.6]);put(T,tc(x),0,tc(z+7),fire,[S*.7,S,S*.7]);
+    for(const o of[-3,3])box(T,x+o,z+7,.8,2.4,.5,wood);box(T,x+7,z+7,2.4,1.2,.9,wood,wood);crates(T,x-8,z+6);bags(T,x,z+2,13,-.8,-.25,2);bags(T,x,z+2,13,.25,.8,2);});}
   aaMake(150,-345);aaMake(-60,-600);
   // ---- деталі: бліндажі, «зуби дракона», стовпи, згорілу техніку, сітки, сліди, замети ----
   for(const x of[-120,-70,70,120]){box(null,x,252,7,5,1.6,earth,wood);}
@@ -5582,7 +5604,7 @@ function zmHit(dmg,h,give,blast){const now=performance.now()/1000;if(DN.on||(!gi
   if(give)box.style.background='radial-gradient(transparent 20%,rgba(0,0,0,.8))';
   document.body.appendChild(box);
   if(!give&&DN.hp>0){box.style.pointerEvents='none';setTimeout(()=>box.remove(),350);tgToast('🤕 Поранення! Здоров’я '+DN.hp+'%');return;}
-  DN.on=true;DN.t=now;DN.by=by;if(typeof AKS!=='undefined'){if(AKS.on)akEquip(false);AKS.held=false;}document.querySelector('#knBtn.on')?.click();if(document.exitPointerLock)document.exitPointerLock();
+  DN.on=true;DN.t=now;DN.by=by;if(typeof AKS!=='undefined'){akAimOff();if(AKS.on)akEquip(false);AKS.held=false;}document.querySelector('#knBtn.on')?.click();if(document.exitPointerLock)document.exitPointerLock();
   box.textContent=give?'🏳 Ви підняли руки й здаєтесь…':'Ви поранені й упали на землю…';
   const fate=()=>{const pow=give||Math.random()<.6;
    const end=()=>{box.style.background='rgba(0,0,0,.88)';box.textContent=pow?'⛓ Вас взяли в полон':'💀 Вас обнулив ворог';
@@ -5607,9 +5629,9 @@ function zmBox(){let b=document.getElementById('zmBox');if(b)return b;const st=d
   return b;}
 let medBtn=null;
 function medUpd(){if(!medBtn){medBtn=document.createElement('button');medBtn.id='medBtn';
-    medBtn.style.cssText='position:fixed;z-index:21;left:50%;transform:translateX(-50%);bottom:calc(300px + env(safe-area-inset-bottom,0px));padding:12px 18px;border-radius:24px;border:2px solid #fff;background:rgba(150,30,30,.92);color:#fff;font:700 14px var(--f-d);white-space:nowrap;touch-action:none;display:none';
+    medBtn.style.cssText='position:fixed;z-index:21;left:calc(8px + env(safe-area-inset-left,0px));top:110px;padding:8px 12px;border-radius:12px;border:2px solid #fff;background:rgba(150,30,30,.92);color:#fff;font:700 14px var(--f-d);white-space:nowrap;touch-action:none;display:none';
     document.body.appendChild(medBtn);medBtn.onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(DN.on||DN.kits<1||DN.hp>=100)return;DN.kits--;DN.hp=100;tgToast('💊 Здоров’я 100%. Аптечок залишилось: '+DN.kits);};}
-  const v=mode==='idle'&&!DN.on&&DN.hp<100&&DN.kits>0?'block':'none';if(medBtn.style.display!==v)medBtn.style.display=v;if(v==='block'){const t='💊 Аптечка ('+DN.kits+')';if(medBtn.textContent!==t)medBtn.textContent=t;}}
+  const v=mode==='idle'&&!DN.on&&DN.hp<100&&DN.kits>0?'block':'none';if(medBtn.style.display!==v)medBtn.style.display=v;if(v==='block'){const h=document.getElementById('hud');if(h)medBtn.style.top=Math.max(100,h.getBoundingClientRect().bottom+8)+'px';const t='💊 Аптечка ('+DN.kits+')';if(medBtn.textContent!==t)medBtn.textContent=t;}}
 function hpUpd(){medUpd();if(!hpEl){hpEl=document.createElement('div');hpEl.style.display='none';zmBox().appendChild(hpEl);}
   const show=ZM&&!PVP&&mode!=='menu'&&!DN.on&&DN.hp<100;hpEl.style.display=show?'block':'none';if(show)hpEl.textContent='❤ '+DN.hp+'%';}
 let crBtn=null;
