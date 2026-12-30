@@ -3738,6 +3738,8 @@ tamSigns();
 })();
 // ===== Карта «Сіра зона»: наші окопи → нейтральна смуга й замерзла річка → тил противника =====
 if(ZM)(function(){
+  const TG0=TG.length;let won=false,frags=0,byAI=false,fragEl=null;const NEED=125;   // NEED — скільки ворогів гравець має ліквідувати особисто
+  const frag=m=>{if(!byAI&&!m.dead&&!m.pow)frags++;};   // цілі цієї карти — все, що додано після TG0
   // ---- окопи: прохід ~3 м між брустверами, виходи кожні 40 м ----
   const TRL=[[-183,-272,272],[232,-160,160],[275,-152,152],
     [-25,-200,-52],[5,48,208],[55,-170,-30],[85,32,176],[120,-220,-72],[145,44,196],[-42,60,180]],trz=(z,x)=>z+2.5*Math.asin(Math.sin(x/8))*2/Math.PI,
@@ -3969,11 +3971,11 @@ if(ZM)(function(){
   const flash=document.createElement('div');flash.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;background:#a00;opacity:0;pointer-events:none;transition:opacity .4s;z-index:9';document.body.appendChild(flash);
   const launchEnemy=()=>{const l=ops.filter(o=>!o.dead&&!o.pow);if(!l.length||drones.length>=2)return;const o=l[R()*l.length|0],g=enemyFpv();
     g.position.set(o.g.position.x,3,o.g.position.z);scene.add(g);const atMe=R()<.5;drones.push({g,atMe,t:new THREE.Vector3((R()-.5)*240,1,232+R()*14),hp:6,age:0});tgToast('⚠ Ворожий FPV у повітрі'+(atMe?' — летить по вас!':''));};
-  const drop=(d,boom)=>{const i=drones.indexOf(d);if(i<0)return;drones.splice(i,1);scene.remove(d.g);if(boom)explode(d.g.position.clone(),.3);};
+  const drop=(d,boom)=>{const i=drones.indexOf(d);if(i<0)return;drones.splice(i,1);scene.remove(d.g);if(boom){byAI=true;explode(d.g.position.clone(),.3);byAI=false;}};
   const prevE=explode;explode=function(p,sc){prevE.apply(this,arguments);const k=sc||1;
     for(const m of men){if(m.dead)continue;const dist=Math.hypot(m.g.position.x-p.x,m.g.position.z-p.z);
-      if(dist<8*k+1&&p.y<12){m.boom={p:p.clone(),k};kill(m);}
-      else if(dist<35){if(dist<8*k+6&&p.y<12){m.hp=Math.min(m.hp??8,(m.hp??8)>2?2:0);if(m.hp<=0){kill(m);continue;}}m.run=4;m.tx=m.g.position.x+(m.g.position.x-p.x)/dist*25;m.tz=m.g.position.z+(m.g.position.z-p.z)/dist*25;}}
+      if(dist<8*k+1&&p.y<12){m.boom={p:p.clone(),k};frag(m);kill(m);}
+      else if(dist<35){if(dist<8*k+6&&p.y<12){m.hp=Math.min(m.hp??8,(m.hp??8)>2?2:0);if(m.hp<=0){frag(m);kill(m);continue;}}m.run=4;m.tx=m.g.position.x+(m.g.position.x-p.x)/dist*25;m.tz=m.g.position.z+(m.g.position.z-p.z)/dist*25;}}
     for(const d of drones.slice())if(d.g.position.distanceTo(p)<10*k)drop(d,false);};
   const v3=new THREE.Vector3(),fw=new THREE.Vector3();let t0=performance.now();
   setTimeout(function war(){requestAnimationFrame(war);const now=performance.now(),dt=Math.min(.1,(now-t0)/1000);t0=now;if(mode==='menu')return;
@@ -4003,7 +4005,7 @@ if(ZM)(function(){
     return{d:best,t:bt};};
   ZWAR.hitAir=h=>{const a=h.d,q=a.g.position;psAdd(SP,q.x,q.y,q.z,(Math.random()-.5)*3,Math.random()*2,(Math.random()-.5)*3,.5,.6,.3);
     if(--a.hp<=0){for(let k=0;k<8;k++)psAdd(SP,q.x,q.y,q.z,(Math.random()-.5)*6,Math.random()*4,(Math.random()-.5)*6,1,1,.3);drop(a,true);tgToast('🎯 Ворожий дрон збито');}};
-  ZWAR.knife=(o,d)=>{const l=Math.hypot(d.x,d.z)||1;for(const m of men){if(m.dead||m.pow)continue;const x=m.g.position.x-o.x,z=m.g.position.z-o.z,r=Math.hypot(x,z);if(r<2.8&&(x*d.x+z*d.z)/(r*l||1)>.6){m.kick={x:d.x/l*1.3,y:0,z:d.z/l*1.3,hy:1.2};kill(m);return true;}}
+  ZWAR.knife=(o,d)=>{const l=Math.hypot(d.x,d.z)||1;for(const m of men){if(m.dead||m.pow)continue;const x=m.g.position.x-o.x,z=m.g.position.z-o.z,r=Math.hypot(x,z);if(r<2.8&&(x*d.x+z*d.z)/(r*l||1)>.6){m.kick={x:d.x/l*1.3,y:0,z:d.z/l*1.3,hy:1.2};frag(m);kill(m);return true;}}
     let hit=null,pt=null,best=1e9;const l3=Math.hypot(d.x,d.y,d.z)||1;
     for(const m of men.concat(ZWAR.ours||[])){if(!m.rag)continue;for(const a of m.rag.rd.P){const x=a.x-o.x,y=a.y-o.y,z=a.z-o.z,r=Math.hypot(x,z);if(r>2.6||Math.abs(y)>2.6||(r>.7&&(x*d.x+z*d.z)/(r*l)<.5))continue;
       const t=(x*d.x+y*d.y+z*d.z)/l3,off=x*x+y*y+z*z-t*t;if(off<best){best=off;hit=m;pt=a;}}}
@@ -4027,7 +4029,7 @@ if(ZM)(function(){
       if(best.dead){ragPoke(best.rag,x,y,z,d.x,d.z,d.y);sfxBody(x,z);return{t:bt};}
       best.hp=(best.hp??8)-(head?8:3);best.flinch=.3;   // тіло — 3 влучання, голова — 1
       if(best.hp>0){blood(x,y,z,4,d.x,d.z);sfxBody(x,z);return{t:bt};}
-      best.kick={x:d.x*2.4,y:.2,z:d.z*2.4,hy:(y-best.g.position.y)/best.g.scale.y};kill(best);blood(x,y,z,10,d.x,d.z);sfxBody(x,z);tgToast(best.op?'🎯 Оператора дронів знищено':'🎯 Піхотинця знищено');return{t:bt};};
+      best.kick={x:d.x*2.4,y:.2,z:d.z*2.4,hy:(y-best.g.position.y)/best.g.scale.y};frag(best);kill(best);blood(x,y,z,10,d.x,d.z);sfxBody(x,z);tgToast(best.op?'🎯 Оператора дронів знищено':'🎯 Піхотинця знищено');return{t:bt};};
   ZWAR.touch=(x,y,z)=>men.some(m=>!m.dead&&y<m.g.position.y+2.3&&y>m.g.position.y-.2&&(x-m.g.position.x)**2+(z-m.g.position.z)**2<.5);
   // ===== наступ ворожої піхоти та наш взвод =====
   {const ours=[],tr=[],tm=new THREE.MeshBasicMaterial({color:'#ffd23a'});
@@ -4038,10 +4040,10 @@ if(ZM)(function(){
     for(let i=0;i<24;i++){ally(post(i),232);ours[i].g.rotation.y=0;}
     squad(12,-155);squad(12,-165);
     for(let x=-250;x<=250;x+=12){if(Math.abs(x)<16)continue;const m=man(x,trz(-183,x),false);m.tr=true;men.push(m);}
-    const fall=kill,wound=m=>{m.sup=2.5;m.flinch=.3;m.hp=(m.hp??8)-4;if(m.hp<=0)kill(m);};   // від куль бійцю треба два влучання
+    const fall=kill,wound=m=>{m.sup=2.5;m.flinch=.3;m.hp=(m.hp??8)-4;if(m.hp<=0)kill(m);for(const c of(m.ally?ours:men))if(c!==m&&!c.dead&&!c.pow&&Math.hypot(c.g.position.x-m.g.position.x,c.g.position.z-m.g.position.z)<4)c.sup=Math.max(c.sup||0,.8);};   // від куль бійцю треба два влучання
     let clock=0,hold=40;const nades=[];
     window.zmSafe=()=>!men.some(m=>!m.dead&&!m.pow&&Math.hypot(pl.x-m.g.position.x,pl.z-m.g.position.z)<40)&&!(window.pvpNear&&pvpNear(40));
-    let aid=null,aidBtn=null;
+    let aid=null,aidBtn=null,powBtn=null,powNear=[];
     const hurt=m=>!m.dead&&(m.hp??8)<8,dist=m=>Math.hypot(pl.x-m.g.position.x,pl.z-m.g.position.z);
     function aidUpd(dt){if(!aidBtn){aidBtn=document.createElement('button');aidBtn.id='aidBtn';
         aidBtn.style.cssText='position:fixed;z-index:21;left:50%;transform:translateX(-50%);bottom:calc(240px + env(safe-area-inset-bottom,0px));padding:12px 18px;border-radius:24px;border:2px solid #fff;background:rgba(20,110,50,.92);color:#fff;font:700 14px var(--f-d);white-space:nowrap;touch-action:none;display:none';
@@ -4055,12 +4057,13 @@ if(ZM)(function(){
       for(let i=0;i<14;i++){const fl=i<4,x=cx+(fl?side*75:0)+(Math.random()-.5)*36;enemy(x,-150-Math.random()*22);
         Object.assign(men[men.length-1],{go:true,half:i%2,off:Math.random()*.6,lane:fl?cx+side*35:x,nade:1+Math.random()*2,close:0});}
       tgToast('⚠ Штурм! Ворог перебіжками йде через поле, частина обходить '+(side<0?'зліва':'справа'));};
-    const throwNade=(a,b)=>{const g=new THREE.Mesh(ug,gunm);g.scale.set(.18,.24,.18);scene.add(g);nades.push({g,t:0,a:a.clone(),b:b.clone()});};
+    const throwNade=(a,b,own)=>{const g=new THREE.Mesh(ug,gunm);g.scale.set(.18,.24,.18);scene.add(g);nades.push({g,own:!!own,t:0,a:a.clone(),b:b.clone()});};
     const nadeUpd=dt=>{for(let i=nades.length-1;i>=0;i--){const n=nades[i];n.t+=dt/1.1;const t=Math.min(1,n.t);
       n.g.position.lerpVectors(n.a,n.b,t);n.g.position.y=1.3*(1-t)+.1+Math.sin(Math.PI*t)*6;n.g.rotation.x+=dt*12;if(t<1)continue;
       scene.remove(n.g);nades.splice(i,1);const p=n.b;
       for(let k=0;k<14;k++)psAdd(SP,p.x,.4,p.z,(Math.random()-.5)*8,1+Math.random()*5,(Math.random()-.5)*8,.9,1,k%3?.35:.8);
       if(typeof ac!=='undefined'&&ac&&typeof tn==='function'&&Math.hypot(pl.x-p.x,pl.z-p.z)<150)tn(ac.currentTime,.3,'sawtooth',130,30,.2);
+      if(n.own){for(const m of men)if(!m.dead&&!m.pow&&Math.hypot(m.g.position.x-p.x,m.g.position.z-p.z)<4&&Math.random()<.5)fall(m);continue;}
       for(const m of ours)if(!m.dead&&Math.hypot(m.g.position.x-p.x,m.g.position.z-p.z)<4&&Math.random()<.5)fall(m);
       if(mode==='idle'&&home&&Math.hypot(pl.x-p.x,pl.z-p.z)<4){zmHit(90,home,false,true);}}};
     const fire=(m,o,d,dt)=>{if(Math.random()<dt*.9){shot(m,o.g.position);if(Math.random()<(d<60?.05:d<120?.012:.002))wound(o);}};
@@ -4089,19 +4092,40 @@ if(ZM)(function(){
           if(list===ours&&clock>medT){medT=clock+8;tgToast('✚ Наш боєць перев’язав пораненого');}}}
       return true;};
     const near=(q,list,r)=>{if(q===pl)q={x:pl.x,z:pl.z};let best=null;for(const o of list){if(o.dead)continue;const d=Math.hypot(o.g.position.x-q.x,o.g.position.z-q.z);if(d<r){r=d;best=o;}}return best;};
+    // ціль: небезпечніші (штурмовики) першими, вогонь розподіляється, ціль тримається кілька секунд
+    const pick=(m,list,r)=>{const q=m.g.position,D=o=>Math.hypot(o.g.position.x-q.x,o.g.position.z-q.z);let t=m.tgt;
+      if(t&&!t.dead&&!t.pow&&clock<m.tgtT&&D(t)<r)return t;t=null;let bs=1e9;
+      for(const o of list){if(o.dead||o.pow)continue;const d=D(o);if(d>=r)continue;const k=d*(o.go?.6:1)*((o.hp??8)<8?1.5:1)+Math.random()*30;if(k<bs){bs=k;t=o;}}
+      m.tgt=t;m.tgtT=clock+2+Math.random()*2;return t;};
+    const grenade=(m,o)=>{if(!o||o.pow||clock<(m.nt||0))return;const q=m.g.position,p=o.g.position,d=Math.hypot(p.x-q.x,p.z-q.z);
+      if(d>9&&d<32){m.nt=clock+8+Math.random()*6;throwNade(q,p,true);}};
+    const spread=dt=>{const L=men.concat(ours).filter(m=>!m.dead&&!m.pow&&!m.tr&&!m.op&&!m.opr&&!m.pat&&!m.aid&&!m.doc&&(m.hp??8)>=8&&!trDepth(m.g.position.x,m.g.position.z));
+      for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){if(L[i].ally!==L[j].ally)continue;const a=L[i].g.position,b=L[j].g.position,dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);
+        if(d<2.5&&d>.01){const k=(2.5-d)*Math.min(1,dt*2)/2/d;a.x-=dx*k;a.z-=dz*k;b.x+=dx*k;b.z+=dz*k;}}};
     const walk=(m,x,z,v,dt)=>{const q=m.g.position,dx=x-q.x,dz=z-q.z,d=Math.hypot(dx,dz);if(d>.5){q.x+=dx/d*v*dt;q.z+=dz/d*v*dt;m.g.rotation.y=Math.atan2(-dx,-dz);}};
     const aim=(m,o)=>{const q=m.g.position,p=o.g.position;m.g.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);};
     const base=explode;explode=function(p,sc){base.apply(this,arguments);for(const m of ours)if(!m.dead&&p.y<12&&Math.hypot(m.g.position.x-p.x,m.g.position.z-p.z)<6*(sc||1))fall(m);};
     let cnt=12,wave=10,help=40,t2=performance.now();
     setTimeout(function inf(){requestAnimationFrame(inf);const now=performance.now(),dt=Math.min(.1,(now-t2)/1000);t2=now;
       for(const l of tr){l.t-=dt;if(l.t<=0)l.m.visible=false;}
+      if(fragEl&&mode==='menu')fragEl.style.display='none';
       if(mode==='menu')return;
+      if(!PVP){if(!fragEl){fragEl=document.createElement('div');zmBox().prepend(fragEl);}
+        const t='☠ Ворогів: '+Math.min(frags,NEED)+'/'+NEED+'\n🎯 Цілі: '+TG.slice(TG0).filter(o=>o.k>=o.n).length+'/'+(TG.length-TG0);
+        fragEl.style.display='block';if(fragEl.textContent!==t)fragEl.textContent=t;}
+      // перемога (лише одиночна гра): усі цілі карти виконано
+      if(!won&&!PVP&&frags>=NEED&&TG.length>TG0&&TG.slice(TG0).every(o=>o.k>=o.n)){won=true;window.zmGive=null;
+        for(const m of men){scene.remove(m.g);if(m.c)scene.remove(m.c);}men.length=0;for(const d of drones.slice())drop(d,false);
+        setTimeout(()=>{const b=document.createElement('div');b.style.cssText='position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.6)';
+          b.innerHTML='<div style="max-width:420px;padding:18px;border-radius:8px;border:1px solid var(--ln);background:var(--sl);color:var(--tx);font:500 14px/1.45 var(--f-d);text-align:center"><b style="font-size:24px">🏆 Перемога!</b><p>Усі цілі виконано, норму ліквідованих ворогів набрано. Ворог відступив.</p></div>';
+          for(const[t,f]of[['Зіграти знову',()=>location.reload()],['Залишитися на полі',()=>b.remove()]]){const x=document.createElement('button');x.textContent=t;x.style.cssText='display:block;width:100%;margin-top:8px;padding:11px;border:0;border-radius:6px;background:var(--sg);color:var(--sg-tx);font:700 15px var(--f-d)';x.onclick=f;b.firstChild.appendChild(x);}
+          document.body.appendChild(b);},2500);}
       // загиблі зникають згодом
       for(const list of[men,ours])for(let i=list.length-1;i>=0;i--){const m=list[i];if(m.dead&&!m.op&&(m.gone=(m.gone||0)+dt)>90){scene.remove(m.g);if(m.c)scene.remove(m.c);list.splice(i,1);}}
       const foes=men.filter(m=>m.atk&&!m.dead&&!m.pow);
       clock+=dt;nadeUpd(dt);const held=foes.filter(m=>!m.go).length;
-      hold-=dt;if(hold<=0){hold=40;if(held<18)squad(7,-285);}
-      wave-=dt;if(wave<=0){wave=45;if(foes.length-held<18)assault();}
+      hold-=dt;if(hold<=0){hold=40;if(held<18&&!won)squad(7,-285);}
+      wave-=dt;if(wave<=0){wave=45;if(foes.length-held<18&&!won)assault();}
       help-=dt;if(help<=0){help=40;let n=ours.filter(m=>!m.dead).length;if(n<24){for(let i=0;i<24&&n<24;i++){const x=post(i);if(!ours.some(m=>!m.dead&&m.hx===x)){ally(x,290);n++;}}tgToast('🔵 Підійшло підкріплення');}}
       cnt-=dt;if(cnt<=0){cnt=40;const g=ours.filter(m=>!m.dead&&!m.att&&!m.opr).slice(0,10);if(g.length>2){for(const m of g){m.att={t:200,hold:40};m.off=Math.random()*3;}tgToast('🔵 Наші пішли в контратаку — прикрийте їх дронами!');}}
       const enemies=men.filter(m=>!m.dead&&!m.pow);
@@ -4113,15 +4137,16 @@ if(ZM)(function(){
         if(medic(m,ours,zmCalm,dt))continue;
         const ed=drones.find(d=>d.g.position.distanceTo(q)<50);
         if(ed){m.g.rotation.y=Math.atan2(q.x-ed.g.position.x,q.z-ed.g.position.z);if(Math.random()<dt*.8){shot(m,ed.g.position);if(Math.random()<.07&&--ed.hp<=0){drop(ed,false);tgToast('🔵 Наші збили ворожий дрон');}}continue;}
-        if(m.att){const a=m.att,tx=m.hx,tz=trz(-183,tx)+1;a.t-=dt;const o=near(q,enemies,130),there=Math.abs(q.z-tz)<2;
+        if(m.att){const a=m.att,tx=m.hx,tz=trz(-183,tx)+1;a.t-=dt;const o=pick(m,enemies,130),there=Math.abs(q.z-tz)<2;grenade(m,o);
           if(there)a.hold-=dt;if(a.t<=0||a.hold<=0)m.att=null;
           else if(!there&&(clock+m.off)%4.5<3.6)walk(m,tx,tz,5,dt);
           else if(o){m.duck=true;aim(m,o);if(Math.random()<dt*.9){shot(m,o.g.position);if(Math.random()<.05)wound(o);}}
           if(o&&o.tr&&Math.random()<dt*.03)fall(m);continue;}
         if(Math.abs(q.z-trz(232,q.x))>3){walk(m,m.hx,trz(232,m.hx),4,dt);continue;}
         m.pt=(m.pt||0)-dt;if(m.pt<=0){m.pt=5+Math.random()*7;m.wx=m.hx+(Math.random()-.5)*12;}
-        const o=(mode==='idle'&&near(pl,foes.filter(e=>Math.hypot(e.g.position.x-pl.x,e.g.position.z-pl.z)<35),35))||near(q,foes,460),wz=trz(232,m.wx);
+        const o=(mode==='idle'&&near(pl,foes.filter(e=>Math.hypot(e.g.position.x-pl.x,e.g.position.z-pl.z)<35),35))||pick(m,foes,460),wz=trz(232,m.wx);
         if(m.off==null)m.off=Math.random()*7;if((clock+m.off)%7<1.6){m.duck=true;continue;}   // перезарядка за бруствером
+        grenade(m,o);
         if(Math.hypot(m.wx-q.x,wz-q.z)>.6)walk(m,m.wx,wz,1.6,dt);else if(o)aim(m,o);
         if(o&&Math.random()<dt*.7){shot(m,o.g.position);if(Math.random()<.15)o.sup=1.6;const d=Math.hypot(o.g.position.x-q.x,o.g.position.z-q.z);if(Math.random()<(d>150?.0015:d>60?.007:.05)*(o.duck?.5:1))wound(o);}}
       for(const m of foes){if(m.dead||m.flee>0||m.pow)continue;const q=m.g.position;m.duck=false;
@@ -4137,6 +4162,7 @@ if(ZM)(function(){
         if(mode==='idle'&&home&&Math.hypot(pl.x-q.x,pl.z-q.z)<35&&Math.random()<dt*.25){shot(m,{x:pl.x,z:pl.z});if(!(pl.cr&&pl.fy<-.8))zmHit(34,home);
           if(DN.on)for(const e of foes)if(Math.hypot(e.g.position.x-home.x,e.g.position.z-home.z)<90)fall(e);}}
       if(mode==='idle'&&home)for(const m of men){if(!m.tr||m.dead||m.pow)continue;const q=m.g.position;if(Math.hypot(pl.x-q.x,pl.z-q.z)<18&&Math.random()<dt*.07){shot(m,{x:pl.x,z:pl.z});if(!(pl.cr&&pl.fy<-.8))zmHit(34,home);break;}}
+      spread(dt);
       ourFpv(dt);
       // стадії поранення: 1 — кульгає й горбиться, 2 — падає і повзе, далі — смерть
       for(const list of[men,window.ZWAR.ours||[]])for(const m of list){const hp=m.hp??8;if(m.dead||m.pow||hp>=8)continue;const q=m.g.position,st=hp<=2?2:1,sl=m.aid?0:st===2?.18:.55;
@@ -4168,12 +4194,18 @@ if(ZM)(function(){
       // допомога своїм пораненим
       aidUpd(dt);
       const dr=flying&&bomb&&!B.dead&&!B.ew?B.pos:null;if(!dr)B.rh=0;
+      if(!powBtn){powBtn=document.createElement('button');powBtn.style.cssText='position:fixed;z-index:21;left:50%;transform:translateX(-50%);top:30%;padding:12px 18px;border-radius:24px;border:2px solid #fff;background:rgba(30,40,55,.92);color:#fff;font:700 14px var(--f-d);white-space:nowrap;touch-action:none;display:none';
+        powBtn.id='powBtn';document.body.appendChild(powBtn);powBtn.onpointerdown=e=>{e.preventDefault();e.stopPropagation();for(const m of powNear)m.held=false;powBtn.style.display='none';};
+        addEventListener('keydown',e=>{if(e.code==='KeyH'&&!e.repeat&&powBtn.style.display!=='none'){for(const m of powNear)m.held=false;}});}
+      {const r=dr||(mode==='idle'&&!DN.on?pl:null);powNear=r?men.filter(m=>m.pow&&m.held&&!m.dead&&Math.hypot(r.x-m.g.position.x,r.z-m.g.position.z)<30):[];
+        powBtn.style.display=powNear.length?'block':'none';if(powNear.length)powBtn.textContent='👉 Іди в полон'+(powNear.length>1?' ('+powNear.length+')':'')+' [H]';}
       // ===== здача в полон: мораль падає під дроном чи прицілом і після втрат =====
       for(let i=men.length-1;i>=0;i--){const m=men[i],q=m.g.position;
         if(m.dead){if(!m.counted){m.counted=true;
             if(m.pow){ZWAR.hard=(ZWAR.hard||0)+1;tgToast('⚠ Загинув полонений — вороги здаватимуться неохоче');}
             else for(const o of men)if(!o.dead&&o.mor!=null&&Math.hypot(o.g.position.x-q.x,o.g.position.z-q.z)<22)o.mor-=40;}continue;}
-        if(m.pow){const fast=dr&&Math.hypot(dr.x-q.x,dr.z-q.z)<45,v=(fast?6:3.5)*dt;m.duck=false;q.z+=v;m.g.rotation.y=Math.PI;
+        if(m.pow){const fast=dr&&Math.hypot(dr.x-q.x,dr.z-q.z)<45,v=(fast?6:3.5)*dt;m.duck=false;
+          if(m.held){const r=dr||(mode==='idle'?pl:null);if(r)m.g.rotation.y=Math.atan2(q.x-r.x,q.z-r.z);continue;}q.z+=v;m.g.rotation.y=Math.PI;
           if(Math.random()<dt*.02&&men.some(o=>o!==m&&!o.dead&&!o.pow&&Math.hypot(o.g.position.x-q.x,o.g.position.z-q.z)<60)){const k=men.find(o=>o!==m&&!o.dead&&!o.pow&&Math.hypot(o.g.position.x-q.x,o.g.position.z-q.z)<60);shot(k,q);if(Math.random()<.25)fall(m);}
           if(!m.dead&&q.z>=trz(232,q.x)){ZWAR.taken=(ZWAR.taken||0)+1;scene.remove(m.g);men.splice(i,1);tgToast('🏳 Полоненого доставлено — усього: '+ZWAR.taken);}continue;}
         if(m.mor==null){m.mor=100+(ZWAR.hard||0)*40;m.stub=Math.random()<.25;}
@@ -4181,7 +4213,7 @@ if(ZM)(function(){
         if(!near){m.mor=Math.min(100,m.mor+dt*3);continue;}
         const alone=!men.some(o=>o!==m&&!o.dead&&!o.pow&&Math.hypot(o.g.position.x-q.x,o.g.position.z-q.z)<15);
         m.mor-=dt*(alone?40:18)*(ops.every(o=>o.dead||o.pow)?1.5:1);
-        if(m.mor<=0&&!m.stub){m.pow=true;m.flee=0;m.lean=0;zmPow(m);if(m.op){m.op=false;m.e.done=true;tgStep(og);}tgToast('🏳 Ворог здається! Не стріляйте — він іде до наших окопів');}}
+        if(m.mor<=0&&!m.stub){m.pow=true;m.held=true;m.flee=0;m.lean=0;zmPow(m);if(m.op){m.op=false;m.e.done=true;tgStep(og);}tgToast('🏳 Ворог здається! Не стріляйте — підійдіть і накажіть іти');}}
       // по дрону стріляють з гвинтівок, а коли він поруч — тікають
 
       for(const m of men){if(m.dead||m.pow)continue;const q=m.g.position,d=dr?Math.hypot(dr.x-q.x,dr.z-q.z):1e9;
@@ -4207,7 +4239,7 @@ if(ZM)(function(){
         q.x+=dx/L*v;q.y+=dy/L*v;q.z+=dz/L*v;d.g.rotation.set(Math.atan2(dy,f),Math.atan2(-dx,-dz),0);d.age+=dt;
         const jam=st&&!st.done&&Math.hypot(q.x+150,q.z+350)<130,hit=f<2.5&&q.y<3,shotDown=f<40&&!d.t.dead&&Math.random()<dt*.12;
         if(hit||jam||shotDown||d.age>60){od.splice(i,1);scene.remove(d.g);
-          if(hit){const was=d.t.dead;explode(q.clone(),.35);if(!was&&d.t.dead)tgToast('🔵 Наш FPV уразив противника');}}}};
+          if(hit){const was=d.t.dead;byAI=true;explode(q.clone(),.35);byAI=false;if(!was&&d.t.dead)tgToast('🔵 Наш FPV уразив противника');}}}};
     window.ZWAR.od=od;window.ZWAR.ops2=ops2;}
   // ===== сліди бою (InstancedMesh: деталей багато, а викликів малювання мало) =====
   const bm=new THREE.MeshLambertMaterial({vertexColors:true}),bx=(w,h,d)=>new THREE.BoxGeometry(w,h,d),H=Math.PI/2,
@@ -4582,7 +4614,7 @@ if(ZM&&window.ZWAR){
     const core=body.slice();
     const arm=(sd,elbow,hand)=>{const sh=[sd*.29,1.37,0],mid=[(sh[0]+elbow[0])/2,(sh[1]+elbow[1])/2,(sh[2]+elbow[2])/2];
       body.push(seg(sh,elbow,.15,U,1),seg(elbow,hand,.12,U,1),seg([mid[0],mid[1]+.04,mid[2]],[mid[0],mid[1]-.04,mid[2]],.165,MK),at(gHd,hand[0],hand[1],hand[2],.11,.11,.11,GL));};
-    if(pow){arm(1,[.45,1.6,0],[.4,2.02,.04]);arm(-1,[-.45,1.6,0],[-.4,2.02,.04]);body.push(at(cyl,.4,2.25,.04,.025,.6,.025,WD),at(bx1,.6,2.42,.04,.4,.26,.02,'#ffffff'));}
+    if(pow){arm(1,[.45,1.6,0],[.4,2.02,.04]);arm(-1,[-.45,1.6,0],[-.4,2.02,.04]);}
     else if(op){arm(-1,[-.33,1.08,.05],[-.14,1.07,.3]);arm(1,[.33,1.08,.05],[.14,1.07,.3]);
       body.push(at(rb,0,1.09,.34,.34,.07,.2,GN),at(bx1,0,1.13,.34,.2,.012,.12,'#4fa3c8',0),at(cyl,-.14,1.21,.4,.018,.2,.018,GN),at(cyl,.14,1.21,.4,.018,.2,.018,GN),
         at(rb,0,1.635,.15,.25,.09,.07,GN),at(cyl,.12,1.68,-.3,.02,.75,.02,GN),at(bx1,.12,2.07,-.3,.05,.09,.05,MK));}
@@ -5403,7 +5435,12 @@ function jumpUpd(){if(!jBtn){jBtn=document.createElement('button');jBtn.id='jBtn
     document.body.appendChild(jBtn);jBtn.onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(pl.vy<=0&&pl.fy<=groundH(pl.x,pl.z,pl.fy)+.05)pl.vy=6.2;};}
   const v=mode==='idle'&&!DN.on&&!(flying&&bomb)&&!(window.TRK&&TRK.on)?'block':'none';if(jBtn.style.display!==v)jBtn.style.display=v;}
 let hpEl=null;
-function hpUpd(){if(!hpEl){hpEl=document.createElement('div');hpEl.style.cssText='position:fixed;z-index:14;left:50%;transform:translateX(-50%);top:calc(130px + env(safe-area-inset-top,0px));padding:3px 9px;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font:700 13px sans-serif;pointer-events:none;display:none';document.body.appendChild(hpEl);}
+function zmBox(){let b=document.getElementById('zmBox');if(b)return b;const st=document.createElement('style');
+  st.textContent='#zmBox{position:fixed;z-index:14;right:calc(8px + env(safe-area-inset-right,0px));top:calc(100px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none}#zmBox>div{background:var(--pbg);color:var(--ptx);border:1px solid var(--bd);box-shadow:var(--sh);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border-radius:14px;padding:6px 11px;font-size:13px;font-weight:650;line-height:1.5;text-align:right;white-space:pre}';
+  document.head.appendChild(st);b=document.createElement('div');b.id='zmBox';document.body.appendChild(b);
+  setInterval(()=>{const h=document.getElementById('hud');if(h)b.style.top=Math.max(100,h.getBoundingClientRect().bottom+8)+'px';},500);   // нижче кнопок, навіть коли вони в кілька рядів
+  return b;}
+function hpUpd(){if(!hpEl){hpEl=document.createElement('div');hpEl.style.display='none';zmBox().appendChild(hpEl);}
   const show=ZM&&!PVP&&mode!=='menu'&&!DN.on&&DN.hp<100;hpEl.style.display=show?'block':'none';if(show)hpEl.textContent='❤ '+DN.hp+'%';}
 let crBtn=null;
 function crUpd(){if(!ZM)return;if(!crBtn){crBtn=document.createElement('button');crBtn.id='crBtn';crBtn.textContent='⤓ Присісти';
@@ -5413,7 +5450,7 @@ function crUpd(){if(!ZM)return;if(!crBtn){crBtn=document.createElement('button')
   crBtn.style.borderColor=pl.cr?'var(--acc)':'var(--ln)';}
 function gvUpd(){jumpUpd();crUpd();hpUpd();if(ZM&&!zmIntro&&mode==='idle'){zmIntro=true;const b=document.createElement('div');
     b.style.cssText='position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.6)';
-    b.innerHTML='<div style="max-width:420px;max-height:90vh;overflow:auto;padding:16px 18px;border-radius:8px;border:1px solid var(--ln);background:var(--sl);color:var(--tx);font:500 14px/1.45 var(--f-d)"><b style="font-size:19px">❄ Режим «Сіра зона»</b><p>Зимовий фронт: між вашими окопами й замерзлою річкою — нічийна смуга, за річкою ворог.</p><p>Відбивайте штурми, знищуйте цілі та операторів дронів. Бережіться ворожих FPV: після кількох влучань вас можуть обнулити або взяти в полон.</p><button style="width:100%;padding:11px;border:0;border-radius:6px;background:var(--sg);color:var(--sg-tx);font:700 15px var(--f-d)">У бій</button></div>';
+    b.innerHTML='<div style="max-width:420px;max-height:90vh;overflow:auto;padding:16px 18px;border-radius:8px;border:1px solid var(--ln);background:var(--sl);color:var(--tx);font:500 14px/1.45 var(--f-d)"><b style="font-size:19px">❄ Режим «Сіра зона»</b><p>Зимовий фронт: між вашими окопами й замерзлою річкою — нічийна смуга, за річкою ворог.</p><p>Відбивайте штурми, знищуйте цілі та операторів дронів. Для перемоги виконайте всі цілі карти й особисто ліквідуйте 125 ворогів (в одиночній грі). Бережіться ворожих FPV: після кількох влучань вас можуть обнулити або взяти в полон.</p><button style="width:100%;padding:11px;border:0;border-radius:6px;background:var(--sg);color:var(--sg-tx);font:700 15px var(--f-d)">У бій</button></div>';
     document.body.appendChild(b);b.querySelector('button').onclick=()=>b.remove();}if(window.zmBridge&&ENT.some(e=>e.grp&&e.grp.name==='Міст через річку'&&e.done))zmBridge.visible=false;document.body.classList.toggle('pfar',ZM&&mode==='idle'&&!(flying&&bomb)&&Math.hypot(pl.x-KX,pl.z-KZ)>9);if(!gvBtn){const st=document.createElement('style');st.textContent='body:has(#knBtn.on) #panel,body.pfar #panel{display:none!important}html,body{background:#1a1a1a!important}body>canvas:not(#rdc){width:100%!important}';document.head.appendChild(st);   // з ножем прогрес не заважає
     gvBtn=document.createElement('button');gvBtn.style.cssText='position:fixed;z-index:13;right:calc(8px + env(safe-area-inset-right,0px));top:calc(62px + env(safe-area-inset-top,0px));display:none;height:30px;padding:0 10px;border-radius:6px;border:1px solid var(--ln);background:var(--sl);color:var(--tx);font:700 12px var(--f-d);touch-action:manipulation';
     gvBtn.textContent='🏳 Здатися';gvBtn.id='gvBtn';document.body.appendChild(gvBtn);
@@ -7912,9 +7949,9 @@ function pvpPick(){const c=[0,0],wait=[];for(const p of others()){const d=p.pres
   PV.tm=c[0]<=c[1]?0:1;tgToast('Ви в команді: '+TEAM[PV.tm][2]);}
 function pvpTick(){const now=performance.now();if(!PV.t0)PV.t0=now;if(PV.tm==null){if(now-PV.t0<3500)return;pvpPick();}
   if(mode==='menu'){if(PV.hud)PV.hud.style.display='none';return;}
-  if(!PV.hud){PV.hud=document.createElement('div');PV.hud.style.cssText='position:fixed;z-index:14;left:50%;transform:translateX(-50%);top:calc(100px + env(safe-area-inset-top,0px));padding:5px 10px;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font:700 13px var(--f-d);white-space:nowrap;pointer-events:none';document.body.appendChild(PV.hud);}
+  if(!PV.hud){PV.hud=document.createElement('div');PV.hud.style.display='none';zmBox().appendChild(PV.hud);}
   const sc=[0,0];if(PV.dc)sc[1-PV.tm]+=PV.dc;for(const p of others()){const d=p.presence;if(d&&(d.tm===0||d.tm===1))sc[1-d.tm]+=Math.max(0,+d.dc|0);}
-  const t=TEAM[PV.tm][2]+' · ❤ '+(DN.on?0:Math.max(0,DN.hp))+' · 🔵 '+sc[0]+' : '+sc[1]+' 🔴';
+  const t=TEAM[PV.tm][2]+'\n❤ '+(DN.on?0:Math.max(0,DN.hp))+'%\n🔵 '+sc[0]+' : '+sc[1]+' 🔴';
   PV.hud.style.display='block';if(PV.hud.textContent!==t)PV.hud.textContent=t;}
 function pvpRay(o,d,max){if(PV.tm==null||DN.on)return null;let best=null,bt=max;
   for(const[id,r]of R){if(r.tm!==1-PV.tm||r.dd)continue;const y0=r.ph||0,h=d.x*d.x+d.z*d.z||1e-6,t=((r.x-o.x)*d.x+(r.z-o.z)*d.z)/h,y=o.y+d.y*t;
@@ -9712,5 +9749,51 @@ body.zm #fire{width:calc(74 * var(--u))!important;height:calc(74 * var(--u))!imp
 }
 </style>
 <script>if(typeof ZM!=='undefined'&&ZM)document.body.classList.add('zm');</script>
+<script>
+/* редактор кнопок: перетягування та розмір, окремо для книжкової й альбомної орієнтації */
+(function(){
+  const IDS=['joy','joy2','fire','akBtn','knBtn','jBtn','crBtn','rlBtn','aimBtn','aimZoom','aidBtn','powBtn','gvBtn','rcBtn','aaBtn','trkBtn','trkGo'];
+  const EMPTY={aidBtn:'🩹 Допомогти',powBtn:'👉 Іди в полон',aaBtn:'🔫 МВГ',fire:'ВОГОНЬ'};
+  const key=()=>'btnLay_'+(innerWidth>innerHeight?'l':'p'),mem={};
+  let data={},sel=null,drag=null,ov=null,filled=[];
+  const st=document.createElement('style');document.head.appendChild(st);
+  const load=()=>{const k=key();if(!mem[k]){try{mem[k]=JSON.parse(localStorage.getItem(k))||{};}catch(e){mem[k]={};}}data=mem[k];};
+  const save=()=>{try{localStorage.setItem(Object.keys(mem).find(k=>mem[k]===data),JSON.stringify(data));}catch(e){}};
+  const paint=()=>{let c='';
+    for(const id of IDS){const v=data[id];if(v)c+='#'+id+'{translate:'+v.x+'px '+v.y+'px!important;scale:'+v.s+'!important}';
+      if(ov){const h='html body.layEd #'+id;c+=h+'{display:'+(/Btn|fire|trkGo/.test(id)?'flex':'block')+'!important;align-items:center;justify-content:center;visibility:visible!important;opacity:1!important;outline:2px dashed #fff!important}';
+        if(id===sel)c+=h+'{outline:3px solid #ffd23a!important}';}}
+    st.textContent=c;};
+  const item=id=>data[id]||(data[id]={x:0,y:0,s:1});
+  function close(){save();ov.remove();ov=null;sel=drag=null;document.body.classList.remove('layEd');for(const e of filled)e.textContent='';filled=[];paint();}
+  function open(){if(ov)return;load();
+    ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.25);touch-action:none';
+    ov.innerHTML='<div id="layBar" style="position:absolute;left:50%;top:18%;transform:translateX(-50%);width:min(320px,90vw);box-sizing:border-box;padding:12px;border-radius:14px;background:#1b2230;color:#fff;font:600 13px sans-serif;text-align:center">'+
+      '<div id="layName">Перетягніть кнопку</div><label style="display:block;margin:10px 0">Розмір <span id="layPct"></span><input id="layS" type="range" min="60" max="180" step="5" value="100" disabled style="width:100%"></label>'+
+      '<button id="layReset" style="padding:8px 14px;margin-right:8px">Скинути все</button><button id="layDone" style="padding:8px 14px">Готово</button></div>';
+    document.body.appendChild(ov);document.body.classList.add('layEd');
+    for(const id in EMPTY){const e=document.getElementById(id);if(e&&!e.textContent){e.textContent=EMPTY[id];filled.push(e);}}
+    paint();
+    const q=s=>ov.querySelector(s),sl=q('#layS');
+    const pick=id=>{sel=id;const v=item(id),e=document.getElementById(id);q('#layName').textContent=e.textContent.trim().slice(0,30)||(id.startsWith('joy')?'Джойстик':id);sl.disabled=false;sl.value=v.s*100;q('#layPct').textContent=Math.round(v.s*100)+'%';paint();};
+    sl.oninput=()=>{if(!sel)return;item(sel).s=sl.value/100;q('#layPct').textContent=sl.value+'%';paint();};
+    q('#layReset').onclick=()=>{for(const k in data)delete data[k];sel=null;sl.disabled=true;q('#layPct').textContent='';q('#layName').textContent='Перетягніть кнопку';paint();};
+    q('#layDone').onclick=close;
+    for(const t of['pointerdown','pointermove','pointerup','pointercancel','touchstart','touchmove','touchend','mousedown','mouseup','click','wheel'])ov.addEventListener(t,e=>e.stopPropagation());
+    ov.addEventListener('pointerdown',e=>{if(e.target!==ov)return;e.preventDefault();let best=null,area=1e12,br=null;
+      for(const id of IDS){const el=document.getElementById(id);if(!el)continue;const r=el.getBoundingClientRect(),a=r.width*r.height;
+        if(a&&a<area&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){best=id;area=a;br=r;}}
+      if(!best)return;pick(best);ov.setPointerCapture(e.pointerId);const v=item(best);
+      drag={px:e.clientX,py:e.clientY,x:v.x,y:v.y,cx:br.left+br.width/2,cy:br.top+br.height/2};});
+    ov.addEventListener('pointermove',e=>{if(!drag)return;const v=item(sel),c=(n,a,b)=>Math.max(a,Math.min(b,n));
+      v.x=Math.round(drag.x+c(e.clientX-drag.px,-drag.cx,innerWidth-drag.cx));v.y=Math.round(drag.y+c(e.clientY-drag.py,-drag.cy,innerHeight-drag.cy));paint();});
+    for(const t of['pointerup','pointercancel'])ov.addEventListener(t,()=>{drag=null;});
+  }
+  const b=document.createElement('button');b.id='layBtn';b.textContent='Кнопки';b.onclick=open;
+  const hud=document.getElementById('hud');hud.insertBefore(b,document.getElementById('menuBtn'));
+  addEventListener('resize',()=>{if(ov)close();load();paint();});
+  load();paint();
+})();
+</script>
 </body>
 </html>
