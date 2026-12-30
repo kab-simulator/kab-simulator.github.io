@@ -1793,7 +1793,7 @@ function aaMake(x,z){const g=new THREE.Group();g.position.set(x,0,z);
   const tb=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,1.8,10).rotateX(Math.PI/2),aaMt.g);tube.add(tb);aaBox(tube,.16,.2,.2,0,-.14,-.35,aaMt.k);tube.rotation.x=.45;
   scene.add(g);const t={g,head,pit,gun,sold,tube,x,z,yaw:Math.random()*6.28,pt:.4,alive:true,cd:0,i:AAT.length,lp:new THREE.Vector3(),hits:0};AAT.push(t);return t;}
 const aaBx=new THREE.BoxGeometry(1,1,1);
-function aaKill(t){if(!t.alive)return;t.alive=false;t.g.remove(t.head);t.g.remove(t.sold);if(AAS.seat===t)AAS.seat=null;t.g.traverse(o=>{if(o.isMesh)o.material=aaMt.k;});}
+function aaKill(t){if(!t.alive)return;t.alive=false;if(!window.zmRemote){SV.s=(SV.s||0)+(t.noGun?0:1)+(t.noSam?0:1);SV.dirty=1;}t.g.remove(t.head);t.g.remove(t.sold);if(AAS.seat===t)AAS.seat=null;t.g.traverse(o=>{if(o.isMesh)o.material=aaMt.k;});}
 // ---------- випадкова додаткова інфраструктура: щоразу інший набір і розташування (з того ж зерна, що й місто) ----------
 if(!(TM||ZM))(function(){
   const EXC=[[-(XE+50),ZB-50,XE+50,80],[-14,ZB-50,14,LZ+40],[-60,LZ-80,80,LZ+140],[20,LZ-110,480,LZ+40],[-60,90,60,150]],PL=[];
@@ -3739,7 +3739,8 @@ tamSigns();
 // ===== Карта «Сіра зона»: наші окопи → нейтральна смуга й замерзла річка → тил противника =====
 if(ZM)(function(){
   const TG0=TG.length;let cli=false,netWon=false,NID=0,won=false,frags=0,byAI=false,fragEl=null;const NEED=125;   // NEED — скільки ворогів гравець має ліквідувати особисто
-  const frag=m=>{if(byAI||window.zmRemote||m.dead||(m.pow&&!cli))return;if(cli){m.pk=1;zmRoom.emit('zmk',{id:m.id}).catch(()=>{});}else{m.fc=1;frags++;}};   // цілі цієї карти — все, що додано після TG0
+  const frag=m=>{if(byAI||window.zmRemote||m.dead||(m.pow&&!cli))return;SV.s=(SV.s||0)+1;SV.dirty=1;
+    if(cli){m.pk=1;zmRoom.emit('zmk',{id:m.id}).catch(()=>{});}else{m.fc=1;frags++;}};   // цілі цієї карти — все, що додано після TG0
   // ---- окопи: прохід ~3 м між брустверами, виходи кожні 40 м ----
   const TRL=[[-183,-272,272],[232,-160,160],[275,-152,152],
     [-25,-200,-52],[5,48,208],[55,-170,-30],[85,32,176],[120,-220,-72],[145,44,196],[-42,60,180]],trz=(z,x)=>z+2.5*Math.asin(Math.sin(x/8))*2/Math.PI,
@@ -3969,15 +3970,23 @@ if(ZM)(function(){
       add(new THREE.BoxGeometry(.16,.09,.26),'#22252b',0,.11,.02);add(new THREE.CylinderGeometry(.008,.008,.3,4),'#111111',0,.2,.2,.6);}                        // акумулятор і антена
     const g=foeFpv.clone();g.rotation.order='YXZ';return g;};
   const flash=document.createElement('div');flash.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;background:#a00;opacity:0;pointer-events:none;transition:opacity .4s;z-index:9';document.body.appendChild(flash);
+  // помічання гравця: ворожий боєць (до 80 м, присівши — 40) або дрон (до 60 м) має бачити його напряму ~2 с поспіль
+  let spot=0,spotT=0,seen=false;
+  const sees=(x,y,z)=>{const ty=(pl.fy||0)+(pl.cr?1:1.6),dx=pl.x-x,dy=ty-y,dz=pl.z-z,L=Math.hypot(dx,dy,dz);
+    for(let u=1;u<L-.5;u+=.5){const k=u/L,a=x+dx*k,b=y+dy*k,c=z+dz*k;if(grid.has(K(Math.floor(a/S),Math.floor(b/S),Math.floor(c/S)))||b<trDepth(a,c))return false;}return true;};
+  const spotUpd=dt=>{if((spotT+=dt)<.2)return;const step=spotT;spotT=0;
+    const see=mode==='idle'&&!DN.on&&(men.some(m=>{const q=m.g.position;return !m.dead&&!m.pow&&Math.hypot(pl.x-q.x,pl.z-q.z)<(pl.cr?40:80)&&sees(q.x,q.y+1.6,q.z);})
+      ||drones.some(d=>{const q=d.g.position;return Math.hypot(pl.x-q.x,pl.z-q.z)<60&&sees(q.x,q.y,q.z);}));
+    spot=see?Math.min(3,spot+step):Math.max(0,spot-step);seen=see&&spot>=2;};
   const launchEnemy=()=>{const l=ops.filter(o=>!o.dead&&!o.pow);if(!l.length||drones.length>=2)return;const o=l[R()*l.length|0],g=enemyFpv();
-    g.position.set(o.g.position.x,3,o.g.position.z);scene.add(g);const atMe=R()<.5;drones.push({id:++NID,g,atMe,t:new THREE.Vector3((R()-.5)*240,1,232+R()*14),hp:6,age:0});tgToast('⚠ Ворожий FPV у повітрі'+(atMe?' — летить по вас!':''));};
+    g.position.set(o.g.position.x,3,o.g.position.z);scene.add(g);drones.push({id:++NID,g,atMe:false,t:new THREE.Vector3((R()-.5)*240,1,232+R()*14),hp:6,age:0});tgToast('⚠ Ворожий FPV у повітрі');};
   const drop=(d,boom)=>{const i=drones.indexOf(d);if(i<0)return;drones.splice(i,1);scene.remove(d.g);if(boom){byAI=true;explode(d.g.position.clone(),.3);byAI=false;}};
   const prevE=explode;explode=function(p,sc){prevE.apply(this,arguments);const k=sc||1;
     for(const m of men){if(m.dead)continue;const dist=Math.hypot(m.g.position.x-p.x,m.g.position.z-p.z);
       if(dist<8*k+1&&p.y<12){m.boom={p:p.clone(),k};frag(m);kill(m);}
       else if(dist<35){if(dist<8*k+6&&p.y<12){m.hp=Math.min(m.hp??8,(m.hp??8)>2?2:0);if(m.hp<=0){frag(m);kill(m);continue;}}m.run=4;m.tx=m.g.position.x+(m.g.position.x-p.x)/dist*25;m.tz=m.g.position.z+(m.g.position.z-p.z)/dist*25;}}
     for(const d of drones.slice())if(d.g.position.distanceTo(p)<10*k)drop(d,false);};
-  const v3=new THREE.Vector3(),fw=new THREE.Vector3();let t0=performance.now();
+  const fw=new THREE.Vector3();let t0=performance.now();
   setTimeout(function war(){requestAnimationFrame(war);const now=performance.now(),dt=Math.min(.1,(now-t0)/1000);t0=now;if(mode==='menu')return;
     for(const list of[men,window.ZWAR.ours||[]])for(const m of list){const q=m.g.position;
       if(m.dead){if(window.zmCorpse){zmCorpse(m,dt);continue;}}
@@ -3990,7 +3999,11 @@ if(ZM)(function(){
       if(d>.5){const v=(m.run?5:1.2)*dt;q.x+=dx/d*v;q.z+=dz/d*v;m.g.rotation.y=Math.atan2(-dx,-dz);}else if(R()<dt*.25){m.tx=m.hx+(R()-.5)*(m.tr?6:14);m.tz=m.tr?trz(-183,m.tx)+(R()-.5)*1.4:m.hz+(R()-.5)*14;}
       if(m.op)m.e.c.set(q.x,2,q.z);}
     if(!cli)cd-=dt;if(cd<=0){cd=18+R()*12;launchEnemy();}
-    for(const d of cli?[]:drones.slice()){const q=d.g.position,t=d.atMe&&mode==='idle'?v3.set(pl.x,1.5,pl.z):d.t;d.age+=dt;
+    if(!cli)spotUpd(dt);
+    for(const d of cli?[]:drones.slice()){const q=d.g.position;d.age+=dt;
+      // побачили — наводиться на гравця; загубили — летить у місце, де бачили востаннє
+      if(seen){if(!d.atMe){d.atMe=true;tgToast('⚠ Вас помітили — ворожий FPV летить по вас!');}d.t.set(pl.x,(pl.fy||0)+1.5,pl.z);}
+      const t=d.t;
       const flat2=Math.hypot(t.x-q.x,t.z-q.z),aim=flat2>60?28:t.y,dx=t.x-q.x,dy=aim-q.y,dz=t.z-q.z,L=Math.hypot(dx,dy,dz)||1,step=24*dt;
       q.x+=dx/L*step;q.y+=dy/L*step;q.z+=dz/L*step;d.g.rotation.set(Math.atan2(dy,Math.hypot(dx,dz)),Math.atan2(-dx,-dz),0);   // носом за курсом
       if(flying&&bomb&&q.distanceTo(B.pos)<5){drop(d,true);tgToast('💥 Ворожий дрон перехоплено');continue;}
@@ -3998,14 +4011,18 @@ if(ZM)(function(){
         if(me){zmHit(140,home,false,true);}}}},1200);
   window.ZWAR={men,ops,drones,launchEnemy};
   // влучання по ворожих FPV: промінь кулі АК або турелі пікапа
-  ZWAR.air=(o,d,max)=>{let best=null,bt=max;
-    for(const a of drones){const q=a.g.position,x=q.x-o.x,y=q.y-o.y,z=q.z-o.z,t=x*d.x+y*d.y+z*d.z,r=.45+t*.004;if(t>0&&t<bt&&x*x+y*y+z*z-t*t<r*r){bt=t;best=a;}}
+  ZWAR.air=(o,d,max,rad)=>{let best=null,bt=max;
+    for(const a of drones){const q=a.g.position,x=q.x-o.x,y=q.y-o.y,z=q.z-o.z,t=x*d.x+y*d.y+z*d.z,r=rad||.45+t*.004;if(t>0&&t<bt&&x*x+y*y+z*z-t*t<r*r){bt=t;best=a;}}
     if(!best)return null;
     for(let t=.5;t<bt-.8;t+=.4)if(grid.has(K(Math.floor((o.x+d.x*t)/S),Math.floor((o.y+d.y*t)/S),Math.floor((o.z+d.z*t)/S))))return null;
     return{d:best,t:bt};};
   ZWAR.hitAir=h=>{const a=h.d,q=a.g.position;if(cli){zmRoom.emit('zma',{id:a.id}).catch(()=>{});return;}psAdd(SP,q.x,q.y,q.z,(Math.random()-.5)*3,Math.random()*2,(Math.random()-.5)*3,.5,.6,.3);
     if(--a.hp<=0){for(let k=0;k<8;k++)psAdd(SP,q.x,q.y,q.z,(Math.random()-.5)*6,Math.random()*4,(Math.random()-.5)*6,1,1,.3);drop(a,true);tgToast('🎯 Ворожий дрон збито');}};
-  ZWAR.knife=(o,d)=>{const l=Math.hypot(d.x,d.z)||1;for(const m of men){if(m.dead)continue;const x=m.g.position.x-o.x,z=m.g.position.z-o.z,r=Math.hypot(x,z);if(r<2.8&&(x*d.x+z*d.z)/(r*l||1)>.6){m.kick={x:d.x/l*1.3,y:0,z:d.z/l*1.3,hy:1.2};frag(m);kill(m);return true;}}
+  ZWAR.knife=(o,d)=>{const l=Math.hypot(d.x,d.z)||1;for(const m of men){if(m.dead)continue;const x=m.g.position.x-o.x,z=m.g.position.z-o.z,r=Math.hypot(x,z);if(r<2.8&&(x*d.x+z*d.z)/(r*l||1)>.6){m.kick={x:d.x/l*1.3,y:0,z:d.z/l*1.3,hy:1.2};frag(m);kill(m);
+      if(m.dead&&window.zmCorpse){zmCorpse(m,0);const c=knifeAim(m.rag,o,d);if(c){ragSever(m.rag,c.x,c.y,c.z,d.x,d.y,d.z,c.k);m.drawn=false;}sfxBody(m.g.position.x,m.g.position.z);}return true;}}
+    let cm=null,cc=null;   // тіла: відрізаємо те, на що наведено приціл
+    for(const m of men.concat(ZWAR.ours||[])){if(!m.rag)continue;const c=knifeAim(m.rag,o,d);if(c&&(!cc||c.off<cc.off)){cm=m;cc=c;}}
+    if(cc){ragSever(cm.rag,cc.x,cc.y,cc.z,d.x,d.y,d.z,cc.k);cm.rag.rd.t=Math.min(cm.rag.rd.t,2.5);cm.drawn=false;sfxBody(cc.x,cc.z);return'body';}
     let hit=null,pt=null,best=1e9;const l3=Math.hypot(d.x,d.y,d.z)||1;
     for(const m of men.concat(ZWAR.ours||[])){if(!m.rag)continue;for(const a of m.rag.rd.P){const x=a.x-o.x,y=a.y-o.y,z=a.z-o.z,r=Math.hypot(x,z);if(r>2.6||Math.abs(y)>2.6||(r>.7&&(x*d.x+z*d.z)/(r*l)<.5))continue;
       const t=(x*d.x+y*d.y+z*d.z)/l3,off=x*x+y*y+z*z-t*t;if(off<best){best=off;hit=m;pt=a;}}}
@@ -4025,12 +4042,17 @@ if(ZM)(function(){
     for(let t=.5;t<bt-.8;t+=.4)if(grid.has(K(Math.floor((o.x+d.x*t)/S),Math.floor((o.y+d.y*t)/S),Math.floor((o.z+d.z*t)/S)))||o.y+d.y*t<trDepth(o.x+d.x*t,o.z+d.z*t))return null;
     const x=o.x+d.x*bt,y=o.y+d.y*bt,z=o.z+d.z*bt;
       if(crew){const{a,s,no}=crew;s.userData.hp=(s.userData.hp??8)-(head?8:3);blood(x,y,z,4,d.x,d.z);sfxBody(x,z);
-        if(s.userData.hp<=0){a[no]=true;s.rotation.x=-Math.PI/2;if(no==='noSam')s.position.y=.2;tgToast(no==='noGun'?'🎯 Кулеметника знищено':'🎯 Бійця з ПЗРК знищено');}return{t:bt};}
+        if(s.userData.hp<=0){a[no]=true;SV.s=(SV.s||0)+1;SV.dirty=1;s.rotation.x=-Math.PI/2;if(no==='noSam')s.position.y=.2;tgToast(no==='noGun'?'🎯 Кулеметника знищено':'🎯 Бійця з ПЗРК знищено');}return{t:bt};}
       if(best.dead){ragPoke(best.rag,x,y,z,d.x,d.z,d.y);sfxBody(x,z);return{t:bt};}
       best.hp=(best.hp??8)-(head?8:3);best.flinch=.3;   // тіло — 3 влучання, голова — 1
       if(best.hp>0){blood(x,y,z,4,d.x,d.z);sfxBody(x,z);return{t:bt};}
       best.kick={x:d.x*2.4,y:.2,z:d.z*2.4,hy:(y-best.g.position.y)/best.g.scale.y};frag(best);kill(best);blood(x,y,z,10,d.x,d.z);sfxBody(x,z);tgToast(best.op?'🎯 Оператора дронів знищено':'🎯 Піхотинця знищено');return{t:bt};};
   ZWAR.touch=(x,y,z)=>men.some(m=>!m.dead&&y<m.g.position.y+2.3&&y>m.g.position.y-.2&&(x-m.g.position.x)**2+(z-m.g.position.z)**2<.5);
+  // мультиплеєр: усе, що гравець відрізав ножем чи пострілом, надсилаємо іншим
+  const cutSync=f=>(o,d,max)=>{const L=men.concat(ZWAR.ours||[]),was=new Map(L.map(m=>[m,m.rag?Object.keys(m.rag.rd.cut):[]])),res=f(o,d,max);
+    if(window.zmRoom)for(const m of L)if(m.rag)for(const k in m.rag.rd.cut)if(!was.get(m).includes(k))zmRoom.emit('zmc',{id:m.id,k,d:[d.x,d.y,d.z]}).catch(()=>{});
+    return res;};
+  ZWAR.knife=cutSync(ZWAR.knife);ZWAR.shoot=cutSync(ZWAR.shoot);
   // ===== наступ ворожої піхоти та наш взвод =====
   {const ours=[],tr=[],tm=new THREE.MeshBasicMaterial({color:'#ffd23a'});
     const ally=(x,z)=>{const m=man(x,z,false,true);m.hz=trz(232,x)+(Math.random()-.5)*1.4;ours.push(m);};
@@ -4149,6 +4171,10 @@ if(ZM)(function(){
         d.v.forEach(([z,dir,done],i)=>{const v=cars[i];v.dir=dir;v.g.position.z=v.e.c.z=z;v.g.position.x=v.e.c.x=dir*2.2;if(done&&!v.e.done){v.e.done=true;for(const c of v.g.children)c.material=burnt;}});
         netWon=!!d.w;},
       kill(msg){if(cli||msg.isMe)return;const m=men.find(m=>m.id===(msg.data&&msg.data.id));if(m&&!m.fc&&!m.dead){if(!m.pow){m.fc=1;frags++;}kill(m);}},
+      cut(msg){const c=msg.data;if(msg.isMe||!c||!window.zmCorpse||!Array.isArray(c.d)||!c.d.every(Number.isFinite))return;
+        const seg=RGCUT.find(q=>q[0]===c.k),m=men.concat(ours).find(m=>m.id===c.id);if(!seg||!m)return;
+        if(!m.dead){m.net=1;kill(m);}if(!m.rag)zmCorpse(m,0);if(!m.rag||m.rag.rd.cut[c.k])return;
+        const P=m.rag.rd.P,[,a,b]=seg;ragSever(m.rag,(P[a].x+P[b].x)/2,(P[a].y+P[b].y)/2,(P[a].z+P[b].z)/2,c.d[0],c.d[1],c.d[2],c.k);m.rag.rd.t=Math.min(m.rag.rd.t,2.5);m.drawn=false;},
       air(msg){if(cli||msg.isMe)return;const d=drones.find(d=>d.id===(msg.data&&msg.data.id));if(d&&--d.hp<=0)drop(d,true);}};
     const walk=(m,x,z,v,dt)=>{const q=m.g.position,dx=x-q.x,dz=z-q.z,d=Math.hypot(dx,dz);if(d>.5){q.x+=dx/d*v*dt;q.z+=dz/d*v*dt;m.g.rotation.y=Math.atan2(-dx,-dz);}};
     const aim=(m,o)=>{const q=m.g.position,p=o.g.position;m.g.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);};
@@ -5101,7 +5127,7 @@ const _hunM=new THREE.Matrix4(),_hunT=new THREE.Matrix4(),_hunA=new THREE.Vector
 // постріл по тілу: поштовх точкам біля влучання, фізика прокидається на ~1,5 с
 // «сухожилля» — шия, плечі, лікті, стегна, коліна: влучання поруч відділяє голову чи кінцівку
 const RGCUT=[['head',0,1],['aL',11,11],['aL',3,3],['aR',12,12],['aR',5,5],['lL',13,13],['lL',7,7],['lR',14,14],['lR',9,9]];
-function ragSever(p,x,y,z,dx,dy,dz){const r=p.rd,P=r.P;let best=null,bd=.15*p.h;
+function ragSever(p,x,y,z,dx,dy,dz,key){const r=p.rd,P=r.P;let best=key||null,bd=key?0:.15*p.h;
   for(const[k,a,b]of RGCUT){if(r.cut[k])continue;const vx=(P[a].x+P[b].x)/2-x,vy=(P[a].y+P[b].y)/2-y,vz=(P[a].z+P[b].z)/2-z,t=vx*dx+vy*dy+vz*dz,d=Math.hypot(vx-dx*t,vy-dy*t,vz-dz*t);if(d<bd){bd=d;best=k;}}
   if(!best)return;r.cut[best]=1;r.still=0;blood(x,y,z,28,dx,dz);blSpot(x,z,.35,1);
   const drop=ids=>{r.L=r.L.filter(([a,b])=>!ids.includes(a)&&!ids.includes(b));},add=(q,ox,oy,oz)=>P.push({x:q.x+ox,y:q.y+oy,z:q.z+oz,px:q.px+ox,py:q.py+oy,pz:q.pz+oz})-1;
@@ -5112,7 +5138,16 @@ function ragSever(p,x,y,z,dx,dy,dz){const r=p.rd,P=r.P;let best=null,bd=.15*p.h;
     r.wounds.push({a:1,b:2,t:3.5,c:0},{a:n,b:0,t:1.5,c:0});if(BLOOD){blCapAdd(r,1,.15*p.h);blCapAdd(r,n,.14*p.h);}}
   else{const[root,mid,end]={aL:[11,3,4],aR:[12,5,6],lL:[13,7,8],lR:[14,9,10]}[best];drop([mid,end]);const n=add(P[root],0,0,0);link(n,mid);link(mid,end);r.j[best]=n;ids=[n,mid,end];
     const up=root<13?2:1;r.wounds.push({a:root,b:up,t:3,c:0},{a:n,b:mid,t:2,c:0});if(BLOOD){blCapAdd(r,root,.15*p.h);blCapAdd(r,n,.14*p.h);}}
-  for(const i of ids){const q=P[i];q.px-=dx*.025;q.pz-=dz*.025;q.py-=.025;}}
+  for(const i of ids){const q=P[i];q.px-=dx*.025;q.pz-=dz*.025;q.py-=.025;}
+  if(key){const c=P[1],e=P[ids[1]],ox=e.x-c.x,oz=e.z-c.z,l=Math.hypot(ox,oz)||1;for(const i of ids){const q=P[i];q.px-=ox/l*.02;q.pz-=oz/l*.02;q.py-=best==='head'?.03:.012;}}}
+// ніж: яку частину тіла зачепить лезо (найближча до прицілу)
+const KNCUT={head:[[0,1]],aL:[[11,3],[3,4]],aR:[[12,5],[5,6]],lL:[[13,7],[7,8]],lR:[[14,9],[9,10]]};
+function knifeAim(p,o,d){const r=p.rd,P=r.P,l=Math.hypot(d.x,d.y,d.z)||1,dx=d.x/l,dy=d.y/l,dz=d.z/l;let best=null;
+  for(const k in KNCUT){if(r.cut[k])continue;const head=k==='head',R=(head?.2:.22)*p.h;
+    for(const[a,b]of KNCUT[k])for(let s=0;s<=4;s++){const u=head?s/8:.25+s*.1875,A=P[a],B=P[b],x=A.x+(B.x-A.x)*u,y=A.y+(B.y-A.y)*u,z=A.z+(B.z-A.z)*u;
+      const vx=x-o.x,vy=y-o.y,vz=z-o.z,t=vx*dx+vy*dy+vz*dz;if(t<0||t>3.2)continue;const off=Math.hypot(vx-dx*t,vy-dy*t,vz-dz*t);
+      if(off<R&&(!best||off<best.off))best={k,off,x,y,z};}}
+  return best;}
 function ragPoke(p,x,y,z,dx,dz,dy=0){const h=1/60;blood(x,y,z,7,dx,dz);ragSever(p,x,y,z,dx,dy,dz);
   for(const a of p.rd.P){const w=Math.max(0,1-Math.hypot(a.x-x,a.y-y,a.z-z)/.75);if(!w)continue;a.px-=dx*2.4*w*h;a.pz-=dz*2.4*w*h;a.py-=2.2*w*h;}
   p.rd.t=Math.min(p.rd.t,2.5);p.rd.still=0;p.z0=0;
@@ -5463,6 +5498,40 @@ const thHot=new THREE.MeshBasicMaterial({color:0xffffff,fog:false}), thWarm=new 
 function thToggle(){thOn=!thOn;$('thBtn').style.background=thOn?'var(--acc)':'';tgToast(thOn?'🌡 Тепловізор увімкнено':'Тепловізор вимкнено');}
 $('thBtn').onclick=e=>{e.currentTarget.blur();thToggle();};
 addEventListener('keydown',e=>{if(e.code==='KeyI'&&!e.repeat&&e.target.tagName!=='INPUT')thToggle();});
+// обнулення: ви падаєте, ворожий боєць підходить, нахиляє автомат і стріляє
+function zmExec(box,done){let rn;try{rn=new THREE.WebGLRenderer({antialias:true});}catch(e){done();return;}
+  rn.setPixelRatio(Math.min(devicePixelRatio||1,1.5));rn.setSize(innerWidth,innerHeight);
+  if('outputColorSpace' in rn)rn.outputColorSpace=renderer.outputColorSpace;else rn.outputEncoding=renderer.outputEncoding;
+  const cv=rn.domElement,fx=document.createElement('div');cv.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%';fx.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;background:#000;opacity:0';
+  box.textContent='';box.style.background='#000';box.append(cv,fx);
+  const sc=new THREE.Scene();sc.background=new THREE.Color('#9fa9b3');sc.fog=new THREE.Fog('#9fa9b3',4,24);
+  sc.add(new THREE.HemisphereLight(0xdfe8f5,0x6d675e,.85));const sun=new THREE.DirectionalLight(0xfff2dd,.45);sun.position.set(2,5,3);sc.add(sun);
+  const put=(g,c,x,y,z,rz)=>{const o=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:c}));o.position.set(x,y,z);o.rotation.z=rz||0;sc.add(o);return o;};
+  put(new THREE.PlaneGeometry(60,60),'#d5dde3',0,0,0).rotation.x=-Math.PI/2;
+  for(let i=0;i<40;i++){const x=(Math.random()-.5)*16,z=-1-Math.random()*14;if(Math.abs(x)<.9)continue;put(new THREE.DodecahedronGeometry(.06+Math.random()*.2,0),i%2?'#6f6a64':'#4b4743',x,.04,z);}
+  for(let i=0;i<14;i++){const x=(i%2?1:-1)*(2.2+Math.random()*7),z=-4-Math.random()*14,h=2+Math.random()*3;put(new THREE.CylinderGeometry(.03,.14,h,5),'#3d3129',x,h/2,z,(Math.random()-.5)*.25);}
+  const m={ally:false,op:false,g:new THREE.Group()};zmDress(m);m.g.rotation.y=Math.PI;m.g.scale.setScalar(1.05);sc.add(m.g);
+  const flash=new THREE.Group(),fm=new THREE.MeshBasicMaterial({color:0xffd873,fog:false});
+  for(const[sx,sy,sz]of[[.5,.5,3],[2.6,.35,.6],[.35,2.6,.6]]){const o=new THREE.Mesh(new THREE.OctahedronGeometry(.07),fm);o.scale.set(sx,sy,sz);flash.add(o);}
+  flash.position.set(-.04,1.145,-.86);flash.visible=false;m.body.add(flash);
+  const lamp=new THREE.PointLight(0xffc060,0,6);sc.add(lamp);
+  const cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,60),cl=v=>Math.max(0,Math.min(1,v)),sm=v=>v*v*(3-2*v);
+  const SH=[4.1,4.32,4.54],t0=performance.now();let fired=0,last=-9,over=false;
+  const finish=()=>{if(over)return;over=true;rn.dispose();if(rn.forceContextLoss)rn.forceContextLoss();done();};
+  (function step(){if(over)return;const t=(performance.now()-t0)/1000;if(t>6){finish();return;}
+    const fall=cl(t/.8),f=fall*fall,walk=cl((t-.6)/2.4),aim=sm(cl((t-3)/.8)),z=-7+5.4*walk,go=walk>0&&walk<1?1:0,a=-.5*aim;
+    m.g.position.set(0,go*Math.abs(Math.sin(t*7))*.04,z);
+    m.legs[0].rotation.x=go*Math.sin(t*7)*.5;m.legs[1].rotation.x=-m.legs[0].rotation.x;
+    m.body.rotation.x=a;m.body.position.set(0,.7-.7*Math.cos(a),-.7*Math.sin(a));
+    if(fired<SH.length&&t>=SH[fired]){fired++;last=t;if(typeof sfxAk==='function')sfxAk(null,1);if(navigator.vibrate)navigator.vibrate(90);}
+    const since=t-last,hot=since<.07,shake=Math.max(0,1-since/.25)*.09;
+    flash.visible=hot;flash.rotation.z=fired*1.3;lamp.intensity=hot?3:0;lamp.position.set(0,.8,z+1);
+    cam.position.set((Math.random()-.5)*shake,1.65-1.35*f+(Math.random()-.5)*shake,0);
+    cam.lookAt(0,1.45-.4*f,Math.min(z,-1.6));cam.rotateZ(.2*f+(fired?.3*cl((t-SH[0])/1.2):0)+Math.sin(t*2.2)*.02);
+    const dark=cl((t-4.6)/1.1);
+    if(dark>0){fx.style.background='#000';fx.style.opacity=dark;}
+    else{fx.style.background='#7a0000';fx.style.opacity=fired?cl(fired*.18+Math.max(0,.45-since*2)):(1-cl(t/1.2))*.5;}
+    rn.render(sc,cam);requestAnimationFrame(step);})();}
 // поранення: кілька влучань → падіння → обнулення або полон
 const DN={hp:100,on:false,inv:0,last:0,t:0};
 function zmHit(dmg,h,give,blast){const now=performance.now()/1000;if(DN.on||(!give&&now<DN.inv&&!(blast&&DN.inv-now<=1.3)))return;DN.give=!!give;
@@ -5473,9 +5542,11 @@ function zmHit(dmg,h,give,blast){const now=performance.now()/1000;if(DN.on||(!gi
   if(!give&&DN.hp>0){box.style.pointerEvents='none';setTimeout(()=>box.remove(),350);tgToast('🤕 Поранення! Здоров’я '+DN.hp+'%');return;}
   DN.on=true;DN.t=now;if(typeof AKS!=='undefined'&&AKS.on)$('akBtn').click();if(document.exitPointerLock)document.exitPointerLock();
   box.textContent=give?'🏳 Ви підняли руки й здаєтесь…':'Ви поранені й упали на землю…';
-  const fate=()=>{const pow=give||Math.random()<.5;box.style.background='rgba(0,0,0,.88)';box.textContent=pow?'⛓ Вас взяли в полон':'💀 Вас обнулили';
+  const fate=()=>{const pow=give||Math.random()<.5;
+   const end=()=>{box.style.background='rgba(0,0,0,.88)';box.textContent=pow?'⛓ Вас взяли в полон':'💀 Вас обнулив ворог';
     const b=document.createElement('button');b.textContent=pow?'Обмін полоненими — повернутися':'Повернутися на позицію';b.style.cssText='font:600 16px sans-serif;padding:12px 20px;border-radius:10px;border:0';
     b.onclick=()=>{box.remove();DN.on=false;DN.hp=100;DN.inv=performance.now()/1000+5;pl.x=h.x;pl.z=h.z;};box.appendChild(b);};
+   if(!pow&&window.zmDress)zmExec(box,end);else end();};
   // далеко від ворога — свої йдуть на допомогу; поруч із ворогом — полон або обнулення
   if(!give&&ZM&&window.zmSafe&&zmSafe()){window.zmRescue={box,fate,t:0};box.textContent='Ви поранені. Свої йдуть на допомогу…';return;}
   setTimeout(fate,4000);}
@@ -6781,7 +6852,7 @@ bindSeg('segT','t',()=>ENV.mode,setTod,'kabt');bindSeg('segW','w',()=>ENV.wx,set
 $('ctlBtn').onclick=()=>{$('ctl').style.display='flex';};$('ctlClose').onclick=()=>{$('ctl').style.display='none';};
 $('menuBtn').onclick=()=>{mode='menu';$('menu').style.display='flex';};
 const eStats=$('stats'); let statOpen=0,stT=0,svT=0;
-function updStats(){$('stVals').innerHTML='<span>Блоків знищено</span><span><b>'+destroyed+'</b></span><span>Населення міста</span><span><b>'+(BLD.reduce((a,b)=>a+b.pop,0)+peds.reduce((a,q)=>a+(q.st===2?0:1),0))+'</b></span><span>Людей знищено</span><span><b>'+SV.p+'</b></span><span>Людей поранено</span><span><b>'+SV.h+'</b></span><span>Машин знищено</span><span><b>'+SV.c+'</b></span><span>з них швидких і пожежних</span><span><b>'+SV.e+'</b></span><span>Цілей знищено</span><span><b>'+SV.t+'</b></span>';}
+function updStats(){$('stVals').innerHTML='<span>Блоків знищено</span><span><b>'+destroyed+'</b></span><span>Населення міста</span><span><b>'+(BLD.reduce((a,b)=>a+b.pop,0)+peds.reduce((a,q)=>a+(q.st===2?0:1),0))+'</b></span><span>Людей знищено</span><span><b>'+SV.p+'</b></span><span>Солдатів знищено</span><span><b>'+(SV.s||0)+'</b></span><span>Людей поранено</span><span><b>'+SV.h+'</b></span><span>Машин знищено</span><span><b>'+SV.c+'</b></span><span>з них швидких і пожежних</span><span><b>'+SV.e+'</b></span><span>Цілей знищено</span><span><b>'+SV.t+'</b></span>';}
 function closeStats(){statOpen=0;eStats.style.display='none';}
 $('score').onclick=()=>{statOpen=1;updStats();eStats.style.display='flex';}; $('stClose').onclick=closeStats; eStats.onclick=e=>{if(e.target===eStats)closeStats();}; addEventListener('keydown',e=>{if(e.code==='Escape')closeStats();});
 {const rb=$('resetP');let tm=0;rb.onclick=()=>{if(!tm){rb.textContent='Точно скинути? Натисніть ще раз';tm=setTimeout(()=>{tm=0;rb.textContent='Скинути прогрес знищення';},3500);return;}
@@ -7722,9 +7793,9 @@ if(ZM)setTimeout(()=>{const mk=(geo,c,x,y,z,rx)=>{const o=new THREE.Mesh(geo,new
   mk(B_(.062,.06,.08),'#3a3f2f',.008,-.012,.012);for(let i=0;i<4;i++)mk(B_(.02,.05,.018),'#4a503b',-.025,-.014,-.018+i*.021);
   mk(new THREE.CylinderGeometry(.036,.055,.34,10),'#6b7648',.04,-.075,.21,1.92);
   knG.visible=false;gunScene.add(knG);
-  const off=()=>{KN.on=false;knG.visible=false;kb.classList.remove('on');$('fire').textContent='ВОГОНЬ';if(!AKS.on)$('fire').style.display='none';};
+  const off=()=>{KN.on=false;knG.visible=false;kb.classList.remove('on');$('fire').textContent='ВОГОНЬ';if(!AKS.on){$('fire').style.display='none';$('akx').style.display='none';}};
   const kb=document.createElement('button');kb.id='knBtn';kb.textContent='🔪 Ніж';$('akBtn').after(kb);
-  kb.onclick=()=>{if(KN.on){off();return;}if(!akCan()){tgToast('Ніж доступний, коли ви пішки');return;}if(AKS.on)$('akBtn').click();KN.on=true;knG.visible=true;kb.classList.add('on');$('fire').style.display='flex';$('fire').textContent='🔪';};
+  kb.onclick=()=>{if(KN.on){off();return;}if(!akCan()){tgToast('Ніж доступний, коли ви пішки');return;}if(AKS.on)$('akBtn').click();KN.on=true;knG.visible=true;kb.classList.add('on');$('fire').style.display='flex';$('fire').textContent='🔪';if(window.ZWAR)$('akx').style.display='block';};
   $('akBtn').addEventListener('click',off);
   $('fire').addEventListener('pointerdown',()=>{const now=performance.now();if(!KN.on||now-KN.t<550)return;KN.t=now;
     setTimeout(()=>{const d=new THREE.Vector3();camera.getWorldDirection(d);if(PVP){const f=pvpRay(camera.position,d.clone().normalize(),2.8);if(f){pvpHit(f,100);return;}}if(window.ZWAR){if(ZWAR.knife(camera.position,d)===true)tgToast('🔪 Ворога знешкоджено');}else if(!PVP)akNpc(camera.position,d.normalize(),2.8,true);},130);});
@@ -7838,7 +7909,8 @@ const akVuln=()=>{if(mode==='menu')return false;if(Math.hypot(pl.x-KX,pl.z-KZ)<=
       if(tgt){const sx=tgt.x-t.x-t.sold.position.x,sz=tgt.z-t.z-t.sold.position.z,h=Math.hypot(sx,sz);if(h<340&&!t.noSam){t.sold.rotation.y=Math.atan2(-sx,-sz);t.tube.rotation.x=Math.min(1.2,Math.atan2(tgt.y-1.6,h)+.3);t.head.rotation.y=t.yaw;}}
       if(man){t.yaw=pl.yaw;t.pt=clamp(pl.pit,-.05,1.45);AAS.cd-=dt;
         if((AAS.held||keys.Space||keys.KeyV)&&AAS.cd<=0){AAS.cd=.08;camera.getWorldDirection(dd);dd.x+=(Math.random()-.5)*.01;dd.y+=(Math.random()-.5)*.01;dd.z+=(Math.random()-.5)*.01;dd.normalize();
-          t.head.rotation.y=t.yaw;t.pit.rotation.x=t.pt;t.g.updateMatrixWorld(true);mz.set(0,0,-3.2);t.pit.localToWorld(mz);const h=shoot(camera.position,dd,3);const e=camera.position.clone().addScaledVector(dd,h?h.t:220);trc(mz,e);
+          t.head.rotation.y=t.yaw;t.pit.rotation.x=t.pt;t.g.updateMatrixWorld(true);mz.set(0,0,-3.2);t.pit.localToWorld(mz);const h0=shoot(camera.position,dd,3),air=window.ZWAR&&ZWAR.air&&ZWAR.air(camera.position,dd,h0?h0.t:220,1.7),h=air?null:h0;const e=camera.position.clone().addScaledVector(dd,air?air.t:h?h.t:220);trc(mz,e);
+           if(air){ZWAR.hitAir(air);const x=$('akx');x.classList.add('hit');setTimeout(()=>x.classList.remove('hit'),120);}
           tn(ac?ac.currentTime:0,.07,'sawtooth',200,55,.18);pl.pit=Math.min(1.45,pl.pit+.004);
           if(room)room.emit('akfire',{a:[mz.x,mz.y,mz.z,e.x,e.y,e.z].map(x=>Math.round(x*10)/10)}).catch(()=>{});
           if(h){const x=$('akx');x.classList.add('hit');setTimeout(()=>x.classList.remove('hit'),120);if(h.best.j){if(room)room.emit('akhit',{to:h.best.id,by:nick,j:1,w:2}).catch(()=>{});}else if(room)drHit(h.best);}}}
@@ -8056,7 +8128,7 @@ function pvpDamage(dmg,by){const t=performance.now()/1000;if(DN.on||mode==='menu
   DN.inv=0;zmHit(dmg*2,window.zmHome||{x:pl.x,z:pl.z});   // ті самі поранення, смерть і полон, що й у соло
   if(!DN.on)return;PV.dc++;
   const p=room.peers().find(x=>x.peer===by);tgToast('💀 Вас вбив '+(cleanNick(p&&p.presence&&p.presence.n)||'гравець'));}
-function pvpWire(){window.zmRoom={emit:(t,d)=>room.emit(t,d),others,me,up:()=>PV.t0?(performance.now()-PV.t0)/1000:0};for(const[ev,f]of[['zms','snap'],['zmk','kill'],['zma','air']])room.on(ev,m=>{if(window.zmNet)zmNet[f](m);});window.pvpNear=d=>PV.tm!=null&&[...R.values()].some(p=>p.tm===1-PV.tm&&!p.dd&&Math.hypot(p.x-pl.x,p.z-pl.z)<d);room.on('phit',m=>{const d=m.data,mp=me();if(m.isMe||!d||!mp||d.to!==mp.peer)return;const a=R.get(m.peer);if(!a||a.tm===PV.tm)return;pvpDamage(Math.max(1,Math.min(100,+d.dmg|0)),m.peer);});}
+function pvpWire(){window.zmRoom={emit:(t,d)=>room.emit(t,d),others,me,up:()=>PV.t0?(performance.now()-PV.t0)/1000:0};for(const[ev,f]of[['zms','snap'],['zmk','kill'],['zma','air'],['zmc','cut']])room.on(ev,m=>{if(window.zmNet)zmNet[f](m);});window.pvpNear=d=>PV.tm!=null&&[...R.values()].some(p=>p.tm===1-PV.tm&&!p.dd&&Math.hypot(p.x-pl.x,p.z-pl.z)<d);room.on('phit',m=>{const d=m.data,mp=me();if(m.isMe||!d||!mp||d.to!==mp.peer)return;const a=R.get(m.peer);if(!a||a.tm===PV.tm)return;pvpDamage(Math.max(1,Math.min(100,+d.dmg|0)),m.peer);});}
 function wire(){
   if(PVP)pvpWire();
   room.on('boom',m=>{if(m.isMe)return;const a=m.data&&m.data.a;if(!okA(a))return;const q=a.map(Number);q[3]=Math.min(20,Math.max(.1,q[3]));hist.push(q);if(hist.length>4000)hist.shift();
@@ -8158,18 +8230,19 @@ const TRK=(function(){
   for(const[x,z]of[[-1,-1.45],[1,-1.45],[-1,1.5],[1,1.5]]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.44,.44,.32,16).rotateZ(Math.PI/2),tr);w.position.set(x*.95,.44,z);w.castShadow=true;g.add(w);
     const h=new THREE.Mesh(new THREE.CylinderGeometry(.26,.26,.34,10).rotateZ(Math.PI/2),gr);h.position.copy(w.position);g.add(h);const c=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.36,6).rotateZ(Math.PI/2),dk);c.position.copy(w.position);g.add(c);}
   // турель: стійка, поворотна голова (yaw), ствол (pitch), щиток і кільцевий приціл
-  bx(mt,.5,.5,.5,0,1.4,1.2);
+  if(!ZM)bx(mt,.5,.5,.5,0,1.4,1.2);   // на «Сірій зоні» пікап без зенітки
   const hd=new THREE.Group();hd.position.set(0,1.95,1.2);g.add(hd);
-  bx(mt,.9,.5,.7,0,0,0,hd);bx(dk,1.0,.6,.08,0,.25,-.42,hd);
+  if(!ZM){bx(mt,.9,.5,.7,0,0,0,hd);bx(dk,1.0,.6,.08,0,.25,-.42,hd);}
   const gp=new THREE.Group();gp.position.set(0,.1,-.2);hd.add(gp);
+  if(!ZM){
   for(const s of[-1,1]){const b=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,1.9,8).rotateX(Math.PI/2),dk);b.position.set(s*.18,0,-.95);gp.add(b);}
   bx(mt,.5,.3,.5,0,0,-.1,gp);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(.17,.012,6,20),new THREE.MeshBasicMaterial({color:0xff3b30}));ring.position.set(0,.4,-.55);gp.add(ring);
-  bx(mt,.03,.3,.03,0,.24,-.55,gp);
+  bx(mt,.03,.3,.03,0,.24,-.55,gp);}
   return{g,hd,gp};}
   const M0=mk(),g=M0.g,hd=M0.hd,gp=M0.gp;g.visible=false;scene.add(g);
   // ----- спавнер пікапів на спавні: бетонний майданчик, табличка, припаркований пікап (X поруч — пікап з'являється тут) -----
-  const PAD=DUEL?{x:-22,z:52,h:0}:{x:-22,z:LZ+4,h:0},HP=Math.PI/2;window.DPAD=PAD;
+  const PAD=DUEL?{x:-22,z:52,h:0}:ZM?{x:-16,z:299,h:0}:{x:-22,z:LZ+4,h:0},HP=Math.PI/2;window.DPAD=PAD;
   const pdG=new THREE.Group();
   {const cm=CM(0x8c8a83),yw=CM(0xd9a92a),pp=(m,w,h,d,x,y,z)=>{const o=new THREE.Mesh(BG,m);o.scale.set(w,h,d);o.position.set(PAD.x+x,y,PAD.z+z);o.receiveShadow=true;o.castShadow=true;pdG.add(o);return o;};
    pp(cm,9,.08,14,0,.04,0);for(const[w,d,x,z]of[[9,.3,0,-6.85],[9,.3,0,6.85],[.3,14,-4.35,0],[.3,14,4.35,0]])pp(yw,w,.03,d,x,.095,z);
@@ -8184,7 +8257,7 @@ const TRK=(function(){
   let padNear=false,padCD=0,padT=0;
   const tb=document.createElement('button');tb.id='trkGo';tb.textContent='🚙 Пікап';tb.style.cssText='position:fixed;left:50%;top:calc(112px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:12;display:none;padding:10px 16px;border-radius:14px;border:0;background:rgba(20,22,26,.82);color:#fff;font:700 15px system-ui,sans-serif;touch-action:manipulation';tb.onclick=()=>T.toggle();document.body.appendChild(tb);   // кнопка для мобільних (клавіші X там немає)
   T.padUpd=dt=>{padT+=dt;padCD=Math.max(0,padCD-dt);const here=T.has&&Math.hypot(T.x-PAD.x,T.z-PAD.z)<3.5;G2.g.visible=!here;ringM.opacity=.35+.25*Math.sin(padT*3);
-    const dd=Math.hypot(pl.x-PAD.x,pl.z-PAD.z),can=mode==='idle'&&!T.on&&!(flying&&bomb);tb.style.display=can&&dd<9?'block':'none';if(can)tb.textContent=dd<9?'🚙 Сісти в пікап (спавнер)':(T.has&&Math.hypot(pl.x-T.x,pl.z-T.z)<7?'🚙 Сісти в пікап':'🚙 Викликати пікап');
+    const dd=Math.hypot(pl.x-PAD.x,pl.z-PAD.z),can=mode==='idle'&&!T.on&&!(flying&&bomb);tb.style.display=can&&(dd<9||(ZM&&T.has&&Math.hypot(pl.x-T.x,pl.z-T.z)<7))?'block':'none';if(can)tb.textContent=dd<9?'🚙 Сісти в пікап (спавнер)':(T.has&&Math.hypot(pl.x-T.x,pl.z-T.z)<7?'🚙 Сісти в пікап':'🚙 Викликати пікап');
     const near=can&&dd<9;if(near&&!padNear&&padCD<=0){tgToast('🚙 Спавнер пікапів: натисніть X або кнопку «🚙 Пікап»');padCD=30;}padNear=near;};
 
   const eX=document.createElement('div');eX.id='trkx';document.body.appendChild(eX);
@@ -8193,12 +8266,13 @@ const TRK=(function(){
   const D=new THREE.Vector3(),P=new THREE.Vector3(),M=new THREE.Vector3(),E=new THREE.Vector3();
   const blocked=(x,z,y)=>solidR(x,z,y+.4)||wetAt(x,z,0,y);
   function dir(){const cp=Math.cos(pl.pit);return D.set(-Math.sin(pl.yaw)*cp,Math.sin(pl.pit),-Math.cos(pl.yaw)*cp);}
-  function board(){T.on=true;if(AKS.on)akEquip(false);document.body.classList.add('trk');eX.style.display='block';hu.style.display='block';T.heat=0;T.lock=0;const fb=$('fire');fb.style.display='flex';fb.textContent='ВОГОНЬ';
-    tgToast('🚙 Пікап: WASD — їзда, мишка/палець — наведення, Пробіл/ВОГОНЬ — стрільба, X — вийти');}
+  function board(){T.on=true;if(AKS.on)akEquip(false);document.body.classList.add('trk');eX.style.display=ZM?'none':'block';hu.style.display='block';T.heat=0;T.lock=0;const fb=$('fire');fb.style.display=ZM?'none':'flex';fb.textContent='ВОГОНЬ';
+    tgToast(ZM?'🚙 Пікап: WASD / джойстик — їзда, мишка/палець — огляд, X — вийти':'🚙 Пікап: WASD — їзда, мишка/палець — наведення, Пробіл/ВОГОНЬ — стрільба, X — вийти');}
   function leave(){T.on=false;T.held=false;T.v=0;document.body.classList.remove('trk');eX.style.display='none';hu.style.display='none';
     pl.x=T.x+Math.cos(T.h)*2.8;pl.z=T.z-Math.sin(T.h)*2.8;if(blocked(pl.x,pl.z,T.y)){pl.x=T.x;pl.z=T.z;}pl.fy=groundH(pl.x,pl.z,T.y);pl.vy=0;
     $('fire').style.display=AKS.on?'flex':'none';if(AKS.on)AKS.held=false;}
   function spawn(){if(mode!=='idle'||(flying&&bomb))return;
+    if(ZM&&T.has&&Math.hypot(pl.x-T.x,pl.z-T.z)<7){board();return;}
     const pd=Math.hypot(pl.x-PAD.x,pl.z-PAD.z)<9;let x=pd?PAD.x:pl.x-Math.sin(pl.yaw)*5.5,z=pd?PAD.z:pl.z-Math.cos(pl.yaw)*5.5;if(!pd&&(blocked(x,z,pl.fy)||solidR(x,z,pl.fy+1))){x=pl.x;z=pl.z;}
     T.x=x;T.z=z;T.h=pd?PAD.h:pl.yaw;T.y=groundH(x,z,pl.fy);T.v=0;T.has=true;g.visible=true;board();}
   const q2=v=>Math.round(v*100)/100;
@@ -8234,17 +8308,17 @@ const TRK=(function(){
     const sn=Math.sin(T.h),cs=Math.cos(T.h),fx=-sn,fz=-cs,nx=T.x+fx*T.v*dt,nz=T.z+fz*T.v*dt,dd=T.v>=0?2.4:-2.4,rx=cs,rz=-sn;
     if(!blocked(nx+fx*dd,nz+fz*dd,T.y)&&!blocked(nx+fx*dd+rx,nz+fz*dd+rz,T.y)&&!blocked(nx+fx*dd-rx,nz+fz*dd-rz,T.y)){T.x=nx;T.z=nz;}else T.v*=-.25;
     T.x=clamp(T.x,-WB.x+3,WB.x-3);T.z=clamp(T.z,WB.zn+3,WB.zp-3);
-    const gy=groundH(T.x,T.z,T.y);T.y+=(gy-T.y)*Math.min(1,dt*12);
+    let gy=groundH(T.x,T.z,T.y);if(ZM&&trDepth(T.x,T.z))gy=Math.max(gy,0);T.y+=(gy-T.y)*Math.min(1,dt*12);
     g.position.set(T.x,T.y,T.z);g.rotation.y=T.h;hd.rotation.y=pl.yaw-T.h;gp.rotation.x=clamp(pl.pit,-.15,1.1);
     if(Math.abs(T.v)>5&&!(FR%3)){const rr=Math.random;psAdd(SP,T.x-fx*2.3+(rr()-.5)*1.6,T.y+.25,T.z-fz*2.3+(rr()-.5)*1.6,(rr()-.5)*1.2,.8+rr()*.8,(rr()-.5)*1.2,.7,.6+rr()*.5,.62);}
     pl.x=T.x;pl.z=T.z;pl.fy=T.y;pl.vy=0;
     g.updateMatrixWorld(true);hd.getWorldPosition(P);dir();
     T.cp.copy(P).addScaledVector(D,-7.5);T.cp.y+=2.2;T.cl.copy(T.cp).addScaledVector(D,20);
-    T.cd-=dt;const want=T.held||keys.Space;
+    T.cd-=dt;const want=!ZM&&(T.held||keys.Space);
     if(T.lock>0){T.lock-=dt;if(T.lock<=0)T.heat=.3;}
     else if(want){if(T.cd<=0){T.cd=.075;shoot();T.heat+=.028;if(T.heat>=1){T.heat=1;T.lock=1.8;tgToast('🔥 Турель перегрілась — охолодження');}}}
     else T.heat=Math.max(0,T.heat-.4*dt);
-    const hs='🚙 '+Math.round(Math.abs(T.v)*3.6)+' км/год   '+(T.lock>0?'🔥 ПЕРЕГРІВ':'🔥 '+Math.round(T.heat*100)+'%');if(hs!==_hs){_hs=hs;hu.textContent=hs;}
+    const hs='🚙 '+Math.round(Math.abs(T.v)*3.6)+' км/год'+(ZM?'':'   '+(T.lock>0?'🔥 ПЕРЕГРІВ':'🔥 '+Math.round(T.heat*100)+'%'));if(hs!==_hs){_hs=hs;hu.textContent=hs;}
   };
   T.cam=()=>{camera.position.copy(T.cp);look.copy(T.cl);};
   const fb=$('fire');fb.addEventListener('pointerdown',()=>{if(T.on)T.held=true;});addEventListener('pointerup',()=>{T.held=false;});addEventListener('pointercancel',()=>{T.held=false;});
@@ -8965,7 +9039,7 @@ const MIS=[
  ['e','🚑 Блокада','Знищити швидку чи пожежну',1,150,()=>SV.e]];
 const MS={cur:null,base:0,t0:0,next:-1,chip:null,last:-1};
 function msChip(){if(MS.chip)return MS.chip;const d=document.createElement('div');d.id='msChip';d.title='Торкніться, щоб пропустити місію';d.style.cssText='position:fixed;left:calc(12px + env(safe-area-inset-left,0px));top:calc(64px + env(safe-area-inset-top,0px));z-index:12;padding:6px 11px;border-radius:12px;background:rgba(20,24,28,.78);color:#fff;font:600 13px system-ui,sans-serif;display:none;max-width:60vw';d.onclick=()=>{if(MS.cur){MS.cur=null;MS.next=performance.now()/1000+10;d.style.display='none';tgToast('Місію пропущено');}};document.body.appendChild(d);return MS.chip=d;}
-setInterval(()=>{if(DUEL)return;if(mode==='menu'){if(MS.chip)MS.chip.style.display='none';return;}
+setInterval(()=>{if(DUEL||ZM)return;if(mode==='menu'){if(MS.chip)MS.chip.style.display='none';return;}
   try{if(localStorage.getItem('kabtest')!==null)return;}catch(e){}
   const now=performance.now()/1000;if(MS.next<0)MS.next=now+40;
   if(!MS.cur){if(now<MS.next)return;let i;do{i=Math.floor(Math.random()*MIS.length);}while(i===MS.last&&MIS.length>1);MS.last=i;MS.cur=MIS[i];MS.base=MS.cur[5]();MS.t0=now;tgToast('🎖 Нова місія: '+MS.cur[2]+' ('+MS.cur[4]+' с)');}
@@ -9326,7 +9400,7 @@ const units=[];let init=false,M=null,ewT=0,nz=0;
 const dom=(tag,css,par)=>{const e=document.createElement(tag);e.style.cssText=css;(par||document.body).appendChild(e);return e;};
 const noise=dom('canvas','position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40;opacity:0;image-rendering:pixelated');noise.width=160;noise.height=90;const ng=noise.getContext('2d');
 const hud=dom('div','position:fixed;left:50%;transform:translateX(-50%);top:calc(56px + env(safe-area-inset-top,0px));z-index:41;width:max-content;max-width:92vw;text-align:center;font:bold 12px system-ui;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none');
-const btn=dom('button','',document.getElementById('hud'));document.getElementById('hud').insertBefore(btn,document.getElementById('menuBtn'));btn.textContent='🎯 Місії';
+const btn=dom('button','',document.getElementById('hud'));document.getElementById('hud').insertBefore(btn,document.getElementById('menuBtn'));btn.textContent='🎯 Місії';if(ZM)btn.style.display='none';
 const panel=dom('div','position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:50;display:none;width:min(340px,90vw);max-height:80vh;overflow:auto;padding:12px;border-radius:12px;background:#111a22f2;color:#fff;font:14px system-ui');
 for(const e of[btn,panel])e.addEventListener('pointerdown',v=>v.stopPropagation());
 const item=(html,fn)=>{const b=dom('button','display:block;width:100%;margin:6px 0;padding:9px;text-align:left;border-radius:8px;border:1px solid #456;background:#1c2730;color:#fff;font:14px system-ui',panel);b.innerHTML=html;b.onclick=fn;};
@@ -9546,7 +9620,7 @@ function label(){const n=get('sync_name');$('syBtn').textContent=n?'☁️ '+n:'
   if(n){$('syCode').style.display='none';const t=+get('sync_time');
     $('syInfo').textContent='Ви: '+n+'\nБлоків знищено: '+destroyed+'\nЦілей: '+(SV.t||0)+' · Техніки: '+(SV.c||0)+' · Місій: '+(SV.ms||0)+'\nСинхронізовано: '+(t?new Date(t).toLocaleTimeString('uk-UA'):'ще ні');}}
 // лічильники, які додаються: в акаунт іде те, що в ньому вже є, плюс набране на пристрої з моменту останньої синхронізації
-const NUMS=['b','p','h','c','e','t','ms','fp','ak','pt'];
+const NUMS=['s','b','p','h','c','e','t','ms','fp','ak','pt'];
 function addProg(cloud,local,base){
   const m={...local,...cloud,a:{...local.a,...cloud.a}},same=(local.rs||0)===(base.rs||0);   // після скидання все локальне — нове
   for(const k of NUMS)m[k]=(+cloud[k]||0)+Math.max(0,(+local[k]||0)-(same?+base[k]||0:0));
