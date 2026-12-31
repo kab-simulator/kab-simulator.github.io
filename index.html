@@ -210,6 +210,9 @@ body.dr #mv{display:flex}body.fpv #mv{bottom:calc(52px + env(safe-area-inset-bot
 <li>У нічийній смузі з’явилися міни й розтяжки («Сіра зона»).</li>
 <li>Вороги передають ваші координати, шукають вас і відходять під вогнем («Сіра зона»).</li>
 <li>Більше крові при влучаннях.</li>
+<li>Детальніша модель АК-47.</li>
+<li>Вогонь після прильоту горить на землі та уламках, а не в повітрі.</li>
+<li>ПК («Сіра зона»): огляд і стрільба мишкою, ПКМ — приціл.</li>
 </ul></details>
 <div class="dock"><button id="play">Грати</button></div></div></div>
 
@@ -3264,7 +3267,7 @@ function scorch(c,r){root.updateMatrixWorld(true);const g=hullMesh.geometry,P=g.
   for(let i=0,n=K.count;i<n;i++){const j=i*3,d=Math.hypot(P[j]-c.x,P[j+1]-c.y,P[j+2]-c.z);if(d<r){const f=.22+.78*(d/r);K.array[j]*=f;K.array[j+1]*=f;K.array[j+2]*=f;}}K.needsUpdate=true;}
 function ignite(lx,lz,size){lz=clamp(lz,-45,40);lx=clamp(lx,-halfW(lz)+1,halfW(lz)-1);let ly=deckY(lz)+.3;for(const[z0,z1,w,h]of VOL)if(h<13&&lz>=z0&&lz<=z1&&Math.abs(lx)<=w)ly=Math.max(ly,h);
   if(fires.length>=9){const f=fires.shift(),i=burnList.indexOf(f.e);if(i>=0)burnList.splice(i,1);}
-  const e={x:0,z:0,y:ly,t:0,life:300,r:1.6+size,s:.8+size*.35,rf:24+size*8,rs:6,ac:0,as:0};fires.push({lx,ly,lz,e});burnList.push(e);moveFires();}
+  const e={x:0,z:0,y:ly,t:0,life:300,r:1.6+size,s:.8+size*.35,rf:24+size*8,rs:6,ac:0,as:0,deck:1};fires.push({lx,ly,lz,e});burnList.push(e);moveFires();}
 function moveFires(){for(let i=fires.length-1;i>=0;i--){const f=fires[i],p=root.localToWorld(V(f.lx,f.ly,f.lz));f.e.x=p.x;f.e.z=p.z;f.e.y=p.y;
     if(p.y<.4||f.e.t>=f.e.life){const k=burnList.indexOf(f.e);if(k>=0)burnList.splice(k,1);fires.splice(i,1);}}}
 function sink(){dead=.001;hp=0;label.visible=false;ent.done=true;listS=Math.random()<.5?-1:1;tgStep(goal);}
@@ -5886,6 +5889,9 @@ function psStep(P,dt,fl){const I=P.I,ma=I.instanceMatrix.array,pwx=fl?0:ENV.W.x*
 function burnUpd(dt){
   for(let b=burnList.length-1;b>=0;b--){const e=burnList[b];e.t+=dt;const k=e.t>=e.life?0:(e.t>e.life-60?(e.life-e.t)/60*.4:(e.t<60?1-e.t/60*.6:.4));if(k<=0){burnList.splice(b,1);continue;}
     const eb=e.x-camera.position.x,ec=e.z-camera.position.z; if(eb*eb+ec*ec>360000){e.ac=e.as=0;continue;}
+    if(!e.deck&&!((e.gt-=dt)>0)){e.gt=.5+Math.random()*.3;const d=window.trDepth?trDepth(e.x,e.z):0;let g=d<0?d:Math.min(1.5,rubbleH(e.x,e.z));
+      const ix=Math.floor(e.x/S),iz=Math.floor(e.z/S);for(let j=Math.floor(Math.max(0,e.y)/S);j>=0;j--){const c=grid.get(K(ix,j,iz));if(c){g=Math.max(g,c.p.y+c.d[1]/2);break;}}
+      e.y=g+.15;}
     e.ac+=dt*e.rf*k;while(e.ac>=1){e.ac--;const a=Math.random()*6.28,r=Math.random()*e.r;psAdd(FP,e.x+Math.cos(a)*r,e.y,e.z+Math.sin(a)*r,(Math.random()-.5)*.8,2+Math.random()*3,(Math.random()-.5)*.8,.5+Math.random()*.6,e.s*(1.2+Math.random()*1.6));}
     e.as+=dt*e.rs*k;while(e.as>=1){e.as--;const a=Math.random()*6.28,r=Math.random()*e.r;psAdd(SP,e.x+Math.cos(a)*r,e.y+e.s,e.z+Math.sin(a)*r,.8+Math.random(),3+Math.random()*3,(Math.random()-.5),3+Math.random()*3,e.s*(1.5+Math.random()*1.5),.12+Math.random()*.2);}
   }
@@ -7604,7 +7610,7 @@ function consoleUpd(dt){
 const cv=renderer.domElement; cv.style.touchAction='none'; let dr=null;
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===cv&&flying&&isFp()){mdx+=e.movementX||0;mdy+=e.movementY||0;}});
 cv.addEventListener('pointerdown',e=>{if(flying&&isFp()&&e.pointerType==='mouse'&&!document.pointerLockElement){try{{const r=cv.requestPointerLock();r&&r.catch&&r.catch(()=>{});}}catch(_){}}});
-cv.addEventListener('pointerdown',e=>{if(mode!=='idle'||dr)return;try{cv.setPointerCapture(e.pointerId);}catch(_){}const b=pickBtn(e.clientX,e.clientY);dr={id:e.pointerId,x:e.clientX,y:e.clientY,b};if(b)pressBtn(b,true);});
+cv.addEventListener('pointerdown',e=>{if(mode!=='idle'||dr)return;try{cv.setPointerCapture(e.pointerId);}catch(_){}const lk=document.pointerLockElement===cv,b=pickBtn(lk?innerWidth/2:e.clientX,lk?innerHeight/2:e.clientY);window.zmOnBtn=!!b;if(ZM&&!b&&!lk&&e.pointerType==='mouse'&&!DN.on){try{const r=cv.requestPointerLock();r&&r.catch&&r.catch(()=>{});}catch(_){}}dr={id:e.pointerId,x:e.clientX,y:e.clientY,b};if(b)pressBtn(b,true);});
 cv.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id||dr.b)return;const sn=.0045*(window.aimK||1);pl.yaw-=(e.clientX-dr.x)*sn;pl.pit=clamp(pl.pit-(e.clientY-dr.y)*sn,-1.3,1.3);dr.x=e.clientX;dr.y=e.clientY;});
 const dend=e=>{if(!dr||e.pointerId!==dr.id)return;if(dr.b&&dr.b.hold)pressBtn(dr.b,false);dr=null;};
 cv.addEventListener('pointerup',dend); cv.addEventListener('pointercancel',dend);
@@ -8025,6 +8031,9 @@ const AKS={offT:-1e9,on:false,ammo:30,rl:0,cd:0,held:false,t0:0,wf:false,hits:0,
   // циліндр уздовж осі Z; sx/sy сплющують переріз (півкруглі кришки, цівка)
   const cy=(m,r,l,x,y,z,sx,sy,n)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,l,n||14).rotateX(Math.PI/2),m);o.position.set(x,y,z);o.scale.set(sx||1,sy||1,1);akG.add(o);return o;};
   const limb=(a,b,th,m)=>{const o=new THREE.Mesh(BX,m),va=new THREE.Vector3(...a),vb=new THREE.Vector3(...b);o.position.copy(va).add(vb).multiplyScalar(.5);o.scale.set(th,th,va.distanceTo(vb));o.lookAt(vb);akG.add(o);return o;};
+  const ext=(m,p,w,b,par)=>{const d=w-2*b,g=new THREE.ExtrudeGeometry(new THREE.Shape(p.map(q=>new THREE.Vector2(-q[0],q[1]))),{depth:d,bevelThickness:b,bevelSize:b,bevelOffset:-b,bevelSegments:3});
+    g.translate(0,0,-d/2);g.rotateY(Math.PI/2);const o=new THREE.Mesh(g,m);(par||akG).add(o);return o;};
+  const WD2=WD.clone();WD2.map=wt.clone();WD2.map.wrapS=THREE.RepeatWrapping;WD2.map.wrapT=THREE.MirroredRepeatWrapping;WD2.map.repeat.set(3,6);WD2.map.needsUpdate=true;
   // ствольна коробка: штампований корпус, напівкругла кришка з ребрами, задня й передня цапфи, заклепки
   bx(STL,.056,.066,.36,0,-.002,-.12); cy(STL,.028,.34,0,.03,-.125,1,.55);
   for(let k=0;k<4;k++)bx(STL,.05,.004,.012,0,.041,-.06-.07*k);
@@ -8037,7 +8046,7 @@ const AKS={offT:-1e9,on:false,ammo:30,rl:0,cd:0,held:false,t0:0,wf:false,hits:0,
   for(const sd of[-1,1]){bx(BLK,.011,.017,.006,sd*.0085,.066,-.303);bx(BLK,.006,.02,.05,sd*.02,.05,-.345);}           // проріз цілика та щічки
   for(let k=0;k<5;k++)bx(TICK,.008,.0008,.0012,0,.0592,-.33+k*.008,.1);
   // цівка: нижня й верхня дерев'яні накладки, кільце, газова трубка, газова камора
-  cy(WD,.034,.26,0,-.012,-.5,1.05,.82); cy(WD,.026,.17,0,.035,-.485,.95,.8); cy(BLK,.037,.012,0,-.004,-.636,1,.95);
+  ext(WD2,[[-.635,.012],[-.37,.016],[-.37,-.036],[-.43,-.04],[-.5,-.048],[-.57,-.038],[-.635,-.028]],.07,.014); cy(WD,.026,.17,0,.035,-.485,.95,.8); cy(BLK,.037,.012,0,-.004,-.636,1,.95);
   cy(STL,.0105,.19,0,.05,-.665,1,1,14); cy(BLK,.021,.05,0,.022,-.77,1,1,16);
   // ствол, шомпол, мушка з вухами, дульне гальмо
   cy(BLK,.0095,.66,0,.01,-.63,1,1,18); cy(STL,.0045,.24,0,-.03,-.75,1,1,8);
@@ -8045,14 +8054,16 @@ const AKS={offT:-1e9,on:false,ammo:30,rl:0,cd:0,held:false,t0:0,wf:false,hits:0,
   {const h=new THREE.Mesh(new THREE.TorusGeometry(.0185,.0028,8,28,Math.PI*1.6),BLK);h.position.set(0,.067,-.88);h.rotation.z=Math.PI*.7;akG.add(h);}   // кільцевий намушник
   cy(BLK,.0145,.07,0,.01,-.955); bx(STL,.03,.004,.012,0,.026,-.955); cy(STL,.012,.008,0,.01,-.992,1,1,16);
   // руків'я, скоба, спуск
-  bx(BLK,.04,.012,.05,0,-.045,-.01); bx(WD,.042,.125,.058,0,-.105,.025,-.33);
+  bx(BLK,.04,.012,.05,0,-.045,-.01); ext(WD2,[[-.026,-.045],[.028,-.045],[.042,-.08],[.076,-.168],[.024,-.182],[.008,-.125],[-.012,-.085],[-.03,-.065]],.042,.011);
   bx(STL,.008,.006,.105,0,-.078,-.055); bx(STL,.008,.045,.006,0,-.055,-.108); bx(BLK,.008,.034,.008,0,-.055,-.05,.35);
   // приклад: два дерев'яних сегменти з опусканням, потилична пластина
-  bx(WD,.046,.082,.14,0,-.012,.12,-.03); bx(WD,.048,.105,.12,0,-.028,.25,-.07); bx(BLK,.05,.125,.018,0,-.036,.318,-.08);
+  ext(WD2,[[.05,.028],[.12,.022],[.31,.018],[.314,-.095],[.27,-.09],[.16,-.062],[.09,-.045],[.05,-.038]],.048,.012); bx(BLK,.05,.125,.018,0,-.036,.318,-.08);
   // магазин: вигнутий із 8 секцій, ребра жорсткості, днище (окрема група — анімація перезарядки)
   const mag=new THREE.Group();akG.add(mag);bx(BLK,.052,.04,.07,0,-.045,-.17,0,0,0,mag);
-  {let my=-.04,mz=-.165;for(let k=0;k<8;k++){const f=.03+.075*k,L=.036,yc=my-L/2*Math.cos(f),zc=mz-L/2*Math.sin(f);bx(MG,.05,L*1.12,.068,0,yc,zc,f,0,0,mag);if(k%2===0)bx(MG2,.052,.004,.07,0,yc,zc,f,0,0,mag);my-=L*Math.cos(f);mz-=L*Math.sin(f);}
-   bx(BLK,.054,.01,.074,0,my-.002,mz,.6,0,0,mag);}
+  {let my=-.04,mz=-.165;const C=[];for(let k=0;k<8;k++){const f=.03+.075*k;C.push([mz,my,f]);my-=.036*Math.cos(f);mz-=.036*Math.sin(f);}C.push([mz,my,.56]);
+    const strip=(o,h)=>{const side=e=>C.map(([z,y,f])=>[z+Math.cos(f)*e,y-Math.sin(f)*e]);return side(o-h).concat(side(o+h).reverse());};
+    ext(MG,strip(0,.034),.048,.006,mag);for(const o of[-.018,0,.018])ext(MG2,strip(o,.0032),.054,.0015,mag);
+    bx(BLK,.054,.01,.074,0,my-.002,mz,.6,0,0,mag);}
   // ---- додаткові деталі АК: газовий блок, ствол, перекладач вогню, вікно викиду, антабки, пази дульного гальма ----
   const TOR=new THREE.TorusGeometry(.011,.0022,6,14);
   const ring=(x,y,z,ry)=>{const o=new THREE.Mesh(TOR,STL);o.position.set(x,y,z);o.rotation.set(0,ry||Math.PI/2,0);akG.add(o);};
@@ -8061,6 +8072,9 @@ const AKS={offT:-1e9,on:false,ammo:30,rl:0,cd:0,held:false,t0:0,wf:false,hits:0,
   bx(BLK,.012,.0035,.07,0,.0615,-.2); bx(STL,.056,.003,.01,0,.0345,-.285);                // шов кришки, кромка
   for(const sd of[-1,1])bx(BLK,.002,.02,.026,sd*.0155,.012,-.955);                         // пази дульного гальма
   bx(STL,.05,.004,.15,0,-.0675,-.12);                                                      // днище коробки
+  for(const sd of[-1,1]){for(let k=0;k<3;k++)bx(BLK,.003,.007,.022,sd*.0245,.04,-.44-.036*k);bx(BLK,.002,.013,.042,sd*.0285,-.014,-.17);}   // вентиляційні прорізи, виштамповки
+  ext(BLK,[[-.99,-.002],[-1.002,-.002],[-1.024,.022],[-.99,.022]],.024,.002);   // косий зріз компенсатора
+  cy(STL,.0135,.022,0,.01,-.855,1,1,18);bx(STL,.008,.006,.05,0,.031,.075);      // муфта мушки, хвостовик коробки
   // ---- руки: капсули (циліндр + кулі на кінцях), рукава з манжетами, пальці з фалангами й нігтями ----
   const SPG=new THREE.SphereGeometry(1,14,10),CYG=new THREE.CylinderGeometry(1,1,1,14,1),NL=ph(0xeed2bd,40,0x666666),SVd=ph(0x232a22,12,0x111111),WS=ph(0x0e0f10,60,0x777777);
   const cap=(A,B,r,m)=>{const va=new THREE.Vector3(...A),vb=new THREE.Vector3(...B),d=vb.clone().sub(va),L=d.length();if(L<1e-5)return;const o=new THREE.Mesh(CYG,m);o.position.copy(va).add(vb).multiplyScalar(.5);o.scale.set(r,L,r);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());akG.add(o);
@@ -8374,7 +8388,7 @@ function akSight(){const G=akG.userData.sight=new THREE.Group(),m=c=>new THREE.M
   z.onpointermove=e=>{if(z.hasPointerCapture(e.pointerId))drag(e);};
   addEventListener('wheel',e=>{if(AKS.on&&AKS.aim)set(AKS.zoom*(e.deltaY<0?1.15:1/1.15));},{passive:true});
   const st=document.createElement('style');st.textContent='#akx.aim:not(.hit){opacity:0!important}';document.head.appendChild(st);
-  addEventListener('contextmenu',e=>{if(AKS.on){e.preventDefault();AKS.aim=!AKS.aim;}});}
+  addEventListener('contextmenu',e=>{if(AKS.on){e.preventDefault();if(!ZM||document.pointerLockElement!==renderer.domElement)AKS.aim=!AKS.aim;}});}
 function akAimOff(){const A=AKS,b=document.getElementById('aimBtn');A.aim=false;if(b&&b.style.display!=='none'){b.style.display='none';b.classList.remove('on');$('akx').classList.remove('aim');$('aimZoom').style.display='none';$('rlBtn').style.display='none';}window.aimK=1;
   if(A.am&&A.fov){camera.fov=A.fov;camera.updateProjectionMatrix();}A.am=0;}
 function akAnim(dt,now,r){const A=AKS,lerp=(a,b,k)=>a+(b-a)*Math.min(1,dt*k),lim=v=>Math.max(-.07,Math.min(.07,v));
@@ -8425,7 +8439,19 @@ window.drHit=drHit;
   const fb=$('fire');fb.addEventListener('pointerdown',e=>{AKS.held=true;try{fb.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();});
   for(const t of['pointerup','pointercancel'])fb.addEventListener(t,()=>{AKS.held=false;});
   addEventListener('keydown',e=>{if(mode==='menu')return;if(e.code==='KeyK'&&!e.repeat&&mode!=='jet'){if(AKS.on)akEquip(false);else if(akCan())akEquip(true);}if(e.code==='KeyV'&&AKS.on)AKS.held=true;});
-  addEventListener('keyup',e=>{if(e.code==='KeyV')AKS.held=false;});}
+  addEventListener('keyup',e=>{if(e.code==='KeyV')AKS.held=false;});
+  // миша на ПК («Сіра зона»): огляд, ЛКМ — вогонь, ПКМ (тримати) — приціл
+  if(ZM){const cv=renderer.domElement,lk=()=>document.pointerLockElement===cv;
+    document.addEventListener('mousemove',e=>{if(!lk()||mode!=='idle'||DN.on||(flying&&isFp()))return;const sn=.0022*(window.aimK||1);
+      pl.yaw-=e.movementX*sn;pl.pit=Math.max(-1.3,Math.min(1.3,pl.pit-e.movementY*sn));});
+    document.addEventListener('mousedown',e=>{if(!lk()||mode!=='idle'||DN.on||window.zmOnBtn)return;
+      if(e.button===2){if(AKS.on)AKS.aim=true;return;}if(e.button)return;
+      if(AAS.seat)AAS.held=true;else if(document.querySelector('#knBtn.on')){$('fire').dispatchEvent(new PointerEvent('pointerdown'));AKS.held=false;}
+      else if(AKS.on)AKS.held=true;else if(akCan())akEquip(true);});
+    document.addEventListener('mouseup',e=>{if(!lk())return;if(e.button===2)AKS.aim=false;else if(!e.button){AKS.held=false;AAS.held=false;}});
+    let tip=false;document.addEventListener('pointerlockchange',()=>{if(!lk()){AKS.held=AAS.held=AKS.aim=false;}
+      else if(!tip&&mode==='idle'){tip=true;tgToast('🖱 ЛКМ — зброя й вогонь, ПКМ — приціл, Esc — курсор');}});
+    setInterval(()=>{if(lk()&&(DN.on||mode==='menu'))document.exitPointerLock();},300);}}
 // ----- вибухи -----
 function boom(p,sc,lt){if(!room)return;const r3=v=>Math.round(v*1000)/1000;p.x=r3(p.x);p.y=r3(p.y);p.z=r3(p.z);const a=[p.x,p.y,p.z,r3(sc),lt?1:0];hist.push(a);if(hist.length>4000)hist.shift();room.emit('boom',{a}).catch(()=>{});}
 const okA=a=>Array.isArray(a)&&a.length===5&&a.every(x=>isFinite(+x));
