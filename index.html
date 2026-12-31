@@ -202,10 +202,11 @@ body.dr #mv{display:flex}body.fpv #mv{bottom:calc(52px + env(safe-area-inset-bot
 <div class="gfx"><div class="gl">Авто-роздільність</div><div class="seg" id="segA"><button data-a="1">Увімк</button><button data-a="0">Вимк</button></div><p class="hint">Увімк — гра сама знижує чіткість при лагах. Вимк — завжди повна чіткість.</p></div>
 <div class="gfx"><div class="gl">Прогрес</div><button id="resetP">Скинути прогрес знищення</button></div>
 <p class="hint">Мобільний: джойстик — ходити, перетягніть екран — дивитись, тапніть кнопку на пульті.</p>
-<details class="hint" open><summary><b>Версія гри 1.100</b> · що нового</summary>
+<details class="hint" open><summary><b>Версія гри 1.101</b> · що нового</summary>
 <ul style="margin:6px 0 0;padding-left:18px;text-align:left">
-<li>Оптоволокно FPV («Сіра зона»): лягає на землю, дахи й гілки, хвилясте та помітніше; котушка на дроні тоншає, замість барабана блок зв’язку.</li>
-<li>Моделі цілей («Сіра зона»): детальніші танк, склади боєприпасів і пального, артилерія, вантажівка РЕБ, штаб, вузол зв’язку й табір.</li>
+<li>Лишилися тільки найважливіші спливаючі сповіщення.</li>
+<li>Ворожі бійці трохи рідше влучають по FPV.</li>
+<li>Оптоволокно («Сіра зона») падає швидше.</li>
 </ul></details>
 <div class="dock"><button id="play">Грати</button></div></div></div>
 
@@ -707,7 +708,8 @@ const shut=e=>{if(d.style.opacity!=='1')return;const p=e.touches?e.touches[0]:e,
   if(p.clientX<b.left-6||p.clientX>b.right+6||p.clientY<b.top-6||p.clientY>b.bottom+6)return;
   clearTimeout(h);d.style.opacity=0;d.style.pointerEvents='none';e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();};
 for(const ev of['pointerdown','touchstart','mousedown'])window.addEventListener(ev,shut,{capture:true,passive:false});
-return m=>{d.textContent=m;d.style.opacity=1;d.style.pointerEvents='auto';const x=document.createElement('i');x.textContent='×';d.appendChild(x);clearTimeout(h);h=setTimeout(()=>{d.style.opacity=0;d.style.pointerEvents='none';},5000);};})();
+const SKIP=/Піхотинця знищ|Оператора дронів знищ|Кулеметника знищ|Бійця з ПЗРК|Ворога знешкоджено|Наш боєць перев|Наші збили|Наш FPV уразив|Наші пішли в контратаку|Підійшло підкріплення|Ви надали допомогу|Допомогу перервано|Тепер ви ведете бій|Тепловізор|Автопілот вимкнено|Автопілот: X|Ціль задано|Ворожий дрон (перехоплено|збито)|Полоненого доставлено|Загинув полонений|Ідуть за вами|Стоять на колінах|Руки за голову|Відпущено:|Поруч нікого|Нікого відпускати|Детонує боєкомплект|конструкція обвалюється|Міст пошкоджено|Досягнення:|Розвідано:|Позначки розвідки|Засікли зенітку|Місію пропущено|секретна кнопка/;   // другорядні сповіщення не показуємо
+return m=>{if(SKIP.test(m))return;d.textContent=m;d.style.opacity=1;d.style.pointerEvents='auto';const x=document.createElement('i');x.textContent='×';d.appendChild(x);clearTimeout(h);h=setTimeout(()=>{d.style.opacity=0;d.style.pointerEvents='none';},5000);};})();
 // ---------- випадкове розташування цілей навколо міста (те саме зерно у всіх гравців кімнати) ----------
 const TGR=[];
 const tgRng=(()=>{let s=(()=>{const h=(location.hash.match(/seed=(\d+)/)||[])[1];if(h)return (+h|0)^0x5bd1e995;if(MPM||LITE){const r=(location.hash.match(/room=([\w\-]+)/)||[])[1]||'lobby';let x=2166136261;for(const c of r){x^=c.charCodeAt(0);x=Math.imul(x,16777619);}return x^0x5bd1e995;}return (Math.random()*4294967296)|0;})();
@@ -4431,7 +4433,7 @@ if(ZM)(function(){
         if(m.flee>0){m.flee-=dt;m.duck=false;const ox=q.x;q.x+=(m.tr?Math.sign(m.fx||1):m.fx)*6.5*dt;q.z=m.tr?trz(-183,q.x)+(q.z-trz(-183,ox)):q.z+m.fz*6.5*dt;
           m.g.rotation.y=Math.atan2(-(m.tr?Math.sign(m.fx||1):m.fx),m.tr?0:-m.fz);if(m.op)m.e.c.set(q.x,2,q.z);continue;}
         if(d<95&&dr.y<45&&Math.random()<dt*.7){m.g.rotation.y=Math.atan2(q.x-dr.x,q.z-dr.z);shot(m,dr);
-          if(Math.random()<(d<45?.08:.03)){B.rh=(B.rh||0)+1;if(B.rh===1)tgToast('⚠ По дрону стріляють!');
+          if(Math.random()<(d<45?.06:.022)){B.rh=(B.rh||0)+1;if(B.rh===1)tgToast('⚠ По дрону стріляють!');
             if(B.rh>=4){B.ew=.001;B.sp0=B.speed;B.ap=0;B.rh=0;tgToast('🔫 Дрон збито з гвинтівки');break;}}}}
       // чергові стріляють по пішому гравцю; далі за останній пост підходить патруль
       const foot=mode==='idle'&&!DN.on&&!window.zmGive;
@@ -6458,7 +6460,7 @@ function fibSettle(dt){
     let move=false;
     for(const q of f.pts){
       if(q.r)continue; move=true;
-      q.v=Math.min(3.2,q.v+5*dt); q.y-=q.v*dt; q.x+=(q.vx+ENV.W.x*.12)*dt; q.z+=(q.vz+ENV.W.z*.12)*dt;
+      q.v=Math.min(6.5,q.v+11*dt); q.y-=q.v*dt; q.x+=(q.vx+ENV.W.x*.12)*dt; q.z+=(q.vz+ENV.W.z*.12)*dt;
       const g=floorH(q.x,q.z)+.04;
       if(q.y<=g){q.y=g;q.r=1;}
       else if(grid.has(K(Math.floor(q.x/S),Math.floor(q.y/S),Math.floor(q.z/S)))){q.y=(Math.floor(q.y/S)+1)*S+.03;q.r=1;} // лягає на дахи й гілки
