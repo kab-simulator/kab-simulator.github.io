@@ -204,10 +204,8 @@ body.dr #mv{display:flex}body.fpv #mv{bottom:calc(52px + env(safe-area-inset-bot
 <p class="hint">Мобільний: джойстик — ходити, перетягніть екран — дивитись, тапніть кнопку на пульті.</p>
 <details class="hint" open><summary><b>Версія гри 1.100</b> · що нового</summary>
 <ul style="margin:6px 0 0;padding-left:18px;text-align:left">
-<li>Оновлене оптоволокно FPV (карта «Сіра зона»): тягнеться за дроном і поступово осідає на землю, дахи та гілки.</li>
-<li>Котушка тепер на самому дроні й тоншає в польоті.</li>
-<li>Волокно хвилясте, з відблисками, краще видно здалеку.</li>
-<li>Наземний блок зв’язку замість великого барабана.</li>
+<li>Оптоволокно FPV («Сіра зона»): лягає на землю, дахи й гілки, хвилясте та помітніше; котушка на дроні тоншає, замість барабана блок зв’язку.</li>
+<li>Моделі цілей («Сіра зона»): детальніші танк, склади боєприпасів і пального, артилерія, вантажівка РЕБ, штаб, вузол зв’язку й табір.</li>
 </ul></details>
 <div class="dock"><button id="play">Грати</button></div></div></div>
 
@@ -3828,8 +3826,21 @@ if(ZM)(function(){
     for(let X=a;X<=b;X++)for(let Z=c;Z<=e;Z++){for(let y=0;y<H;y++)if(X===a||X===b||Z===c||Z===e)put(T,X,y,Z,m);if(roof)put(T,X,H,Z,roof);}};
   const white=sty('#d5dbe0'),grey=sty('#8d969d'),dark=sty('#3c4146'),wood=sty('#5a4636'),earth=sty('#6b5a4a'),brick=sty('#9c6a55'),red=sty('#a8433a');
   // техніка в зимовому камуфляжі
-  const truck=(T,x,z)=>{box(T,x,z+1,2.4,4.5,2,white,grey);box(T,x,z-2.6,2.4,1.8,1.6,grey,dark);};
-  const gun=(T,x,z)=>{box(T,x,z,3.5,4,1.4,white,grey);for(let i=1;i<=7;i++)put(T,tc(x),tc(1.6),tc(z+2)+i,dark,[S*.4,S*.4,S]);};
+  // ---- деталізовані моделі: dp ставить деталь у вільну сусідню клітинку, зберігаючи точну позицію ----
+  const P2=Math.PI/2,N6=[[0,0,0],[0,1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,-1,0],[1,1,0],[-1,1,0],[0,1,1],[0,1,-1],[0,2,0]];
+  const dp=(T,x,y,z,w,h,d,st,t,yaw,tilt)=>{if(!HD)return;const ix=Math.floor(x/S),iy=Math.max(0,Math.floor(y/S)),iz=Math.floor(z/S);
+    for(const[a,b,c]of N6){const X=ix+a,Y=iy+b,Z=iz+c;if(Y<0||grid.has(K(X,Y,Z)))continue;TILT=tilt||0;addBlock(X,Y,Z,st,0,t||'box',yaw||0,[w,h,d],[x-(X+.5)*S,y-(Y+.5)*S,z-(Z+.5)*S]);TILT=0;const r=grid.get(K(X,Y,Z));if(r&&T)T.push(r);return;}};
+  const rub=sty('#202224'),steel=sty('#737b80'),camo=sty('#59643a'),camo2=sty('#424b2d'),pane=sty('#3f5d73',0,null,true),amber=sty('#c8a23c'),snw=sty('#eef3f6');
+  const wh=(T,x,y,z,r)=>{dp(T,x,y,z,r*2,.36,r*2,rub,'cyl',P2,P2);dp(T,x+(x>0?.01:-.01),y,z,r*1.1,.42,r*1.1,steel,'cyl',P2,P2);};
+  const tube=(T,x,y,z0,len,r,st)=>{const n=Math.ceil(len);for(let i=0;i<n;i++)dp(T,x,y,z0+(i+.5)*len/n,r*2,len/n+.02,r*2,st,'cyl',0,P2);};
+  const truck=(T,x,z)=>{box(T,x,z+1,2.4,4.5,2,camo,camo2);box(T,x,z-2.6,2.4,1.8,1.6,camo2,camo);
+    for(const s of[-1,1]){for(const dz of[-2.7,.3,2.3])wh(T,x+s*1.55,.55,z+dz,.55);dp(T,x+s*.6,1.25,z-3.75,.85,.55,.1,pane);dp(T,x+s*1.5,1.3,z-2.6,.1,.55,.8,pane);dp(T,x+s*1.55,1.55,z-3.5,.12,.4,.25,rub);dp(T,x+s*.85,.75,z-3.75,.3,.25,.1,amber);for(const dz of[-.7,1,2.7])dp(T,x+s*1.4,1.5,z+dz,.1,1.6,.14,rub);}
+    dp(T,x,.6,z-3.8,2.7,.3,.25,rub);dp(T,x,2.45,z+1,1.6,.12,3.8,snw);};
+  const gun=(T,x,z)=>{box(T,x,z-.5,2,2.4,.9,camo,camo2);
+    for(const s of[-1,1]){wh(T,x+s*1.45,.65,z,.65);for(let k=0;k<5;k++)dp(T,x+s*(.6+k*.32),.25,z-2-k*.75,.3,.25,.95,camo2,'box',-s*.4);dp(T,x+s*2.05,.2,z-5.2,.7,.4,.2,rub);dp(T,x+s*.85,1.55,z+.9,.9,1.2,.12,camo,'box',s*.25);}
+    dp(T,x,1.45,z+.3,.7,.6,1.3,camo2);tube(T,x,1.55,z+1,4.4,.17,camo2);tube(T,x,1.75,z+1,1.4,.1,steel);dp(T,x,1.55,z+5.65,.55,.45,.55,rub);
+    for(let k=0;k<4;k++)tube(T,x+2.6+k*.3,.14,z-2,.9,.12,amber);
+    if(!HD)for(let i=1;i<=7;i++)put(T,tc(x),tc(1.6),tc(z+2)+i,dark,[S*.4,S*.4,S]);};
   const target=(name,x,z,make)=>{const g=tgObj(name,name+' — знищено!',1),T=[];make(T,x,z);if(T.length)tgEnt(T,.3,new THREE.Vector3(x,3,z),()=>tgStep(g),g);};
   // дорога, річка, міст
   
@@ -3864,7 +3875,16 @@ if(ZM)(function(){
   
   target('Станція РЕБ',-150,-350,(T,x,z)=>{const gl=sty('#3f5d73',0,null,true);for(let d=-1;d<=1;d++)put(T,tc(x)+d,tc(1),tc(z-3.5),gl);truck(T,x,z);
     for(const[ox,oz]of[[-5,2],[0,6]]){for(let y=0;y<4;y++)put(T,tc(x+ox),y,tc(z+oz),grey,[S*.3,S,S*.3]);for(let a=-2;a<=2;a++)for(let b=0;b<=3;b++)if(!(Math.abs(a)===2&&(b===0||b===3)))put(T,tc(x+ox)+a,4+b,tc(z+oz),white,[S,S,S*.3]);}for(let y=0;y<10;y++)put(T,tc(x+5),y,tc(z),grey,[S*.3,S,S*.3]);for(const d of[-2,-1,1,2])put(T,tc(x+5)+d,9,tc(z),red,[S,S*.25,S*.25]);});
-  target('Склад боєприпасів',-120,-560,(T,x,z)=>{for(const o of[-18,0,18])box(T,x+o,z,12,9,3.5,sty('#69754f'),white);});
+  target('Склад боєприпасів',-120,-560,(T,x,z)=>{const wl=sty('#69754f'),rf=sty('#56616a'),rf2=sty('#48525a'),sand=sty('#a8956a'),crate=sty('#6b6038');
+    for(const o of[-18,0,18]){const c=x+o;box(T,c,z,12,9,3.5,wl,HD?null:white);
+      for(const s of[-1,1]){for(let i=0;i<6;i++)for(let j=0;j<3;j++){const q=.8+j*1.6;dp(T,c-5.25+i*2.1,5.3-q*.34,z+s*q,2.12,.16,1.72,(i%2)?rf:rf2,'box',0,s*.33);}
+        for(let k=0;k<3;k++)dp(T,c+s*6.05,3.75+k*.45,z,.3,.46,7-k*2.5,wl);
+        for(const u of[-5.9,-2.2,2.2,5.9])dp(T,c+u,1.75,z+s*4.75,.35,3.5,.3,steel);
+        for(const u of[-4,4]){dp(T,c+u,2.5,z+s*4.72,1.3,.7,.1,pane);dp(T,c+u,2.05,z+s*4.8,1.5,.1,.2,steel);}
+        dp(T,c+s*.8,1.3,z+4.75,1.5,2.6,.16,rub);dp(T,c+s*1.7,1.4,z+4.8,.18,2.8,.2,amber);
+        dp(T,c+s*3,5.15,z,.6,.6,.6,steel,'cyl');dp(T,c+s*4.5,.5,z+6.2,1.6,1,.9,sand);}
+      dp(T,c,2.85,z+4.82,3.6,.18,.2,amber);for(let i=0;i<6;i++)dp(T,c-5.25+i*2.1,5.33,z,2.12,.14,.5,snw);
+      for(let k=0;k<6;k++)dp(T,c-4.6+(k%3)*.95,.3+(k/3|0)*.55,z+6.6,.85,.5,.6,crate);}});
   target('Штаб противника',130,-570,(T,x,z)=>{const olv=sty('#5c6644'),sand=sty('#a8956a'),glass=sty('#3f5d73',0,null,true),F=tc(z+5.5),C=tc(x),Y=tc(6),at=(X,y,Z,m,d)=>put(T,X,y,Z,m,d);
     for(let X=tc(x-9)+2;X<tc(x+9)-1;X+=3)for(const y of[tc(1.8),tc(4.2)])if(Math.abs(X-C)>2){at(X,y,F,glass);at(X+1,y,F,glass);}
     for(let X=C-1;X<=C+1;X++)for(let y=0;y<tc(2.6);y++)at(X,y,F,wood);
@@ -3874,7 +3894,9 @@ if(ZM)(function(){
     for(let y=Y+5;y<Y+13;y++)at(C-2,y,tc(z),grey,[S*.25,S,S*.25]);for(const y of[Y+9,Y+12])for(const d of[-1,1])at(C-2+d,y,tc(z),grey,[S,S*.15,S*.15]);
     for(let y=Y+5;y<Y+10;y++)at(C+3,y,tc(z),grey,[S*.2,S,S*.2]);for(let i=1;i<=4;i++)for(let y=Y+8;y<Y+10;y++)at(C+3+i,y,tc(z),red,[S,S,S*.15]);
     for(let dx=-2;dx<=2;dx++)for(let dy=0;dy<=3;dy++)if(!(Math.abs(dx)===2&&(dy===0||dy===3)))at(tc(x-6)+dx,Y+2+dy,tc(z),white,[S,S,S*.3]);
-    for(let X=tc(x-10);X<=tc(x+10);X++)if(Math.abs(X-C)>3)for(let y=0;y<tc(1.2);y++)at(X,y,F+tc(3),sand);});
+    for(let X=tc(x-10);X<=tc(x+10);X++)if(Math.abs(X-C)>3)for(let y=0;y<tc(1.2);y++)at(X,y,F+tc(3),sand);
+    for(let k=0;k<9;k++){dp(T,x-8+k*2,6.55,z+5.6,1.95,.2,.5,snw);if(k<4)dp(T,x-7.5+k*5,1.75,z+5.75,.2,3.5,.2,grey,'cyl');}
+    dp(T,x,2.9,z+6.4,3,.15,1.6,dark);for(const s of[-1,1]){dp(T,x+s*1.4,1.4,z+7,.14,2.8,.14,grey,'cyl');dp(T,x+s*6,6.9,z-2,1.4,.8,1,grey);}});
   {const olv=sty('#56623a'),od=sty('#3c452a'),blk=sty('#1b1c1d'),met=sty('#7d838a'),sand=sty('#a8956a'),sand2=sty('#8f7f58'),gl=sty('#3f5d73',0,null,true),tent=sty('#6b7048'),tent2=sty('#57603c'),fuel=sty('#c3c8cc'),crate=sty('#55603a'),mark=sty('#c8b45a'),fire=sty('#e8812a'),Q2=1.5708;
   const wheel=(T,x,y,z,r)=>{dtl(T,x,y,z,r*2,.4,r*2,blk,'cyl',Q2,Q2);dtl(T,x+(x<0?-.25:.25),y,z,r*.7,.45,r*.7,met,'cyl',Q2,Q2);};
   const bags=(T,cx,cz,R,a0,a1,h)=>{for(let a=a0;a<a1;a+=S/R)for(let y=0;y<h;y++)put(T,tc(cx+Math.sin(a)*R),y,tc(cz+Math.cos(a)*R),(tc(a*R)+y)%2?sand:sand2);};
@@ -3883,7 +3905,9 @@ if(ZM)(function(){
     for(const s of[-1,1]){wheel(T,x+s*1.9,.8,z,.8);for(let k=1;k<=6;k++)put(T,tc(x+s*(1+k*.35)),0,tc(z-1.5-k*.6),od);for(let y=1;y<=3;y++)for(let k=0;k<2;k++)put(T,tc(x+s*(.6+k*.7)),y+1,tc(z+1.2),olv,[S,S,S*.25]);}
     for(let i=0;i<10;i++)put(T,tc(x),tc(1.8),tc(z+1.6)+i,od,[S*.5,S*.5,S]);put(T,tc(x),tc(1.8),tc(z+1.6)+10,blk,[S*.85,S*.7,S*.8]);
     bags(T,x,z,7,.7,2.5,2);bags(T,x,z,7,3.8,5.6,2);crates(T,x-5,z-4);crates(T,x+3,z-5);});
-  target('Паливний склад',70,-460,(T,x,z)=>{for(const o of[-9,0,9]){tgTank(T,x+o,z,2.6,4.5,0,fuel,red,met);dLadder(T,x+o,z+3.2,0,5,dark);dRing(T,x+o,5,z,2.8,.15,.15,dark);}
+  target('Паливний склад',70,-460,(T,x,z)=>{for(const o of[-9,0,9]){tgTank(T,x+o,z,2.6,4.5,0,fuel,red,met);dLadder(T,x+o,z+3.2,0,5,dark);dRing(T,x+o,5,z,2.8,.15,.15,dark);dRing(T,x+o,.2,z,2.9,.4,.3,grey);for(const y of[1.3,3.5])dRing(T,x+o,y,z,2.75,.1,.1,steel);
+      dp(T,x+o,6.1,z,.9,.3,.9,steel,'cyl');dp(T,x+o+1,5.9,z,.25,.8,.25,dark,'cyl');for(let y=.5;y<5;y++)dp(T,x+o-2.9,y,z+.5,.25,1.02,.25,steel,'cyl');
+      dp(T,x+o,.75,z+4.5,.55,.1,.55,red,'cyl',0,P2);dp(T,x+o,1.6,z+2.8,1,.6,.08,amber);}
     for(let X=tc(x-9);X<=tc(x+9);X++)put(T,X,0,tc(z+4.5),met,[S,S*.4,S*.4]);for(const o of[-9,0,9])for(let Z=tc(z+3);Z<tc(z+4.5);Z++)put(T,tc(x+o),0,Z,met,[S*.4,S*.4,S]);
     box(T,x+4,z+8,3,2.4,2,brick,dark);for(let k=0;k<5;k++)dtl(T,x-6+k*.9,.55,z+7+(k%2)*.8,.8,1.1,.8,k%2?red:olv,'cyl');bags(T,x,z,15,-1.1,-.3,2);bags(T,x,z,15,.3,1.1,2);});
   target('Вузол зв’язку',-40,-480,(T,x,z)=>{for(let d=-1;d<=1;d++)put(T,tc(x)+d,tc(1.8),tc(z-3.6),gl);box(T,x,z-2.6,2.6,2,2.4,olv,od);box(T,x,z+1.2,2.8,4.6,2.8,olv,od);
@@ -3891,16 +3915,31 @@ if(ZM)(function(){
     const mx=tc(x+6),mz=tc(z),H=tc(13);for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]])tgLine(T,[mx+a*2,0,mz+b*2],[mx,H,mz],grey,'box',[S*.35,S,S*.35]);
     for(let y=3;y<H;y+=4)tgBox(T,mx,y,mz,3,1,3,grey);for(let y=H+1;y<H+5;y++)put(T,mx,y,mz,y%2?red:white,[S*.2,S,S*.2]);
     const dx=x-7,cy=4;for(let y=0;y<3;y++)put(T,tc(dx),y,tc(z),grey);for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++){const r=Math.hypot(a,b);if(r<=4.2)put(T,tc(dx)+a,tc(cy)+b,tc(z)+(r>2.8?1:0),r>3.3?grey:white,[S,S,S*.35]);}
-    for(let k=1;k<=3;k++)put(T,tc(dx),tc(cy),tc(z)+k,dark,[S*.2,S*.2,S]);box(T,x-1,z+7,2.4,1.4,1.2,od,dark);crates(T,x+2,z+6);});
-  target('Танк у капонірі',80,-300,(T,x,z)=>{for(const s of[-1,1]){box(T,x+s*2,z,1,7,.9,blk);for(let k=-3;k<=3;k++)wheel(T,x+s*2.9,.55,z+k,.45);for(let Z=tc(z-3.5);Z<=tc(z+3.5);Z++)put(T,tc(x+s*2),tc(1.3),Z,od,[S,S*.35,S]);}
-    box(T,x,z-.3,2.8,6,1.7,olv,olv);for(let X=tc(x-1.4);X<=tc(x+1.4);X++)put(T,X,1,tc(z+3.5),od);
-    const ty=tc(1.7)+1,cx=tc(x),cz=tc(z-.3);for(let y=0;y<2;y++)for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++)if(Math.hypot(a,b)<=(y?2.4:3.3))put(T,cx+a,ty+y,cz+b,(a+b+y)%4?olv:od);
-    for(let i=4;i<=13;i++)put(T,cx,ty,cz+i,i>11?blk:od,[S*.45,S*.45,S]);put(T,cx-1,ty+2,cz-1,od,[S,S*.5,S]);put(T,cx+1,ty+2,cz,blk,[S*.2,S*.2,S*1.2]);for(let y=2;y<6;y++)put(T,cx+2,ty+y,cz-2,blk,[S*.12,S,S*.12]);
-    for(const o of[-.9,.9])dtl(T,x+o,1.4,z-4,.8,1.4,.8,od,'cyl',0,Q2);
+    for(let k=1;k<=3;k++)put(T,tc(dx),tc(cy),tc(z)+k,dark,[S*.2,S*.2,S]);box(T,x-1,z+7,2.4,1.4,1.2,od,dark);crates(T,x+2,z+6);for(let k=0;k<6;k++)dp(T,x-5+k,.08,z+3.5+k*.45,1.15,.1,.12,rub,'box',-.42);for(const u of[-1.3,1.3])dp(T,x+u,3.6,z+1,.08,1.6,.08,rub);});
+  target('Танк у капонірі',80,-300,(T,x,z)=>{const o=z-.3;
+    if(!HD){box(T,x,o,3.6,6,1.4,olv,olv);box(T,x,o,2.2,2.4,2.2,od,od);for(let i=4;i<=13;i++)put(T,tc(x),tc(1.9),tc(o)+i,od,[S*.45,S*.45,S]);}
+    for(const s of[-1,1]){
+      for(let k=-3;k<=3;k++){const c=o+k;dp(T,x+s*1.6,.12,c,.62,.14,1.02,rub);dp(T,x+s*1.6,1.02,c,.8,.14,1.02,camo2);if(k<3)dp(T,x+s*2.02,.82,c+.5,.08,.42,.95,k%2?camo:camo2);}
+      for(let k=0;k<6;k++)wh(T,x+s*1.68,.52,o-2.5+k*.98,.45);
+      wh(T,x+s*1.68,.7,o-3.45,.36);wh(T,x+s*1.68,.66,o+3.4,.33);
+      for(const u of[-2,0])dp(T,x+s*1.62,1.25,o+u,.6,.3,1.3,camo);
+      dp(T,x+s*.8,1.02,o+3.55,.3,.2,.1,amber);}
+    for(const u of[-.82,0,.82]){for(let k=-3;k<=2;k++)dp(T,x+u,.9,o+k+.2,.84,.75,1.02,(k+u>0)?camo:camo2);
+      dp(T,x+u,1.03,o+3.15,.82,.22,1.25,camo,'box',0,.45);dp(T,x+u,.6,o+3.3,.82,.3,.7,camo2,'box',0,-.6);
+      for(const[dy,dz]of[[1.3,2.85],[1.11,3.25]])dp(T,x+u,dy,o+dz,.7,.13,.36,camo2,'box',0,.45);}
+    dp(T,x,1.35,o,2.5,.14,2.5,rub,'cyl');dp(T,x,1.68,o-.05,2.8,.55,3,camo,'cyl');dp(T,x,2.08,o-.2,2.1,.3,2.3,camo2,'cyl');
+    for(const s of[-1,1]){for(let k=0;k<3;k++)dp(T,x+s*(.45+k*.36),1.72,o+1.55-k*.33,.45,.4,.3,(k%2)?camo:camo2,'box',s*.7,-.15);
+      for(let k=0;k<3;k++)dp(T,x+s*(1.3+k*.05),2,o+.35-k*.25,.14,.4,.14,rub,'cyl',s*.8,1);
+      dp(T,x+s*.6,.95,o-3.75,1.15,.75,.75,camo2,'cyl',P2,P2);}
+    dp(T,x,1.72,o+1.55,.75,.45,.6,camo2);tube(T,x,1.75,o+1.8,4.8,.14,camo2);dp(T,x,1.75,o+4.2,.42,.8,.42,camo,'cyl',0,P2);dp(T,x,1.75,o+6.65,.36,.25,.36,rub,'cyl',0,P2);
+    dp(T,x-.55,2.32,o-.35,.8,.18,.8,camo,'cyl');dp(T,x+.55,2.27,o-.2,.65,.12,.65,camo2,'cyl');dp(T,x-.55,2.55,o+.05,.16,.18,.3,rub);tube(T,x-.55,2.62,o+.1,1,.04,rub);
+    dp(T,x+.5,2.4,o+.45,.35,.3,.3,pane);dp(T,x+.9,3.2,o-1,.05,2,.05,rub);dp(T,x,1.75,o-1.75,2,.45,.6,camo2);
+    for(let k=-1;k<=1;k++)dp(T,x+k*1.05,1.45,o-3.35,.34,1.06,.34,wood,'cyl',P2,P2);
     for(const s of[-1,1])for(let Z=tc(z-5);Z<=tc(z+3);Z++){for(let y=0;y<2;y++)put(T,tc(x+s*4.6),y,Z,earth);put(T,tc(x+s*4.6),2,Z,Z%2?sand:sand2,[S,S*.6,S]);}bags(T,x,z,6,2.6,3.7,2);});
   target('Польовий табір',200,-460,(T,x,z)=>{for(const o of[-9,0,9]){const a=tc(x+o),c=tc(z),W=5,L=tc(2.6);for(let dx=-W;dx<=W;dx++){const h=W+1-Math.abs(dx);for(let dz=-L;dz<=L;dz++){put(T,a+dx,h-1,c+dz,dz%3?tent:tent2);if(Math.abs(dz)===L)for(let y=0;y<h-1;y++)if(!(dz>0&&Math.abs(dx)<2&&y<4))put(T,a+dx,y,c+dz,tent2);}}}
     for(let y=0;y<9;y++)put(T,tc(x-14),y,tc(z+4),grey,[S*.2,S,S*.2]);for(let i=1;i<=4;i++)for(let y=7;y<9;y++)put(T,tc(x-14)+i,y,tc(z+4),red,[S,S,S*.15]);
     for(let k=0;k<8;k++)put(T,tc(x+Math.sin(k*.785)),0,tc(z+7+Math.cos(k*.785)),dark,[S*.6,S*.5,S*.6]);put(T,tc(x),0,tc(z+7),fire,[S*.7,S,S*.7]);
+    for(const o of[-9,0,9]){dp(T,x+o+1.6,3.3,z-1,.25,1.6,.25,dark,'cyl');for(const s of[-1,1])for(const e of[-2,2]){dp(T,x+o+s*3.4,.25,z+e,.1,.5,.1,wood);}for(let k=-2;k<=2;k++)dp(T,x+o,3.15,z+k,.5,.14,1.02,snw);}
     for(const o of[-3,3])box(T,x+o,z+7,.8,2.4,.5,wood);box(T,x+7,z+7,2.4,1.2,.9,wood,wood);crates(T,x-8,z+6);bags(T,x,z+2,13,-.8,-.25,2);bags(T,x,z+2,13,.25,.8,2);});}
   aaMake(150,-345);aaMake(-60,-600);
   // ---- деталі: бліндажі, «зуби дракона», стовпи, згорілу техніку, сітки, сліди, замети ----
