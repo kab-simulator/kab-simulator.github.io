@@ -688,7 +688,11 @@ setInterval(()=>{try{AC.check();}catch(e){}},1000);
 addEventListener('pagehide',()=>{try{saveProg();}catch(e){}});addEventListener('beforeunload',()=>{try{saveProg();}catch(e){}});document.addEventListener('visibilitychange',()=>{if(document.hidden)try{saveProg();}catch(e){}});
 function saveProg(){AC.check();SV.b=destroyed;SV.dirty=0;AC.store();}
 // час у грі (секунди): лише коли вкладка видима й меню закрите
-setInterval(()=>{if(!document.hidden&&mode!=='menu'){SV.pt=(+SV.pt||0)+1;SV.dirty=1;if(SV.pt%15===0)saveProg();}},1000);
+// бездіяльність: понад 3 хв у межах 15 м без стрільби — час не рахується
+let idleS=0,idleP=null;
+setInterval(()=>{if(!document.hidden&&mode!=='menu'){const p=camera.position;
+  if(!idleP||idleP.distanceTo(p)>15||AKS.held||AAS.held){idleP=p.clone();idleS=0;}else if(++idleS>180)return;
+  SV.pt=(+SV.pt||0)+1;SV.dirty=1;if(SV.pt%15===0)saveProg();}},1000);
 addEventListener('pagehide',saveProg);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveProg();});
 // ---------- цілі: склад пального, залізниця, підстанції, водонапірна вежа, міст ----------
 let SHIP=null;
