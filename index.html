@@ -4109,7 +4109,7 @@ if(ZM)(function(){
     const g=foeFpv.clone();g.rotation.order='YXZ';return g;};
   const flash=document.createElement('div');flash.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;background:#a00;opacity:0;pointer-events:none;transition:opacity .4s;z-index:9';document.body.appendChild(flash);
   // помічання гравця: ворожий боєць (до 80 м, присівши — 40) або дрон (до 60 м) має бачити його напряму ~2 с поспіль
-  let spot=0,spotT=0,seen=false;
+  let spot=0,spotT=0,seen=false,atNext=performance.now()+60000;
   const sees=(x,y,z)=>{const ty=(pl.fy||0)+(pl.cr?1:1.6),dx=pl.x-x,dy=ty-y,dz=pl.z-z,L=Math.hypot(dx,dy,dz);
     for(let u=1;u<L-.5;u+=.5){const k=u/L,a=x+dx*k,b=y+dy*k,c=z+dz*k;if(grid.has(K(Math.floor(a/S),Math.floor(b/S),Math.floor(c/S)))||b<trDepth(a,c))return false;}return true;};
   const spotUpd=dt=>{if((spotT+=dt)<.2)return;const step=spotT;spotT=0;
@@ -4117,7 +4117,7 @@ if(ZM)(function(){
       ||drones.some(d=>{const q=d.g.position;return Math.hypot(pl.x-q.x,pl.z-q.z)<60&&sees(q.x,q.y,q.z);}));
     spot=see?Math.min(3,spot+step):Math.max(0,spot-step);seen=see&&spot>=2;};
   const launchEnemy=()=>{const l=ops.filter(o=>!o.dead&&!o.pow);if(!l.length||drones.length>=2)return;const o=l[R()*l.length|0],g=enemyFpv();
-    g.position.set(o.g.position.x,3,o.g.position.z);scene.add(g);drones.push({id:++NID,g,atMe:false,t:new THREE.Vector3((R()-.5)*240,1,232+R()*14),hp:6,age:0});tgToast('⚠ Ворожий FPV у повітрі');};
+    g.position.set(o.g.position.x,3,o.g.position.z);scene.add(g);let tx=(R()-.5)*240;if(Math.abs(tx-pl.x)<30)tx=pl.x+(tx<pl.x?-30:30);drones.push({id:++NID,g,atMe:false,t:new THREE.Vector3(tx,1,232+R()*14),hp:6,age:0});tgToast('⚠ Ворожий FPV у повітрі');};
   const drop=(d,boom)=>{const i=drones.indexOf(d);if(i<0)return;drones.splice(i,1);scene.remove(d.g);if(boom){byAI=true;explode(d.g.position.clone(),.3);byAI=false;}};
   const prevE=explode;explode=function(p,sc){prevE.apply(this,arguments);const k=sc||1;
     for(const m of men){if(m.dead)continue;const dist=Math.hypot(m.g.position.x-p.x,m.g.position.z-p.z);
@@ -4141,7 +4141,8 @@ if(ZM)(function(){
     if(!cli)spotUpd(dt);
     for(const d of cli?[]:drones.slice()){const q=d.g.position;d.age+=dt;
       // побачили — наводиться на гравця; загубили — летить у місце, де бачили востаннє
-      if(seen){if(!d.atMe){d.atMe=true;tgToast('⚠ Вас помітили — ворожий FPV летить по вас!');}d.t.set(pl.x,(pl.fy||0)+1.5,pl.z);}
+      if(seen&&!d.tried){d.tried=true;const n=performance.now();if(n>atNext&&!drones.some(o=>o.atMe)&&Math.random()<.2){d.atMe=true;atNext=n+90000;tgToast('⚠ Вас помітили — ворожий FPV летить по вас!');}}
+      if(seen&&d.atMe)d.t.set(pl.x,(pl.fy||0)+1.5,pl.z);
       const t=d.t;
       const flat2=Math.hypot(t.x-q.x,t.z-q.z),aim=flat2>60?28:t.y,dx=t.x-q.x,dy=aim-q.y,dz=t.z-q.z,L=Math.hypot(dx,dy,dz)||1,step=24*dt;
       q.x+=dx/L*step;q.y+=dy/L*step;q.z+=dz/L*step;d.g.rotation.set(Math.atan2(dy,Math.hypot(dx,dz)),Math.atan2(-dx,-dz),0);   // носом за курсом
