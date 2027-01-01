@@ -210,6 +210,7 @@ body.dr #mv{display:flex}body.fpv #mv{bottom:calc(52px + env(safe-area-inset-bot
 <li>У нічийній смузі з’явилися міни й розтяжки («Сіра зона»).</li>
 <li>Вороги передають ваші координати, шукають вас і відходять під вогнем («Сіра зона»).</li>
 <li>Більше крові при влучаннях.</li>
+<li>Одна таблиця лідерів (блоки, люди, час), оновлюється швидше.</li>
 <li>Детальніша модель АК-47.</li>
 <li>Вогонь після прильоту горить на землі та уламках, а не в повітрі.</li>
 <li>ПК («Сіра зона»): огляд і стрільба мишкою, ПКМ — приціл.</li>
@@ -678,15 +679,29 @@ const AC=(()=>{
   let given=false;
   return Object.freeze({
     check(){const now=Date.now(),dt=Math.min(5,Math.max(1,(now-at)/1000)),v=read();let bad=false;
-      for(const k in MAX){if(!Number.isFinite(v[k])||v[k]<0||v[k]-last[k]>MAX[k]*dt){bad=true;if(k==='b'){destroyed=last[k];_ds=-1;}else SV[k]=last[k];}else last[k]=v[k];}
-      at=now;if(bad)warn('неможливий приріст скасовано');},
+      for(const k in MAX){if(!Number.isFinite(v[k])||v[k]<0||v[k]-last[k]>MAX[k]*dt||(window.acFast&&v[k]>last[k])){bad=true;if(k==='b'){destroyed=last[k];_ds=-1;}else SV[k]=last[k];}else last[k]=v[k];}
+      at=now;if(bad&&!window.acFast)warn('неможливий приріст скасовано');},
     grab(){if(given)return null;given=true;return()=>{last=read();at=Date.now();};},   // «легальний стрибок» отримує лише синхронізація, один раз
     store(){const t=JSON.stringify(SV);try{localStorage.setItem('kabprog',t);localStorage.setItem('ac_bak',t);localStorage.setItem('ac_sig',sig(t));localStorage.setItem('ac_v','1');}catch(e){}}
   });
 })();
 setInterval(()=>{try{AC.check();}catch(e){}},1000);
+// ---------- АНТИЧІТ: спідхак ----------
+// годинник сторінки звіряється з Web Worker (розширення його зазвичай не чіпають) та з часом сервера (проти Cheat Engine)
+(()=>{const K={w:1,s:1},bad={w:0,s:0},ok={w:0,s:0};
+  const judge=(i,r)=>{if(r>1.25){ok[i]=0;if(++bad[i]>=2)K[i]=r;}else{bad[i]=0;if(++ok[i]>=2)K[i]=1;}
+    const m=Math.max(K.w,K.s),f=m>1;window.acK=1/m;
+    if(f!==!!window.acFast){window.acFast=f;try{tgToast(f?'🛡 Античіт: виявлено прискорення — статистика не рахується':'🛡 Античіт: швидкість гри знову звичайна');}catch(e){}}};
+  let ticks=0;setInterval(()=>ticks++,1000);
+  try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(Date.now()),1000)'],{type:'text/javascript'})));let a=null;
+    w.onmessage=e=>{if(document.hidden){a=null;return;}const t=e.data,p=performance.now(),d=Date.now();if(!a){a={t,p,d,n:ticks};return;}
+      const q=t-a.t;if(q<8000)return;judge('w',Math.max((p-a.p)/q,(d-a.d)/q,(ticks-a.n)*1000/q));a={t,p,d,n:ticks};};}catch(e){}
+  if(/^https?:/.test(location.protocol)){let a=null;setInterval(async()=>{try{
+    const r=await fetch(location.pathname+'?ac='+Math.random(),{method:'HEAD',cache:'no-store'}),t=Date.parse(r.headers.get('date')),p=performance.now();
+    if(!t)return;if(a&&t>a.t)judge('s',(p-a.p)/(t-a.t));a={t,p};}catch(e){a=null;}},30000);}
+})();
 addEventListener('pagehide',()=>{try{saveProg();}catch(e){}});addEventListener('beforeunload',()=>{try{saveProg();}catch(e){}});document.addEventListener('visibilitychange',()=>{if(document.hidden)try{saveProg();}catch(e){}});
-function saveProg(){AC.check();SV.b=destroyed;SV.dirty=0;AC.store();}
+function saveProg(){if(window.acWiped)return;AC.check();SV.b=destroyed;SV.dirty=0;AC.store();}
 // час у грі (секунди): лише коли вкладка видима й меню закрите
 // бездіяльність: понад 3 хв у межах 15 м без стрільби — час не рахується
 let idleS=0,idleP=null;
@@ -9182,7 +9197,7 @@ if(MPM){
 {const _eA=explode;explode=function(p,sc,lt){try{for(const t of AAT)if(t.alive&&Math.hypot(t.x-p.x,t.z-p.z)<3+7*(sc||1)&&p.y<30)aaKill(t);}catch(e){}return _eA(p,sc,lt);};}
 let _mr=0,fpsN=0,fpsT=performance.now();const fpsE=document.getElementById('fps');
 function loop(now){requestAnimationFrame(loop);if(mode==='menu'&&now-_mr<45)return;_mr=now;
-  fpsN++;if(now-fpsT>=500){const f=Math.round(fpsN*1000/(now-fpsT));fpsN=0;fpsT=now;fpsE.textContent=f+' FPS';fpsE.style.color=f>=50?'#2fa84f':f>=30?'#d49a1a':'#d9473a';}const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;adapt(dt);
+  fpsN++;if(now-fpsT>=500){const f=Math.round(fpsN*1000/(now-fpsT));fpsN=0;fpsT=now;fpsE.textContent=f+' FPS';fpsE.style.color=f>=50?'#2fa84f':f>=30?'#d49a1a':'#d9473a';}const dt=Math.max(0,Math.min((now-last)/1000*(window.acK||1),.05));last=now;adapt(dt);
   if(Q.sm>0&&++shf%shI===0&&shT>0)renderer.shadowMap.needsUpdate=true;
   update(dt);GFX.upd(dt);thRender();if(DN.q){camera.quaternion.copy(DN.q);DN.q=null;}MP.render();MP.hl();}
 // ---------- оптимізація: об'єднання нерухомих мешів (менше draw call'ів, вигляд той самий) ----------
@@ -10013,14 +10028,17 @@ const $=id=>document.getElementById(id),msg=t=>$('syMsg').textContent=t;
 ['keydown','keyup','pointerdown','pointerup','touchstart','touchend','mousedown','click','wheel'].forEach(n=>box.addEventListener(n,e=>e.stopPropagation()));
 let busy=false;
 async function api(path,method,body){
-  const r=await fetch(url()+path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+(get('sync_token')||'')},body:body&&JSON.stringify(body),keepalive:method==='PUT'});
-  const d=await r.json();if(!r.ok){const e=new Error(d.error);e.code=r.status;throw e;}return d;}
+  const r=await fetch(url()+path,{method,headers:{'Content-Type':'application/json',Authorization:'Bearer '+(get('sync_token')||'')},body:body&&JSON.stringify(body),keepalive:method==='PUT'&&JSON.stringify(body).length<30000,signal:AbortSignal.timeout?AbortSignal.timeout(15000):undefined});
+  const d=await r.json();if(!r.ok){if(r.status===403&&d.error==='Акаунт заблоковано'&&get('sync_token'))wipe();if(r.status===401&&path==='/save'){LS.removeItem('sync_token');LS.removeItem('sync_name');label();try{tgToast('☁️ Увійдіть в акаунт ще раз — дані не синхронізуються');}catch(_){}}const e=new Error(d.error);e.code=r.status;throw e;}return d;}
+function wipe(){window.acWiped=true;const keep=['kabq','kabboot','kabmap','kabmp','kabrc','kabail','kabair'];   // налаштування лишаються
+  Object.keys(LS).filter(k=>/^(kab|ac_|sync_)/.test(k)&&!keep.includes(k)).forEach(k=>LS.removeItem(k));
+  alert('Акаунт заблоковано. Статистику на цьому пристрої скинуто.');location.reload();}
 const J=t=>{try{return JSON.parse(t)||{}}catch(e){return{}}};
 function label(){const n=get('sync_name');$('syBtn').textContent=n?'☁️ '+n:'👤 Увійти в акаунт';
   for(const i of ['syName','syPass','syIn','syReg','syForgot'])$(i).style.display=n?'none':'';
   for(const i of ['syOut','syNew','sySync','syInfo'])$(i).style.display=n?'':'none';
   if(n){$('syCode').style.display='none';const t=+get('sync_time');
-    $('syInfo').textContent='Ви: '+n+'\nБлоків знищено: '+destroyed+'\nЦілей: '+(SV.t||0)+' · Техніки: '+(SV.c||0)+' · Місій: '+(SV.ms||0)+'\nСинхронізовано: '+(t?new Date(t).toLocaleTimeString('uk-UA'):'ще ні');}}
+    $('syInfo').textContent='Ви: '+n+'\nБлоків знищено: '+destroyed+'\nЦілей: '+(SV.t||0)+' · Техніки: '+(SV.c||0)+' · Місій: '+(SV.ms||0)+'\nСинхронізовано: '+(t?new Date(t).toLocaleString('uk-UA'):'ще ні')+(window.syncErr?'\n⚠ '+window.syncErr:'');}}
 // лічильники, які додаються: в акаунт іде те, що в ньому вже є, плюс набране на пристрої з моменту останньої синхронізації
 const NUMS=['s','b','p','h','c','e','t','ms','fp','ak','pt'];
 function addProg(cloud,local,base){
@@ -10036,6 +10054,7 @@ const addScore=(cloud,local,base)=>({w:(+cloud.w||0)+Math.max(0,(+local.w||0)-(+
 async function sync(){
   if(!get('sync_token'))return;
   if(get('kabtest')!==null)throw new Error('Вимкніть тестовий режим');
+  if(window.acFast)throw new Error('Виявлено спідхак — синхронізацію зупинено');
   if(busy)return;busy=true;
   try{
     const d=await api('/save','GET'),cloud=d.data||{},name=get('sync_name'),owner=get('sync_owner'),other=owner&&owner!==name;
@@ -10067,7 +10086,12 @@ async function sync(){
     LS.setItem('sync_base',JSON.stringify({prog:m,ais:sc}));LS.removeItem('sync_pend');
     LS.setItem('sync_owner',name);LS.setItem('sync_last',JSON.stringify(data));LS.setItem('sync_time',Date.now());
   }finally{busy=false;label();}}
-const auto=()=>sync().catch(()=>{});   // 409 чи немає мережі — спробуємо наступного разу
+let sentSig='',sentAt=0,again=0;
+const auto=force=>{if(busy||!get('sync_token'))return Promise.resolve();
+  saveProg();if(!force&&JSON.stringify(snap())===sentSig&&Date.now()-sentAt<120000)return Promise.resolve();   // нічого нового — сервер не турбуємо
+  return sync().then(()=>{again=0;window.syncErr='';sentSig=JSON.stringify(snap());sentAt=Date.now();label();},e=>{
+    if(e.code===409&&again++<3){setTimeout(()=>auto(true),1500);return;}   // інший пристрій випередив — одразу повторити
+    window.syncErr=e.code?e.message:'немає зв’язку з сервером';label();});};   // 409 чи немає мережі — спробуємо наступного разу
 async function manual(){msg('Синхронізую…');
   try{while(busy)await new Promise(r=>setTimeout(r,200));await sync();msg('✔ Синхронізовано');}catch(e){msg(e.code===409?'Натисніть ще раз':e.message);}}
 async function key(name,pass){
@@ -10094,7 +10118,7 @@ $('syIn').onclick=()=>enter($('syCode').style.display==='none'?'/login':'/reset'
 $('syForgot').onclick=()=>{const on=$('syCode').style.display==='none';$('syCode').style.display=on?'':'none';$('syIn').textContent=on?'Змінити пароль і увійти':'Увійти';$('syForgot').textContent=on?'Назад':'Забув пароль';msg(on?'Введіть логін, новий пароль і код':'');};
 $('syNew').onclick=async()=>{try{show((await api('/code','POST',{})).code);}catch(e){msg(e.message);}};$('syReg').onclick=()=>enter('/register');
 $('syOut').onclick=async()=>{await auto();['sync_token','sync_name','sync_last','sync_time'].forEach(k=>LS.removeItem(k));label();msg('Ви вийшли');};
-label();auto();setInterval(()=>{if(!document.hidden)auto();},20000);
+window.syncNow=()=>auto(true);label();auto(true);setInterval(()=>{if(!document.hidden)auto();},15000);addEventListener('online',()=>auto(true));
 document.addEventListener('visibilitychange',auto);
 })();
 </script>
@@ -10103,11 +10127,11 @@ document.addEventListener('visibilitychange',auto);
 (()=>{
 const API='https://game-save.yarfq7.workers.dev';
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
-let data=null,status='',req=0,by='blocks';
+let data=null,status='',req=0;
 const dur=v=>{const m=Math.floor((+v||0)/60);return m<60?m+' хв':Math.floor(m/60)+' год '+m%60+' хв';};
-async function load(){const id=++req;status='Завантаження…';draw();
-  try{const r=await fetch(API+'/top?name='+encodeURIComponent(get('sync_name')||'')+'&by='+by);const d=await r.json();
-    if(!r.ok||!d.top||(d.top[0]&&d.top[0].b===undefined))throw 0;if(id!==req)return;if(by==='time'&&d.by!=='time'){data=null;status='Щоб бачити час у грі, оновіть worker.js на сервері.';}else{data=d;status='';}}
+async function load(quiet){const id=++req;if(!quiet){status='Завантаження…';draw();}
+  try{const r=await fetch(API+'/top?name='+encodeURIComponent(get('sync_name')||'')); const d=await r.json();
+    if(!r.ok||!d.top||(d.top[0]&&d.top[0].b===undefined))throw 0;if(id!==req)return;data=d;status=d.all?'':'Оновіть worker.js на сервері.';}
   catch(e){if(id!==req)return;data=null;status='Не вдалося завантажити рейтинг. Перевірте інтернет і чи оновлено worker.js.';}
   draw();}
 const box=document.createElement('div');
@@ -10117,12 +10141,12 @@ box.innerHTML=`<style>
 #lbCard{margin:auto;width:min(440px,100%);box-sizing:border-box;display:flex;flex-direction:column;gap:8px;padding:20px;border-radius:10px;background:var(--sl);border:1px solid var(--ln);box-shadow:0 18px 50px rgba(0,0,0,.5)}
 #lbCard h2{margin:0;font:700 26px/1.1 var(--f-d)}
 #lbCard button{margin:0;min-height:38px;padding:8px;border-radius:7px;border:1px solid var(--ln);background:var(--sl2);box-shadow:none;color:var(--tx);font:600 13.5px var(--f-ui);cursor:pointer}
-.lbr b{min-width:72px;text-align:right}.lbr b:last-child{width:96px;flex:none}.lbh b:last-child{font-size:12px;line-height:1.2}.lbh{font-size:12px;color:var(--sb)}
+.lbr b{width:64px;flex:none;text-align:right;font-size:12.5px}.lbr b:last-child{width:76px}.lbh{font-size:12px;color:var(--sb)}
 .lbr{display:flex;gap:10px;padding:5px 8px;border-radius:6px}.lbr i{font-style:normal;width:28px;color:var(--sb)}.lbr span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbr.me{background:var(--sl2);font-weight:700}
 #lbNote{font-size:12px;color:var(--sb)}
 #lbTabs{display:flex;gap:6px}#lbTabs button{flex:1}#lbCard #lbTabs button.on{background:var(--acc);color:var(--acct)}
 </style>
-<div id="lbWin"><div id="lbCard"><h2>🏆 Лідери</h2><div id="lbTabs"><button data-by="blocks">🧱 Руйнування</button><button data-by="time">⏱ Час у грі</button></div><div class="lbr lbh" id="lbHead"></div><div id="lbList"></div><div id="lbNote"></div><button id="lbX">Закрити</button></div></div>`;
+<div id="lbWin"><div id="lbCard"><h2>🏆 Лідери</h2><div class="lbr lbh" id="lbHead"></div><div id="lbList"></div><div id="lbNote"></div><button id="lbX">Закрити</button></div></div>`;
 document.body.appendChild(box);
 ['keydown','keyup','pointerdown','pointerup','touchstart','touchend','mousedown','click','wheel'].forEach(n=>box.addEventListener(n,e=>e.stopPropagation()));
 const btn=document.createElement('button');btn.id='lbBtn';btn.type='button';btn.textContent='🏆 Список лідерів';
@@ -10130,19 +10154,16 @@ const btn=document.createElement('button');btn.id='lbBtn';btn.type='button';btn.
 const $=id=>document.getElementById(id);
 function cells(el,arr){el.replaceChildren(...arr.map(([tag,t])=>{const e=document.createElement(tag);e.textContent=t;return e;}));}
 function draw(){if($('lbWin').style.display!=='block')return;
-  const time=by==='time';
-  for(const b of $('lbTabs').children)b.classList.toggle('on',b.dataset.by===by);
-  cells($('lbHead'),[['i','№'],['span','Гравець'],...(time?[['b','⏱ Час']]:[['b','🧱 Блоки'],['b','👤 Людей знищено']])]);
+  cells($('lbHead'),[['i','№'],['span','Гравець'],['b','🧱 Блоки'],['b','👤 Люди'],['b','⏱ Час']]);
   const me=data&&data.me,list=data?data.top.map((r,i)=>({...r,rank:i+1})):[];
   if(me&&!list.some(r=>r.n===me.n))list.push(me);
   $('lbList').replaceChildren(...list.map(r=>{const d=document.createElement('div');d.className='lbr'+(me&&r.n===me.n?' me':'');
-    cells(d,[['i',r.rank],['span',r.n],...(time?[['b',dur(r.t)]]:[['b',(+r.b).toLocaleString('uk-UA')],['b',(+r.p).toLocaleString('uk-UA')]])]);return d;}));
-  $('lbNote').textContent=status||(!list.length?'Поки що порожньо. ':'')+(get('sync_name')?'Результат оновлюється після синхронізації акаунта.':'Увійдіть в акаунт, щоб потрапити в список.');
+    cells(d,[['i',r.rank],['span',r.n],['b',(+r.b).toLocaleString('uk-UA')],['b',(+r.p).toLocaleString('uk-UA')],['b',dur(r.t)]]);return d;}));
+  $('lbNote').textContent=status||(!list.length?'Поки що порожньо. ':'')+(get('sync_name')?'Результат оновлюється після синхронізації акаунта.':'Увійдіть в акаунт, щоб потрапити в список.')+(window.syncErr?' ⚠ Ваші дані не надіслано: '+window.syncErr:'');
 }
-btn.onclick=()=>{$('lbWin').style.display='block';data=null;load();};
-for(const b of $('lbTabs').children)b.onclick=()=>{by=b.dataset.by;data=null;load();};
+btn.onclick=()=>{$('lbWin').style.display='block';data=null;load();if(window.syncNow)syncNow().then(()=>load(true));};
 $('lbX').onclick=()=>$('lbWin').style.display='none';
-setInterval(()=>{if(!document.hidden&&$('lbWin').style.display==='block')load();},30000);
+setInterval(()=>{if(!document.hidden&&$('lbWin').style.display==='block')load(true);},6000);
 })();
 </script>
 <script>
