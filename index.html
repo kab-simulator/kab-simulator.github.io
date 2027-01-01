@@ -7238,12 +7238,12 @@ function groundH(x,z,f){let g=window.trDepth?trDepth(x,z):0;const ix=Math.floor(
   if(TM)for(let y=Math.max(3,Math.floor(f/S)-2),top=Math.floor((f+.45)/S)+1;y<=top;y++){const r=grid.get(K(ix,y,iz));if(r&&r.br&&r.br.t===0){const t=r.p.y+r.d[1]/2;if(t<=f+.45&&t>g)g=t;}}   // полотно мосту на будь-якій висоті
   for(const o of SM)if(o.h<=f+.45&&o.h>g&&inSM(o,x,z))g=o.h;
   const rh=rubbleH(x,z);if(rh>0&&rh>g&&rh<=f+.6)g=rh;
-  const dk=zmDeck(x,z);if(dk>g&&dk<=f+.45)g=dk;
+  const dk=zmDeck(x,z);if(dk>0&&dk>g&&dk<=f+.45)g=dk;
   return g;}
 const PR=.5;   // радіус гравця
 var JETSOL=null,PADSOL=null;
 function solid(x,z,f){
-  if(zmDeck(x,z)-f>.47)return true;   // збоку крізь міст не пройти
+  const dk=zmDeck(x,z);if(dk>0&&dk-f>.47)return true;   // збоку крізь міст не пройти
   const CS=window.citySolids;if(CS)for(const o of CS)if(o.h>f+.45&&Math.abs(x-o.x)<o.w+PR&&Math.abs(z-o.z)<o.d+PR)return true;
   if(JETSOL&&JETSOL(x,z,f))return true;
   if(PADSOL&&PADSOL(x,z,f))return true;
