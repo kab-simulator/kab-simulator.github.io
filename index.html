@@ -4478,7 +4478,7 @@ if(ZM)(function(){
         if(m.dead||m.pow||m.kits<1||(m.hp??8)>=8){m.kt=0;continue;}
         if((m.kt=(m.kt||0)+dt)>=7){m.kt=0;m.kits--;m.hp=8;m.st=0;m.fall=0;m.sup=0;m.g.rotation.x=0;m.g.rotation.z=0;}}
       // стадії поранення: 1 — кульгає й горбиться, 2 — падає і повзе, далі — смерть
-      for(const list of[men,window.ZWAR.ours||[]])for(const m of list){const hp=m.hp??8;if(m.dead||m.pow||hp>=8)continue;const q=m.g.position,st=hp<=2?2:1,sl=m.aid?0:st===2?.18:.55;
+      for(const list of[men,window.ZWAR.ours||[]])for(const m of list){const hp=m.hp??8;if(m.dead)continue;if(m.pow||hp>=8){if(m.st){m.st=m.fall=0;m.g.rotation.x=m.g.rotation.z=0;}continue;}const q=m.g.position,st=hp<=2?2:1,sl=m.aid?0:st===2?.18:.55;
         m.st=st;if(m.px!==undefined){q.x=m.px+(q.x-m.px)*sl;q.z=m.pz+(q.z-m.pz)*sl;}
         m.fall=Math.min(1,(m.fall||0)+(st===2?dt*2.2:0));m.flinch=Math.max(0,(m.flinch||0)-dt);m.g.rotation.order='YXZ';
         const jerk=Math.sin(m.flinch/.3*Math.PI)*.35;
