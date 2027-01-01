@@ -211,6 +211,7 @@ body.dr #mv{display:flex}body.fpv #mv{bottom:calc(52px + env(safe-area-inset-bot
 <li>Одна таблиця лідерів: блоки, люди та час.</li>
 <li>Виправлено синхронізацію акаунта й підрахунок часу в грі.</li>
 <li>Захист від спідхака.</li>
+<li>Плавніші рухи бійців («Сіра зона»): коліна, біг, присідання.</li>
 <li>Після бану акаунта статистика на пристрої скидається.</li>
 </ul></details>
 <div class="dock"><button id="play">Грати</button></div></div></div>
@@ -4156,7 +4157,7 @@ if(ZM)(function(){
       if(m.dead){if(window.zmCorpse){zmCorpse(m,dt);continue;}}
       const d=m.dead?0:Math.hypot(q.x-m.px,q.z-m.pz),v=dt>0?d/dt:0;m.px=q.x;m.pz=q.z;m.ph+=Math.min(d,.6)*2.6;
       m.amp+=((v>.2?Math.min(.75,.3+v*.1):0)-m.amp)*Math.min(1,dt*10);
-      if(m.legs){const a=Math.sin(m.ph)*m.amp,c=0;m.legs[0].rotation.x=c||a;m.legs[1].rotation.x=-(c||a);}
+      if(window.zmWalk)zmWalk(m,dt);
       if(!m.dead){if(m.kx||m.kz){const nx=q.x+m.kx*dt,nz=q.z+m.kz*dt;if(!grid.has(K(Math.floor(nx/S),Math.floor(1/S),Math.floor(nz/S)))){q.x=nx;q.z=nz;}
           const e=Math.exp(-4*dt);m.kx*=e;m.kz*=e;m.amp=0;if(Math.abs(m.kx)+Math.abs(m.kz)<.3)m.kx=m.kz=0;}
         if(window.zmPose)zmPose(m);const k=Math.min(1,dt*10);const td=window.trDepth?trDepth(q.x,q.z):0;const prone=m.prone=!td&&!!m.duck&&performance.now()<(m.lie||0)&&!m.pat&&!m.pow&&!m.fin&&(m.hp??8)>=8&&m.amp<.2;   // у полі залягає по-справжньому, в окопі ховається за бруствер
@@ -5029,11 +5030,21 @@ if(ZM&&window.ZWAR){
     if(!m.pooled&&rd.still>.5){m.pooled=true;blSpot(P[1].x,P[1].z,.5,1);}};
   window.zmDress=m=>{const k=(m.ally?'a':'e')+(m.op?'o':''),geo=cache[k]||(cache[k]=kit(m.ally,m.op));
     const add=(g,y,par)=>{const o=new THREE.Mesh(g,mat);o.position.y=y;o.castShadow=Q.sm>0;par.add(o);return o;};
-    m.body=add(geo.body,0,m.g);m.legs=[add(geo.L,.7,m.g),add(geo.R,.7,m.g)];m.g.userData.hot=true;};
+    m.body=add(geo.body,0,m.g);if(Q.lp)m.legs=[add(geo.L,.7,m.g),add(geo.R,.7,m.g)];else{m.legs=[add(geo.dead.thigh,.7,m.g),add(geo.dead.thigh,.7,m.g)];m.legs[0].position.x=.125;m.legs[1].position.x=-.125;m.knees=m.legs.map(l=>add(geo.dead.shin,-.34,l));}m.g.userData.hot=true;};
   // хто лежить (залягає чи повзе), той витягнутий: окрема геометрія тулуба й трохи розведені ноги
   window.zmPose=m=>{if(!m.body)return;const p=!m.pow&&!m.op&&m.g.rotation.x<-.8;if(!!m.pr===p)return;m.pr=p;
     if(!m.pow){const k=m.ally?'a':'e';m.body.geometry=(p?cache['r'+k]||(cache['r'+k]=kit(m.ally,false,false,true)):cache[k]).body;}
     m.legs[0].rotation.z=p?.14:0;m.legs[1].rotation.z=p?-.14:0;};
+  // хода, біг, присідання й стояння: коліна, нахил і поворот корпуса, покачування
+  window.zmWalk=(m,dt)=>{if(!m.legs)return;const q=m.g.position,t=performance.now()/1000,A=m.amp,ph=m.ph,
+    run=Math.max(0,Math.min(1,(A-.45)/.3)),down=m.knees&&m.duck&&!m.prone&&!(window.trDepth&&trDepth(q.x,q.z))?1:0;
+    const c=m.cb=(m.cb||0)+(down-(m.cb||0))*Math.min(1,dt*8),still=A<.1&&!m.prone&&!m.pow?1-c:0;
+    const bob=A*.08*(Math.abs(Math.cos(ph))-.7)*(1-c)+(A<.1?Math.sin(t*1.8+ph)*.006:0),lean=m.prone?0:-(A*.1+run*.28+c*.22);
+    for(let i=0;i<2;i++){const s=i?-1:1,sw=Math.sin(ph)*s,lift=Math.max(0,Math.cos(ph)*s);
+      m.legs[i].rotation.x=(sw*A*(1+.2*run)+run*.12)*(1-c)+(i?.7:1.15)*c;m.legs[i].position.y=.7+bob;
+      if(m.knees)m.knees[i].rotation.x=-(lift*A*(1.5+run)+A*.12)*(1-c)-(i?1.7:2.05)*c;}
+    m.body.rotation.set(lean,Math.sin(ph)*A*.12+Math.sin(t*.45+ph*7)*.14*still,Math.cos(ph)*A*.05);
+    m.body.position.set(0,bob+.7*(1-Math.cos(lean)),-.7*Math.sin(lean));};
   window.zmPow=m=>{if(m.body)m.body.geometry=(cache.pow||(cache.pow=kit(false,false,true))).body;};
   ZWAR.men.forEach(zmDress);(ZWAR.ours||[]).forEach(zmDress);
   const aE=cache.e||(cache.e=kit(false,false)),aH=cache.pow||(cache.pow=kit(false,false,true));
