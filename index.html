@@ -202,8 +202,9 @@ body.dr #mv{display:flex}body.fpv #mv{bottom:calc(52px + env(safe-area-inset-bot
 <div class="gfx"><div class="gl">Авто-роздільність</div><div class="seg" id="segA"><button data-a="1">Увімк</button><button data-a="0">Вимк</button></div><p class="hint">Увімк — гра сама знижує чіткість при лагах. Вимк — завжди повна чіткість.</p></div>
 <div class="gfx"><div class="gl">Прогрес</div><button id="resetP">Скинути прогрес знищення</button></div>
 <p class="hint">Мобільний: джойстик — ходити, перетягніть екран — дивитись, тапніть кнопку на пульті.</p>
-<details class="hint" open><summary><b>Версія гри 1.103</b> · що нового</summary>
+<details class="hint" open><summary><b>Версія гри 1.104</b> · що нового</summary>
 <ul style="margin:6px 0 0;padding-left:18px;text-align:left">
+<li>«Сіра зона»: карта контролю територій — кнопка «Карта» (на ПК — Tab), оновлення кожні 2 с.</li>
 <li>ПК («Сіра зона»): огляд і стрільба мишкою, права кнопка — приціл.</li>
 <li>Детальніша модель АК-47.</li>
 <li>Вогонь після прильоту горить на землі та уламках, а не в повітрі.</li>
@@ -3867,7 +3868,7 @@ if(ZM)(function(){
     dp(T,x,1.45,z+.3,.7,.6,1.3,camo2);tube(T,x,1.55,z+1,4.4,.17,camo2);tube(T,x,1.75,z+1,1.4,.1,steel);dp(T,x,1.55,z+5.65,.55,.45,.55,rub);
     for(let k=0;k<4;k++)tube(T,x+2.6+k*.3,.14,z-2,.9,.12,amber);
     if(!HD)for(let i=1;i<=7;i++)put(T,tc(x),tc(1.6),tc(z+2)+i,dark,[S*.4,S*.4,S]);};
-  const target=(name,x,z,make)=>{const g=tgObj(name,name+' — знищено!',1),T=[];make(T,x,z);if(T.length)tgEnt(T,.3,new THREE.Vector3(x,3,z),()=>tgStep(g),g);};
+  const target=(name,x,z,make)=>{const g=tgObj(name,name+' — знищено!',1),T=[];(window.ZSITES=window.ZSITES||[]).push({name,x,z,g});make(T,x,z);if(T.length)tgEnt(T,.3,new THREE.Vector3(x,3,z),()=>tgStep(g),g);};
   // дорога, річка, міст
   
   {let q=9;const r=()=>(q=(q*16807)%2147483647)/2147483647,W=512,H=512,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d'),
@@ -4253,6 +4254,55 @@ if(ZM)(function(){
         if(!cli)f.t=on&&!foe?f.t+dt:Math.max(0,f.t-dt*.5);if(me_)msg=foe?'⚠ Приберіть ворогів поруч':'⏳ Захоплення: '+Math.min(100,f.t/CAPT*100|0)+'%';
         if(!cli&&f.t>=CAPT){f.done=true;f.mat.color.set('#1d6fd6');msg='';tgToast('🚩 Позицію «'+f.name+'» захоплено');}}
       const k=flags.filter(f=>f.done).length;return'\n🚩 Позиції: '+k+'/'+flags.length+(k<flags.length?'\n'+(msg||'До «'+next+'»: '+Math.round(far)+' м'):'');};
+    // ===== карта контролю територій: сектори 20 м, стан і малюнок оновлюються кожні 2 с =====
+    {const C=20,X0=-320,Z0=-640,W=32,H=48,V=new Float32Array(W*H),P=new Uint8Array(W*H),
+      base=z=>z>190?1:z<-170?-1:0,CZ=i=>Z0+((i/W|0)+.5)*C,
+      side=(x,z)=>{const i=Math.max(0,Math.min(W-1,Math.floor((x-X0)/C))),j=Math.max(0,Math.min(H-1,Math.floor((z-Z0)/C))),v=V[j*W+i];return v>.3?1:v<-.3?-1:0;},
+      mark=(x,z,r,bit)=>{for(let j=Math.max(0,Math.floor((z-r-Z0)/C));j<=Math.min(H-1,Math.floor((z+r-Z0)/C));j++)for(let i=Math.max(0,Math.floor((x-r-X0)/C));i<=Math.min(W-1,Math.floor((x+r-X0)/C));i++)
+        if(Math.hypot(X0+(i+.5)*C-x,Z0+(j+.5)*C-z)<=r)P[j*W+i]|=bit;},
+      mates=()=>PVP&&window.zmRoom?zmRoom.others().map(o=>o.presence).filter(r=>r&&!r.dd):[];
+    for(let i=0;i<V.length;i++)V[i]=base(CZ(i));
+    const box=document.createElement('div');box.id='zcm';
+    box.style.cssText='position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(4,7,10,.65)';
+    box.innerHTML='<div style="padding:10px;border-radius:10px;background:#12171d;color:#d5dde4;font:600 12px system-ui,sans-serif;text-align:center"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b>Контроль територій</b><button style="border:0;background:none;color:inherit;font-size:18px;padding:0 4px;cursor:pointer">✕</button></div><canvas width="640" height="960" style="display:block;width:min(86vw,48vh);height:auto;border-radius:6px"></canvas><div style="margin-top:8px"><span style="color:#4d8fe0">■</span> наші &nbsp;<span style="color:#8b929a">■</span> сіра зона &nbsp;<span style="color:#d9534a">■</span> ворог</div></div>';
+    document.body.appendChild(box);
+    const cv=box.querySelector('canvas'),g=cv.getContext('2d'),sm=document.createElement('canvas');sm.width=W;sm.height=H;
+    const sg=sm.getContext('2d'),im=sg.createImageData(W,H),X=x=>x-X0,Z=z=>z-Z0,
+      FILL={'1':[38,74,122],'0':[76,82,90],'-1':[118,46,44]},DOT={'1':'#5aa8ff','0':'#c3c9cf','-1':'#ff665a'},
+      SHORT={'Міст через річку':'Міст','Станція РЕБ':'РЕБ','Склад боєприпасів':'Склад БК','Штаб противника':'Штаб','Паливний склад':'Паливо','Танк у капонірі':'Танк','Польовий табір':'Табір','Вузол зв’язку':'Зв’язок'};
+    const line=(pts,col,w,dash)=>{g.strokeStyle=col;g.lineWidth=w;g.setLineDash(dash||[]);g.beginPath();pts.forEach((p,i)=>i?g.lineTo(X(p[0]),Z(p[1])):g.moveTo(X(p[0]),Z(p[1])));g.stroke();g.setLineDash([]);};
+    const mk=(x,z,w,h,dead)=>{g.fillStyle=dead?'#1b1f23':DOT[side(x,z)];g.strokeStyle='#0d1115';g.lineWidth=2;g.fillRect(X(x)-w/2,Z(z)-h/2,w,h);g.strokeRect(X(x)-w/2,Z(z)-h/2,w,h);
+      if(dead){g.strokeStyle='#9aa1a8';g.beginPath();g.moveTo(X(x)-4,Z(z)-4);g.lineTo(X(x)+4,Z(z)+4);g.moveTo(X(x)+4,Z(z)-4);g.lineTo(X(x)-4,Z(z)+4);g.stroke();}};
+    const label=(t,x,z)=>{g.font='600 17px system-ui,sans-serif';g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(10,13,16,.85)';g.strokeText(t,X(x),Z(z));g.fillStyle='#eef2f5';g.fillText(t,X(x),Z(z));};
+    const draw=()=>{for(let i=0;i<V.length;i++){const c=FILL[V[i]>.3?1:V[i]<-.3?-1:0];im.data.set([c[0],c[1],c[2],255],i*4);}
+      sg.putImageData(im,0,0);g.imageSmoothingEnabled=true;g.drawImage(sm,0,0,W*C,H*C);
+      for(const[,pts]of window.ZROADS||[])line(pts,'rgba(225,215,195,.22)',3);
+      const rv=[];for(let x=X0;x<=-X0;x+=20)rv.push([x,-100+Math.sin(x/130)*14]);line(rv,'#6fb7e0',14);
+      for(const[z0,a,b]of TRL){const t=[];for(let x=a;x<b;x+=8)t.push([x,trz(z0,x)]);t.push([b,trz(z0,b)]);line(t,'rgba(230,220,200,.4)',2);}
+      for(let i=0;i<10;i++){const x=80+(i%5)*34,z=10+(i/5|0)*40;mk(x,z,13,11);}label('Село',148,-6);
+      for(const x of[-120,-70,70,120])mk(x,252,10,8);
+      for(const s of window.ZSITES||[]){const dead=s.g.k>=s.g.n;
+        if(s.name==='Міст через річку'){if(!dead)line([[0,-128],[0,-72]],'#e8d3a8',9);label('Міст',34,-94);continue;}
+        mk(s.x,s.z,18,18,dead);label(s.name.startsWith('Артпозиція')?'Арта':SHORT[s.name]||s.name,s.x,s.z+29);}
+      for(const v of cars)if(!v.e.done)mk(v.g.position.x,v.g.position.z,8,12);
+      for(const f of flags){const x=X(f.x),z=Z(f.z);g.strokeStyle='#eef2f5';g.lineWidth=2;g.beginPath();g.moveTo(x,z+8);g.lineTo(x,z-14);g.stroke();g.fillStyle=f.done?DOT[1]:DOT[-1];g.fillRect(x+1,z-14,15,10);}
+      const me=(x,z,r,col)=>{g.fillStyle=col;g.strokeStyle='#0d1115';g.lineWidth=2;g.beginPath();g.arc(X(x),Z(z),r,0,6.3);g.fill();g.stroke();};
+      for(const r of mates())me(r.px,r.pz,5,'#9fd0ff');
+      me(pl.x,pl.z,8,'#fff');label('Ви',pl.x,pl.z-13);};
+    const tick=()=>{P.fill(0);
+      for(const m of men)if(!m.dead&&!m.pow)mark(m.g.position.x,m.g.position.z,45,2);
+      for(const m of ours)if(!m.dead&&!m.pow)mark(m.g.position.x,m.g.position.z,45,1);
+      if(!DN.on)mark(pl.x,pl.z,45,1);
+      for(const r of mates())mark(r.px,r.pz,45,1);
+      for(const f of flags)if(f.done)mark(f.x,f.z,50,1);
+      for(let i=0;i<V.length;i++){const v=V[i],b=P[i],to=b===1?v+.5:b===2?v-.5:b===3?v*.5:v+((won?1:base(CZ(i)))-v)*.08;V[i]=Math.max(-1,Math.min(1,to));}
+      if(mode==='menu')close();else if(box.style.display!=='none')draw();};
+    const close=()=>{box.style.display='none';},
+      toggle=()=>{if(box.style.display!=='none')return close();if(document.pointerLockElement)document.exitPointerLock();box.style.display='flex';draw();};
+    box.onclick=e=>{if(e.target===box||e.target.tagName==='BUTTON')close();};
+    const btn=document.createElement('button');btn.id='zcmBtn';btn.textContent='🗺 Карта';$('hud').insertBefore(btn,$('menuBtn'));btn.onclick=()=>{btn.blur();toggle();};
+    addEventListener('keydown',e=>{const open=box.style.display!=='none';if(!(e.code==='Tab'&&mode==='idle')&&!(e.code==='Escape'&&open))return;e.preventDefault();if(!e.repeat)toggle();});
+    setInterval(tick,2000);}   // перший tick лише за 2 с: pl і DN створюються нижче по коду
     window.zmSafe=()=>!men.some(m=>!m.dead&&!m.pow&&Math.hypot(pl.x-m.g.position.x,pl.z-m.g.position.z)<40)&&!(window.pvpNear&&pvpNear(40));
     let aid=null,aidBtn=null,powBtn=null,powNear=[];
     const hurt=m=>!m.dead&&(m.hp??8)<8,dist=m=>Math.hypot(pl.x-m.g.position.x,pl.z-m.g.position.z);
